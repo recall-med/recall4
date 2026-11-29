@@ -319,6 +319,23 @@ Each file is an object with a `meta` block and a `questions` array (the `meta` b
 
 If the source material gives no explanation for a question, use `"Correct answer: C. <option text>"` as the explanation.
 
+### Case-based questions
+
+A question can belong to a clinical case. Write the case at the start of the `question` text, then a blank line, then the question, in exactly this shape (every question of the same case repeats the same case text):
+
+```
+Case 2: Collapse after surgery
+A 45-year-old woman with known chronic Addison's disease ... drowsy, vomits repeatedly and is cold and clammy.
+Examination: BP 70/40 mmHg, pulse 124/min.
+Investigations: Na+ 122 mmol/L, K+ 6.6 mmol/L.
+
+Question 1: Which complication has developed?
+```
+
+- The first line is `Case <number>: <title>`. Lines after it are the case text; a line that starts with a short label and a colon (`Examination:`, `Investigations:`) is shown as a labelled row under the narrative.
+- The exam page shows the case once in a card above the question. It starts open on the first question of a case and folded on the next ones (tap the card to open it again), so the student is not made to re-read it every time.
+- Any other view (review, saved, search) just shows the whole text. A question that does not follow this shape renders as before.
+
 ## Crediting a Professor
 
 Every question in this bank comes from a professor's exam guide. To show who wrote a topic's questions, add a `professor` field to the topic's entry in `config/modules.json`:

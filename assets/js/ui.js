@@ -783,6 +783,33 @@ topicResume(saved, where = 'main') {
     return engine.state.answers[i] === engine.questions[i].answer ? ' palette-btn--correct' : ' palette-btn--wrong';
   },
 
+  // Case-based questions keep their case inside the question text, so every view that shows a question
+  // (review, saved, search, sync) still works unchanged:  "Case 2: Title\nNarrative\nExamination: ...\n\nQuestion 3: stem".
+  // Returns null for any other question, which then renders exactly as before.
+  examCaseSplit(text) {
+    const m = /^Case (\d+): ([^\n]*)\n([\s\S]*?)\n\nQuestion \d+: ([\s\S]+)$/.exec(String(text));
+    if (!m) return null;
+    const body = [], facts = [];
+    m[3].split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => {
+      const f = i > 0 && /^([A-Z][A-Za-z ]{1,24}):\s*(\S[\s\S]*)$/.exec(l);
+      if (f) facts.push({ label: f[1], value: f[2] }); else body.push(l);
+    });
+    return { num: m[1], title: m[2].trim(), body, facts, stem: m[4].trim() };
+  },
+
+  // The case sits in a quiet card above the question. It starts open on the first question of a case and
+  // folded on the next ones (the student has just read it), and a native <details> keeps it keyboard and
+  // screen-reader friendly with no extra script.
+  examCaseCard(cs, open) {
+    const chev = '<svg class="icon icon--sm case-card__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+    const facts = cs.facts.length
+      ? `<dl class="case-card__facts">${cs.facts.map(f => `<div><dt>${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>` : '';
+    return `<details class="case-card"${open ? ' open' : ''}>
+      <summary class="case-card__head"><span class="case-card__tag">Case ${cs.num}</span><span class="case-card__title">${cs.title}</span>${chev}</summary>
+      <div class="case-card__body">${cs.body.map(l => `<p>${l}</p>`).join('')}${facts}</div>
+    </details>`;
+  },
+
   examExplanation({ correct, correctIndex, explanation, topic, correctText }) {
     if (this.isRedundantExplanation(explanation, correctText)) return '';
     return `<div class="explanation-box ${correct ? 'explanation-box--correct' : 'explanation-box--wrong'}">
@@ -847,6 +874,10 @@ topicResume(saved, where = 'main') {
       if (engine.isFlagged(i)) cls += ' palette-btn--flagged';
       return `<button class="${cls}" data-goto="${i}" title="Question ${i + 1}" aria-label="Question ${i + 1}"${i === idx ? ' aria-current="true"' : ''}>${i + 1}</button>`;
     }).join('');
+
+    const cs   = this.examCaseSplit(q.question);
+    const prev = (cs && idx > 0) ? this.examCaseSplit(engine.questions[idx - 1].question) : null;
+    const caseHTML = cs ? this.examCaseCard(cs, !(prev && prev.num === cs.num && prev.title === cs.title && prev.body[0] === cs.body[0])) : '';
 
     const optionsHTML = q.options.map((opt, i) => {
       let cls = 'option';
@@ -913,7 +944,7 @@ topicResume(saved, where = 'main') {
             <span class="question-card__number">Question ${idx + 1} <span class="question-card__of">/ ${total}</span></span>
             ${topicLabel ? this.topicVeil(topicLabel, !!(shownTopics && shownTopics.has(idx))) : ''}
           </div>
-          <p class="question-card__text">${q.question}</p>
+          ${caseHTML}<p class="question-card__text${cs ? ' question-card__text--case' : ''}">${cs ? cs.stem : q.question}</p>
         </div>
         <div class="options-list">${optionsHTML}</div>
         ${explanationHTML}

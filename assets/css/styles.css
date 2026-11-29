@@ -1872,6 +1872,66 @@ img { max-width: 100%; display: block; }
   overflow-wrap: break-word;
 }
 
+/* ── Case card (case-based questions) ─────────────────────── */
+.case-card {
+  margin:        0 0 1rem;
+  background:    var(--surface-3);
+  border:        1px solid var(--border);
+  border-left:   0.1875rem solid var(--accent-text);
+  border-radius: var(--radius);
+}
+.case-card__head {
+  display:     flex;
+  align-items: center;
+  gap:         0.625rem;
+  min-height:  2.75rem;
+  padding:     0.5rem 0.875rem;
+  cursor:      pointer;
+  list-style:  none;
+}
+.case-card__head::-webkit-details-marker { display: none; }
+.case-card__head:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; border-radius: var(--radius); }
+.case-card__tag {
+  flex:           none;
+  font-size:      .7rem;
+  font-weight:    700;
+  color:          var(--accent-text);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.case-card__title {
+  flex:          1;
+  min-width:     0;
+  font-size:     .9rem;
+  font-weight:   600;
+  color:         var(--text-2);
+  overflow-wrap: break-word;
+}
+.case-card__chev { flex: none; color: var(--text-3); transition: transform var(--dur); }
+.case-card[open] .case-card__chev { transform: rotate(180deg); }
+.case-card__body {
+  padding:       0 0.875rem 0.75rem;
+  font-size:     .9375rem;
+  line-height:   1.65;
+  color:         var(--text-2);
+  overflow-wrap: break-word;
+}
+.case-card__body p { margin: 0 0 0.5rem; }
+.case-card__facts {
+  margin:      0.25rem 0 0;
+  padding-top: 0.625rem;
+  border-top:  1px solid var(--border);
+  display:     grid;
+  gap:         0.375rem;
+}
+.case-card__facts > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; }
+.case-card__facts dt { padding-top: .15rem; font-size: .72rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.case-card__facts dd { margin: 0; }
+.question-card__text--case { font-weight: 600; }
+@media (max-width: 560px) {
+  .case-card__facts > div { grid-template-columns: 1fr; gap: 0.0625rem; }
+}
+
 /* ── Options ─────────────────────────────────────────────── */
 .exam-layout .options-list {
   gap:             0;

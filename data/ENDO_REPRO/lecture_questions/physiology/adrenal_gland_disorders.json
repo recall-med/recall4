@@ -1,0 +1,551 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "lecture_questions",
+    "subject": "physiology",
+    "subSubject": "adrenal_gland_disorders",
+    "totalQuestions": 45
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "A 35-year-old woman presents with weight gain, moon face, central obesity, and purple abdominal striae. Laboratory investigations reveal increased plasma cortisol. The most likely diagnosis is:",
+      "options": [
+        "Addison's disease",
+        "Cushing's syndrome",
+        "Conn's syndrome",
+        "Pheochromocytoma"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cushing's syndrome"
+    },
+    {
+      "id": 2,
+      "question": "A patient presents with fatigue, weight loss, hypotension, hyperpigmentation, and hyponatremia. Which hormone is most likely deficient?",
+      "options": [
+        "Aldosterone only",
+        "Cortisol and aldosterone",
+        "Adrenaline",
+        "Cortisol only"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cortisol and aldosterone"
+    },
+    {
+      "id": 3,
+      "question": "Which of the following is the main cause of hyperpigmentation in primary adrenal insufficiency?",
+      "options": [
+        "Increased aldosterone",
+        "Increased ACTH",
+        "Decreased cortisol",
+        "Increased adrenaline"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Increased ACTH"
+    },
+    {
+      "id": 4,
+      "question": "A patient with Cushing's disease has an ACTH-secreting pituitary adenoma. Which adrenal hormone is expected to increase?",
+      "options": [
+        "Cortisol",
+        "Insulin",
+        "Thyroxine",
+        "Parathyroid hormone"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Cortisol"
+    },
+    {
+      "id": 5,
+      "question": "Which of the following is a characteristic effect of glucocorticoid excess on bone?",
+      "options": [
+        "Increased bone formation",
+        "Osteoporosis",
+        "Increased calcium deposition",
+        "Increased osteoblast activity"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Osteoporosis"
+    },
+    {
+      "id": 6,
+      "question": "A 40-year-old patient with chronic adrenal insufficiency develops severe hypotension and vomiting following a major surgical operation. Which complication is most likely?",
+      "options": [
+        "Secondary adrenal insufficiency",
+        "Acute adrenal crisis",
+        "Cushing's disease",
+        "Iatrogenic Cushing's syndrome"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Acute adrenal crisis"
+    },
+    {
+      "id": 7,
+      "question": "A patient has adrenal insufficiency secondary to a pituitary lesion (↓ ACTH, as in Simmond's disease). Which feature is expected to be ABSENT?",
+      "options": [
+        "Hypoglycemia",
+        "Muscular weakness",
+        "Hyperpigmentation",
+        "Reduced capacity to withstand stress"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hyperpigmentation"
+    },
+    {
+      "id": 8,
+      "question": "Hyperkalemia in Addison's disease is mainly due to deficiency of:",
+      "options": [
+        "Cortisol",
+        "Aldosterone",
+        "ACTH",
+        "Adrenaline"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Aldosterone"
+    },
+    {
+      "id": 9,
+      "question": "Hypoglycemia in Addison's disease is due to:",
+      "options": [
+        "Increased insulin secretion",
+        "Excess glucagon secretion",
+        "Increased renal loss of glucose",
+        "Increased sensitivity to insulin and decreased liver glycogen"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Increased sensitivity to insulin and decreased liver glycogen"
+    },
+    {
+      "id": 10,
+      "question": "The main cause of postural hypotension in Addison's disease is:",
+      "options": [
+        "Volume depletion due to Na+ and fluid loss",
+        "Hyperkalemia",
+        "Hypoglycemia",
+        "Increased ACTH"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Volume depletion due to Na+ and fluid loss"
+    },
+    {
+      "id": 11,
+      "question": "A child with meningococcal septicemia and a purpuric rash suddenly develops shock with hypotension and hypoglycemia. The most likely adrenal condition is:",
+      "options": [
+        "Chronic Addison's disease",
+        "Waterhouse–Friderichsen syndrome",
+        "Cushing's syndrome",
+        "Secondary adrenal insufficiency"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Waterhouse–Friderichsen syndrome"
+    },
+    {
+      "id": 12,
+      "question": "A patient on oral prednisolone for 3 months stops it suddenly and develops an adrenal crisis. The mechanism is:",
+      "options": [
+        "Autoimmune destruction of the adrenal cortex",
+        "Tuberculous destruction of the adrenal gland",
+        "Excess aldosterone secretion",
+        "Suppression of ACTH with atrophy of the adrenal cortex"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Suppression of ACTH with atrophy of the adrenal cortex"
+    },
+    {
+      "id": 13,
+      "question": "Which blood finding is expected in Cushing's syndrome?",
+      "options": [
+        "Eosinophilia",
+        "Lymphocytosis",
+        "Hypokalemia",
+        "Hyperkalemia"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hypokalemia"
+    },
+    {
+      "id": 14,
+      "question": "Purple striae over the abdomen in Cushing's syndrome are due to:",
+      "options": [
+        "Increased melanin formation",
+        "Stretching of thin skin with tearing of the weak subcutaneous tissues",
+        "Polycythemia",
+        "Sodium retention"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Stretching of thin skin with tearing of the weak subcutaneous tissues"
+    },
+    {
+      "id": 15,
+      "question": "Wasting and weakness of skeletal muscles in Cushing's syndrome are due to:",
+      "options": [
+        "Protein breakdown of muscle and low K+",
+        "Hyperkalemia",
+        "Hypoglycemia",
+        "Hypercalcemia"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Protein breakdown of muscle and low K+"
+    },
+    {
+      "id": 16,
+      "question": "The plethoric (red) face in Cushing's syndrome is due to:",
+      "options": [
+        "Hyperpigmentation",
+        "Acne",
+        "Fluid retention",
+        "Polycythemia"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Polycythemia"
+    },
+    {
+      "id": 17,
+      "question": "Tetany in Cushing's syndrome is due to:",
+      "options": [
+        "Hypoparathyroidism",
+        "Hypokalemia → metabolic alkalosis → ↓ ionized Ca++",
+        "Hyperkalemia",
+        "Hyponatremia"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Hypokalemia → metabolic alkalosis → ↓ ionized Ca++"
+    },
+    {
+      "id": 18,
+      "question": "The term “Cushing's DISEASE” specifically refers to glucocorticoid excess caused by:",
+      "options": [
+        "Adrenal adenoma",
+        "Adrenal carcinoma",
+        "ACTH-secreting pituitary tumor",
+        "Chronic cortisone therapy"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. ACTH-secreting pituitary tumor"
+    },
+    {
+      "id": 19,
+      "question": "A patient's labs show Na+ 126 mmol/L, K+ 6.2 mmol/L and fasting glucose 52 mg/dL. These findings are most consistent with:",
+      "options": [
+        "Cushing's syndrome",
+        "ACTH-secreting pituitary adenoma",
+        "Iatrogenic glucocorticoid excess",
+        "Addison's disease"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Addison's disease"
+    },
+    {
+      "id": 20,
+      "question": "Edema and hypertension in Cushing's syndrome are mainly due to:",
+      "options": [
+        "Retention of Na+ and fluids",
+        "Hypoproteinemia due to liver failure",
+        "Hyperkalemia",
+        "Decreased ACTH"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Retention of Na+ and fluids"
+    },
+    {
+      "id": 21,
+      "question": "In tertiary adrenal insufficiency, the primary lesion is in the:",
+      "options": [
+        "Adrenal cortex",
+        "Anterior pituitary",
+        "Hypothalamus",
+        "Kidney"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hypothalamus"
+    },
+    {
+      "id": 22,
+      "question": "A patient with Addison's disease develops a severe infection. Failure to withstand this stress is mainly due to lack of:",
+      "options": [
+        "Cortisol",
+        "Aldosterone",
+        "ACTH",
+        "Insulin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Cortisol"
+    },
+    {
+      "id": 23,
+      "question": "Which of the following features is characteristic of Addison's disease rather than Cushing's syndrome?",
+      "options": [
+        "Hypotension",
+        "Hypertension",
+        "Moon face",
+        "Purple striae"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Hypotension"
+    },
+    {
+      "id": 24,
+      "question": "Which GIT disturbance is typical of Addison's disease?",
+      "options": [
+        "Hyperchlorhydria",
+        "Increased appetite",
+        "Diarrhea, vomiting and hypochlorhydria",
+        "Constipation only"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Diarrhea, vomiting and hypochlorhydria"
+    },
+    {
+      "id": 25,
+      "question": "Suppression of ACTH secretion (risk of adrenal crisis on sudden withdrawal) is expected when systemic cortisol is given for more than:",
+      "options": [
+        "1 day",
+        "3 days",
+        "1 week",
+        "2 weeks"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. 2 weeks"
+    },
+    {
+      "id": 26,
+      "question": "Case 1: Darkening skin and dizziness\nA 32-year-old man with a past history of pulmonary tuberculosis complains of fatigue, loss of appetite and weight loss for 6 months. He feels dizzy when he stands up. His wife noticed darkening of his skin over the knuckles, palmar creases and an old scar, and dark patches on his gums.\nExamination: BP 95/60 mmHg lying, 75/50 mmHg standing.\nInvestigations: Na+ 126 mmol/L, K+ 6.0 mmol/L, fasting glucose 58 mg/dL.\n\nQuestion 1: The most likely diagnosis is:",
+      "options": [
+        "Secondary adrenal insufficiency",
+        "Primary Addison's disease",
+        "Cushing's syndrome",
+        "Tertiary adrenal insufficiency"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Primary Addison's disease"
+    },
+    {
+      "id": 27,
+      "question": "Case 1: Darkening skin and dizziness\nA 32-year-old man with a past history of pulmonary tuberculosis complains of fatigue, loss of appetite and weight loss for 6 months. He feels dizzy when he stands up. His wife noticed darkening of his skin over the knuckles, palmar creases and an old scar, and dark patches on his gums.\nExamination: BP 95/60 mmHg lying, 75/50 mmHg standing.\nInvestigations: Na+ 126 mmol/L, K+ 6.0 mmol/L, fasting glucose 58 mg/dL.\n\nQuestion 2: His hyperpigmentation is mainly due to:",
+      "options": [
+        "Increased aldosterone",
+        "Decreased ACTH",
+        "Increased ACTH and MSH due to loss of cortisol negative feedback",
+        "Increased adrenaline"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Increased ACTH and MSH due to loss of cortisol negative feedback"
+    },
+    {
+      "id": 28,
+      "question": "Case 1: Darkening skin and dizziness\nA 32-year-old man with a past history of pulmonary tuberculosis complains of fatigue, loss of appetite and weight loss for 6 months. He feels dizzy when he stands up. His wife noticed darkening of his skin over the knuckles, palmar creases and an old scar, and dark patches on his gums.\nExamination: BP 95/60 mmHg lying, 75/50 mmHg standing.\nInvestigations: Na+ 126 mmol/L, K+ 6.0 mmol/L, fasting glucose 58 mg/dL.\n\nQuestion 3: His hyperkalemia is mainly due to deficiency of:",
+      "options": [
+        "Aldosterone",
+        "Cortisol",
+        "ACTH",
+        "Insulin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Aldosterone"
+    },
+    {
+      "id": 29,
+      "question": "Case 1: Darkening skin and dizziness\nA 32-year-old man with a past history of pulmonary tuberculosis complains of fatigue, loss of appetite and weight loss for 6 months. He feels dizzy when he stands up. His wife noticed darkening of his skin over the knuckles, palmar creases and an old scar, and dark patches on his gums.\nExamination: BP 95/60 mmHg lying, 75/50 mmHg standing.\nInvestigations: Na+ 126 mmol/L, K+ 6.0 mmol/L, fasting glucose 58 mg/dL.\n\nQuestion 4: The drop in blood pressure on standing is mainly due to:",
+      "options": [
+        "Hyperkalemia",
+        "Polycythemia",
+        "Hypoglycemia",
+        "Volume depletion from Na+ and fluid loss"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Volume depletion from Na+ and fluid loss"
+    },
+    {
+      "id": 30,
+      "question": "Case 2: Collapse after surgery\nA 45-year-old woman with known chronic Addison's disease, on a small maintenance dose of hydrocortisone, undergoes an emergency appendectomy. Her dose was not increased. On the first postoperative day she becomes drowsy, vomits repeatedly and is cold and clammy.\nExamination: BP 70/40 mmHg, pulse 124/min, temperature 35.4 °C. Urine output 15 mL/hour.\nInvestigations: Na+ 122 mmol/L, K+ 6.6 mmol/L, glucose 45 mg/dL, raised blood urea.\n\nQuestion 1: Which complication has developed?",
+      "options": [
+        "Cushing's syndrome",
+        "Waterhouse–Friderichsen syndrome",
+        "Acute adrenal crisis on top of chronic Addison's disease",
+        "Secondary adrenal insufficiency"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Acute adrenal crisis on top of chronic Addison's disease"
+    },
+    {
+      "id": 31,
+      "question": "Case 2: Collapse after surgery\nA 45-year-old woman with known chronic Addison's disease, on a small maintenance dose of hydrocortisone, undergoes an emergency appendectomy. Her dose was not increased. On the first postoperative day she becomes drowsy, vomits repeatedly and is cold and clammy.\nExamination: BP 70/40 mmHg, pulse 124/min, temperature 35.4 °C. Urine output 15 mL/hour.\nInvestigations: Na+ 122 mmol/L, K+ 6.6 mmol/L, glucose 45 mg/dL, raised blood urea.\n\nQuestion 2: She could not withstand the operation because:",
+      "options": [
+        "Her adrenals secrete only basal cortisol and cannot increase it under stress",
+        "She has excess ACTH",
+        "She has excess aldosterone",
+        "She has insulin resistance"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Her adrenals secrete only basal cortisol and cannot increase it under stress"
+    },
+    {
+      "id": 32,
+      "question": "Case 2: Collapse after surgery\nA 45-year-old woman with known chronic Addison's disease, on a small maintenance dose of hydrocortisone, undergoes an emergency appendectomy. Her dose was not increased. On the first postoperative day she becomes drowsy, vomits repeatedly and is cold and clammy.\nExamination: BP 70/40 mmHg, pulse 124/min, temperature 35.4 °C. Urine output 15 mL/hour.\nInvestigations: Na+ 122 mmol/L, K+ 6.6 mmol/L, glucose 45 mg/dL, raised blood urea.\n\nQuestion 3: Her oliguria and raised blood urea are due to:",
+      "options": [
+        "Urinary tract obstruction",
+        "Excess ADH secretion",
+        "Hypercalcemia",
+        "Na+ loss and dehydration → hypotension → ↓ renal blood flow and GFR"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Na+ loss and dehydration → hypotension → ↓ renal blood flow and GFR"
+    },
+    {
+      "id": 33,
+      "question": "Case 2: Collapse after surgery\nA 45-year-old woman with known chronic Addison's disease, on a small maintenance dose of hydrocortisone, undergoes an emergency appendectomy. Her dose was not increased. On the first postoperative day she becomes drowsy, vomits repeatedly and is cold and clammy.\nExamination: BP 70/40 mmHg, pulse 124/min, temperature 35.4 °C. Urine output 15 mL/hour.\nInvestigations: Na+ 122 mmol/L, K+ 6.6 mmol/L, glucose 45 mg/dL, raised blood urea.\n\nQuestion 4: This crisis could have been prevented by:",
+      "options": [
+        "Stopping hydrocortisone before surgery",
+        "Increasing the glucocorticoid dose (stress dose) around surgery",
+        "Giving potassium supplements",
+        "Restricting salt intake"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Increasing the glucocorticoid dose (stress dose) around surgery"
+    },
+    {
+      "id": 34,
+      "question": "Case 3: Stopping the steroid tablets\nA 28-year-old woman with severe asthma has been taking oral prednisolone daily for 6 months. Worried about weight gain, she stops the tablets suddenly. Four days later she presents with severe weakness, nausea, vomiting and fainting.\nExamination: BP 80/50 mmHg. No hyperpigmentation of skin or gums.\nInvestigations: Fasting glucose 50 mg/dL, low plasma cortisol, LOW plasma ACTH.\n\nQuestion 1: The most likely diagnosis is:",
+      "options": [
+        "Autoimmune primary Addison's disease",
+        "Cushing's disease",
+        "Iatrogenic acute adrenal insufficiency due to sudden steroid withdrawal",
+        "Waterhouse–Friderichsen syndrome"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Iatrogenic acute adrenal insufficiency due to sudden steroid withdrawal"
+    },
+    {
+      "id": 35,
+      "question": "Case 3: Stopping the steroid tablets\nA 28-year-old woman with severe asthma has been taking oral prednisolone daily for 6 months. Worried about weight gain, she stops the tablets suddenly. Four days later she presents with severe weakness, nausea, vomiting and fainting.\nExamination: BP 80/50 mmHg. No hyperpigmentation of skin or gums.\nInvestigations: Fasting glucose 50 mg/dL, low plasma cortisol, LOW plasma ACTH.\n\nQuestion 2: The mechanism is:",
+      "options": [
+        "Tuberculous destruction of the adrenal glands",
+        "Prolonged therapy suppressed ACTH → atrophy of the adrenal cortex",
+        "An ACTH-secreting pituitary tumor",
+        "Excess aldosterone secretion"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Prolonged therapy suppressed ACTH → atrophy of the adrenal cortex"
+    },
+    {
+      "id": 36,
+      "question": "Case 3: Stopping the steroid tablets\nA 28-year-old woman with severe asthma has been taking oral prednisolone daily for 6 months. Worried about weight gain, she stops the tablets suddenly. Four days later she presents with severe weakness, nausea, vomiting and fainting.\nExamination: BP 80/50 mmHg. No hyperpigmentation of skin or gums.\nInvestigations: Fasting glucose 50 mg/dL, low plasma cortisol, LOW plasma ACTH.\n\nQuestion 3: She has no hyperpigmentation because:",
+      "options": [
+        "Her cortisol level is high",
+        "Her aldosterone level is low",
+        "Steroids destroy melanocytes",
+        "ACTH and MSH are low, not high"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. ACTH and MSH are low, not high"
+    },
+    {
+      "id": 37,
+      "question": "Case 3: Stopping the steroid tablets\nA 28-year-old woman with severe asthma has been taking oral prednisolone daily for 6 months. Worried about weight gain, she stops the tablets suddenly. Four days later she presents with severe weakness, nausea, vomiting and fainting.\nExamination: BP 80/50 mmHg. No hyperpigmentation of skin or gums.\nInvestigations: Fasting glucose 50 mg/dL, low plasma cortisol, LOW plasma ACTH.\n\nQuestion 4: The correct advice she should have received is:",
+      "options": [
+        "Steroids must be withdrawn gradually (tapered)",
+        "Stop steroids suddenly whenever side effects appear",
+        "Double the dose for one week, then stop",
+        "Take steroids only during asthma attacks"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Steroids must be withdrawn gradually (tapered)"
+    },
+    {
+      "id": 38,
+      "question": "Case 4: Weight gain and purple striae\nA 38-year-old woman complains of weight gain in her face and trunk over the last year, while her arms and legs have become thin and weak. She bruises easily and her periods have stopped. Examination shows a moon face, buffalo hump, pendulous abdomen with wide purple striae, acne, excess facial hair and ankle edema.\nExamination: BP 165/100 mmHg.\nInvestigations: High plasma cortisol, HIGH plasma ACTH, K+ 3.0 mmol/L, lymphocytes and eosinophils decreased. MRI: pituitary adenoma.\n\nQuestion 1: The most likely diagnosis is:",
+      "options": [
+        "Adrenal adenoma",
+        "Cushing's disease (ACTH-secreting pituitary adenoma)",
+        "Iatrogenic Cushing's syndrome",
+        "Addison's disease"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cushing's disease (ACTH-secreting pituitary adenoma)"
+    },
+    {
+      "id": 39,
+      "question": "Case 4: Weight gain and purple striae\nA 38-year-old woman complains of weight gain in her face and trunk over the last year, while her arms and legs have become thin and weak. She bruises easily and her periods have stopped. Examination shows a moon face, buffalo hump, pendulous abdomen with wide purple striae, acne, excess facial hair and ankle edema.\nExamination: BP 165/100 mmHg.\nInvestigations: High plasma cortisol, HIGH plasma ACTH, K+ 3.0 mmol/L, lymphocytes and eosinophils decreased. MRI: pituitary adenoma.\n\nQuestion 2: Her thin limbs and purple striae are due to:",
+      "options": [
+        "Increased melanin formation",
+        "Fluid retention",
+        "Protein breakdown → muscle wasting and thin, weak skin",
+        "Polycythemia"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Protein breakdown → muscle wasting and thin, weak skin"
+    },
+    {
+      "id": 40,
+      "question": "Case 4: Weight gain and purple striae\nA 38-year-old woman complains of weight gain in her face and trunk over the last year, while her arms and legs have become thin and weak. She bruises easily and her periods have stopped. Examination shows a moon face, buffalo hump, pendulous abdomen with wide purple striae, acne, excess facial hair and ankle edema.\nExamination: BP 165/100 mmHg.\nInvestigations: High plasma cortisol, HIGH plasma ACTH, K+ 3.0 mmol/L, lymphocytes and eosinophils decreased. MRI: pituitary adenoma.\n\nQuestion 3: Her hypertension, edema and hypokalemia are due to:",
+      "options": [
+        "Mineralocorticoid action of excess cortisol → Na+ retention and K+ loss",
+        "Aldosterone deficiency",
+        "Hyperkalemia",
+        "Liver failure"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Mineralocorticoid action of excess cortisol → Na+ retention and K+ loss"
+    },
+    {
+      "id": 41,
+      "question": "Case 4: Weight gain and purple striae\nA 38-year-old woman complains of weight gain in her face and trunk over the last year, while her arms and legs have become thin and weak. She bruises easily and her periods have stopped. Examination shows a moon face, buffalo hump, pendulous abdomen with wide purple striae, acne, excess facial hair and ankle edema.\nExamination: BP 165/100 mmHg.\nInvestigations: High plasma cortisol, HIGH plasma ACTH, K+ 3.0 mmol/L, lymphocytes and eosinophils decreased. MRI: pituitary adenoma.\n\nQuestion 4: Which white blood cell change is expected?",
+      "options": [
+        "Increased lymphocytes and eosinophils",
+        "Increased basophils",
+        "No change",
+        "Decreased lymphocytes and eosinophils"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Decreased lymphocytes and eosinophils"
+    },
+    {
+      "id": 42,
+      "question": "Case 5: Back pain and a high hemoglobin\nA 52-year-old man with central obesity, moon face and easy bruising presents with sudden severe back pain after lifting a light box. X-ray shows a vertebral compression fracture. He also has spasms of the hands (carpopedal spasm).\nExamination: BP 155/95 mmHg. Plethoric face.\nInvestigations: High plasma cortisol, LOW plasma ACTH, Hb 18 g/dL, K+ 2.9 mmol/L, metabolic alkalosis. CT: left adrenal adenoma; right adrenal small.\n\nQuestion 1: Plasma ACTH is low in this patient because:",
+      "options": [
+        "The pituitary gland is destroyed",
+        "Excess cortisol from the tumor suppresses ACTH by negative feedback",
+        "He has an ACTH-secreting tumor",
+        "He has a hypothalamic lesion"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Excess cortisol from the tumor suppresses ACTH by negative feedback"
+    },
+    {
+      "id": 43,
+      "question": "Case 5: Back pain and a high hemoglobin\nA 52-year-old man with central obesity, moon face and easy bruising presents with sudden severe back pain after lifting a light box. X-ray shows a vertebral compression fracture. He also has spasms of the hands (carpopedal spasm).\nExamination: BP 155/95 mmHg. Plethoric face.\nInvestigations: High plasma cortisol, LOW plasma ACTH, Hb 18 g/dL, K+ 2.9 mmol/L, metabolic alkalosis. CT: left adrenal adenoma; right adrenal small.\n\nQuestion 2: His vertebral fracture is due to:",
+      "options": [
+        "Osteoporosis from loss of protein matrix and Ca++ withdrawal",
+        "Hypercalcemia",
+        "Increased osteoblast activity",
+        "Vitamin D excess"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Osteoporosis from loss of protein matrix and Ca++ withdrawal"
+    },
+    {
+      "id": 44,
+      "question": "Case 5: Back pain and a high hemoglobin\nA 52-year-old man with central obesity, moon face and easy bruising presents with sudden severe back pain after lifting a light box. X-ray shows a vertebral compression fracture. He also has spasms of the hands (carpopedal spasm).\nExamination: BP 155/95 mmHg. Plethoric face.\nInvestigations: High plasma cortisol, LOW plasma ACTH, Hb 18 g/dL, K+ 2.9 mmol/L, metabolic alkalosis. CT: left adrenal adenoma; right adrenal small.\n\nQuestion 3: His carpopedal spasm is due to:",
+      "options": [
+        "Hyperkalemia",
+        "Hyponatremia",
+        "Hypokalemia → alkalosis → ↓ ionized Ca++",
+        "Polycythemia"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hypokalemia → alkalosis → ↓ ionized Ca++"
+    },
+    {
+      "id": 45,
+      "question": "Case 5: Back pain and a high hemoglobin\nA 52-year-old man with central obesity, moon face and easy bruising presents with sudden severe back pain after lifting a light box. X-ray shows a vertebral compression fracture. He also has spasms of the hands (carpopedal spasm).\nExamination: BP 155/95 mmHg. Plethoric face.\nInvestigations: High plasma cortisol, LOW plasma ACTH, Hb 18 g/dL, K+ 2.9 mmol/L, metabolic alkalosis. CT: left adrenal adenoma; right adrenal small.\n\nQuestion 4: After removal of the tumor, he is at risk of:",
+      "options": [
+        "Cushing's disease",
+        "Hyperpigmentation",
+        "Polycythemia",
+        "Acute adrenal insufficiency, because the other adrenal is atrophied"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Acute adrenal insufficiency, because the other adrenal is atrophied"
+    }
+  ]
+}

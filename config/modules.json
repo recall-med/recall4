@@ -438,6 +438,12 @@
               "id": "second_formative_assessment",
               "label": "2nd Formative Assessment",
               "professor": "Dr. Eman Abdelraouf"
+            },
+            {
+              "id": "adrenal_gland_disorders",
+              "label": "Adrenal Gland Disorders",
+              "professor": "Dr. Eman Abdelraouf",
+              "hidden": true
             }
           ],
           "biochemistry": [],

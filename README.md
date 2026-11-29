@@ -333,8 +333,9 @@ Question 1: Which complication has developed?
 ```
 
 - The first line is `Case <number>: <title>`. Lines after it are the case text; a line that starts with a short label and a colon (`Examination:`, `Investigations:`) is shown as a labelled row under the narrative.
-- The exam page shows the case once in a card above the question. It starts open on the first question of a case and folded on the next ones (tap the card to open it again), so the student is not made to re-read it every time.
-- Any other view (review, saved, search) just shows the whole text. A question that does not follow this shape renders as before.
+- The exam page shows the case once in a card above the question. It starts open on the first question of a case and folded on the next ones; tapping the card head opens or folds it with the same reveal as a review row (the rules are shared with `.rv__body`, so the two can never drift apart), so the student is not made to re-read it every time.
+- Review rows (results page, Incorrect, Saved) show only the question in the row, with `Case N` in front of the meta line; the case card is the first thing inside the opened row, always shown. Search still matches words from the case text.
+- A question that does not follow this shape renders exactly as before.
 
 ## Crediting a Professor
 

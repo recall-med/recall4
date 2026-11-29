@@ -192,6 +192,14 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 - **Staged edits** (`admin.html`): `draft = {v, uid, seq, ops}` in `localStorage['rc_admin_draft_v1']` (tied to the account; other tabs follow through the `storage` event). `baseCfg` = GitHub's config, `cfg` = base + draft (`recompute()`), `qs(t)` = GitHub's questions + draft (flags `_new`, `_edited`, `_del`), so every view shows staged work. Ops are merged per target (one per topic, module, question); an edit that returns to the original drops its op. `opsToSend()` builds the request; `saveDraft()` posts it, on success clears the draft and replaces `baseCfg` with the returned config. The bar (`#savebar`, fixed at the bottom, above the phone navigation) follows the "contextual save bar" pattern of Shopify admin: shown only while dirty, message "Unsaved changes", actions Save and Discard. `beforeunload` warns while dirty; sign-out asks first. Topic removal: op `remove_topic` (staged ops for that topic are dropped; Review shows "deletes N questions and its data file"); Redline: op `set_redline`. **Sync with GitHub:** `repoFiles` (from `GET /api/admin/config`) marks topics whose file is gone (`missingTopic`: badge, banner with Remove, no fetch); `baseCfg` and the file cache are re-read when older than 15 s on the Content tab or when the tab becomes visible; `pruneOps()` drops draft ops whose topic or module no longer exists in the fresh config.
 - **Cloud sync of the new exam types**: nothing to add for the types themselves. Backlog item 6.1d of the v8 handoff is done: `sync.js` `enqueueAttempt` now uploads mixed runs (custom exam, multi-topic Master exam) with `module`/`examType` = `mixed`, scope `custom`, and per-question keys from each question's own `_module/_examType`; a partial full exam (`config.partial`) gets scope `<scope>_partial`. No schema change. The admin Overview lists `mixed` as a module in exam counts. Still open: 6.1 a, b, c, e.
 
+## 5g. Case-based questions (2026-11-29)
+
+- **Format, no schema change.** A question that belongs to a clinical case keeps the case inside its `question` text: `Case N: Title` + case lines (a `Label: value` line such as `Examination:` becomes a labelled row) + a blank line + `Question N: the question`. Documented for content authors in README ("Case-based questions"). It is deliberately NOT a new field: attempts, the Incorrect and Saved lists, cloud sync, `validate.js` and the admin editor copy fixed question fields (`id, question, options, answer, explanation`), so a new field would be dropped in some of them and a reviewed case question would lose its case.
+- **Reading it:** `UI.examCaseSplit(text)` returns `{num, title, body[], facts[{label,value}], stem}` or `null` (anything that is not exactly this shape renders as before). `UI.examCaseCard(cs, mode)` draws the card: `open` / `folded` (exam page; the question after one of the same case starts folded) or `static` (inside an opened review row, nothing to tap).
+- **Reveal:** the card's body, inner wrapper and chevron use the review rows' own rules (`.rv__body, .case-card__body`, `.rv__inner, .case-card__inner`, grid rows 0fr to 1fr in .28 s, hidden when closed, reduced motion). The toggle is a delegated click in `App._bindExamEvents` (`.case-card__head` button: `is-open` + `aria-expanded`).
+- **Review rows:** `UI.rvRow` (results page, Incorrect, Saved) shows only the stem in the row, `Case N · ` in front of the meta line, and puts the static card first in the opened row. The global search result label uses `Case N: stem`.
+- **Tests (`fe/part-pages.mjs`, last block):** CSS reuse, text parsing, exam-page open/folded/toggle, ordinary question unchanged, review row, real Incorrect page, search. `fe/harness.mjs` now clears every topic's `hidden` flag in the temp copy of the config: a topic waiting for approval in the real repo made the admin test "approval: Make visible ..." fail (it expects nothing waiting in the ongoing module).
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -238,11 +246,11 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
 node run.mjs            # backend: expect 212 passed, 0 failed
-node run-frontend.mjs   # front end in jsdom, all parts: expect 368 passed, 0 failed (about 4 minutes on one core; side by side on 4+ cores)
-node run-frontend.mjs pages   # only the part about pages and styles: expect 118 passed, about 20 seconds
+node run-frontend.mjs   # front end in jsdom, all parts: expect 382 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
+node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
 ```
 
-Front-end parts (`backend-tests/fe/`): `sync` 51, `import` 23, `account` 55, `admin` 121, `pages` 118. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
+Front-end parts (`backend-tests/fe/`): `sync` 51, `import` 23, `account` 55, `admin` 121, `pages` 132. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
 
 ```
 ```
@@ -272,7 +280,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 212 of 212, front end 368 of 368 in five parts (jsdom).
+Test status: backend 212 of 212, front end 382 of 382 in five parts (jsdom).
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).

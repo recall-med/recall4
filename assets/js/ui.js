@@ -797,17 +797,21 @@ topicResume(saved, where = 'main') {
     return { num: m[1], title: m[2].trim(), body, facts, stem: m[4].trim() };
   },
 
-  // The case sits in a quiet card above the question. It starts open on the first question of a case and
-  // folded on the next ones (the student has just read it), and a native <details> keeps it keyboard and
-  // screen-reader friendly with no extra script.
-  examCaseCard(cs, open) {
-    const chev = '<svg class="icon icon--sm case-card__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+  // The case sits in a quiet card above the question. mode: 'open' (first question of a case), 'folded' (the next
+  // ones, the student has just read it; tapping the head opens it with the same reveal as a review row) or
+  // 'static' (inside an opened review row: always shown, nothing to tap).
+  examCaseCard(cs, mode) {
     const facts = cs.facts.length
       ? `<dl class="case-card__facts">${cs.facts.map(f => `<div><dt>${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>` : '';
-    return `<details class="case-card"${open ? ' open' : ''}>
-      <summary class="case-card__head"><span class="case-card__tag">Case ${cs.num}</span><span class="case-card__title">${cs.title}</span>${chev}</summary>
-      <div class="case-card__body">${cs.body.map(l => `<p>${l}</p>`).join('')}${facts}</div>
-    </details>`;
+    const text = `${cs.body.map(l => `<p>${l}</p>`).join('')}${facts}`;
+    const tag  = `<span class="case-card__tag">Case ${cs.num}</span><span class="case-card__title">${cs.title}</span>`;
+    if (mode === 'static') return `<div class="case-card case-card--static"><div class="case-card__head">${tag}</div><div class="case-card__pad">${text}</div></div>`;
+    const open = mode === 'open';
+    const chev = '<svg class="icon icon--sm case-card__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+    return `<div class="case-card${open ? ' is-open' : ''}">
+      <button type="button" class="case-card__head" aria-expanded="${open}">${tag}${chev}</button>
+      <div class="case-card__body"><div class="case-card__inner"><div class="case-card__pad">${text}</div></div></div>
+    </div>`;
   },
 
   examExplanation({ correct, correctIndex, explanation, topic, correctText }) {
@@ -877,7 +881,7 @@ topicResume(saved, where = 'main') {
 
     const cs   = this.examCaseSplit(q.question);
     const prev = (cs && idx > 0) ? this.examCaseSplit(engine.questions[idx - 1].question) : null;
-    const caseHTML = cs ? this.examCaseCard(cs, !(prev && prev.num === cs.num && prev.title === cs.title && prev.body[0] === cs.body[0])) : '';
+    const caseHTML = cs ? this.examCaseCard(cs, (prev && prev.num === cs.num && prev.title === cs.title && prev.body[0] === cs.body[0]) ? 'folded' : 'open') : '';
 
     const optionsHTML = q.options.map((opt, i) => {
       let cls = 'option';
@@ -994,6 +998,10 @@ topicResume(saved, where = 'main') {
   // One row of a review list (results page, Incorrect page, Saved page): a status mark, a small meta line and the
   // question cut to two lines; tapping the row opens the rest (`body`). Same markup everywhere so it behaves alike.
   rvRow({ state, meta, saved = false, question, body, uid = '', attrs = '' }) {
+    // A case question shows only its question in the row (with the case number in the meta line); the case itself
+    // is the first thing in the opened row.
+    const cs = this.examCaseSplit(question);
+    if (cs) { question = cs.stem; meta = `Case ${cs.num} · ${meta}`; body = this.examCaseCard(cs, 'static') + body; }
     const marks = {
       correct: '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
       wrong:   '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',

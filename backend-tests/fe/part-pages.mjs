@@ -186,7 +186,7 @@ try {
     check('v6 old page styles are gone: no .review-item, results .result-item, .score-ring, .topic-action-btn, .wide-exam-breakdown, .results-summary in code or CSS', !/review-item|(?<!search-)result-item|score-ring|topic-action-btn|wide-exam-breakdown|results-summary|review-filters/.test(ui + css + app));
     check('v6 topic badge CSS: fixed width while closed, dashed edge, blurred text; open = solid edge, no blur; reduced motion respected', /\.topic-veil \{[^}]*width:\s*7\.5rem/.test(css) && /\.topic-veil \{[^}]*border:\s*1px dashed/.test(css) && /\.topic-veil__text \{[^}]*filter:\s*blur\(0\.3rem\)/.test(css) && /\.topic-veil\.is-open \.topic-veil__text \{[^}]*filter:\s*none/.test(css) && /prefers-reduced-motion[\s\S]{0,200}\.topic-veil/.test(css));
     check('v6 phone dashboard badge numbers are semibold (600), not bold', /\.quick-icon-btn__badge \{[^}]*font-weight:\s*600/.test(css));
-    check('v6 review rows: closed body is not focusable (visibility hidden) and opens by grid rows 0fr to 1fr', /\.rv__body \{[^}]*grid-template-rows:\s*0fr[^}]*visibility:\s*hidden/.test(css) && /\.rv\.is-open \.rv__body \{[^}]*1fr/.test(css));
+    check('v6 review rows: closed body is not focusable (visibility hidden) and opens by grid rows 0fr to 1fr', /\.rv__body(?:, \.case-card__body)? \{[^}]*grid-template-rows:\s*0fr[^}]*visibility:\s*hidden/.test(css) && /\.rv\.is-open \.rv__body(?:, \.case-card\.is-open \.case-card__body)? \{[^}]*1fr/.test(css));
 
     // ===== results features, Analytics, Retry incorrect, sorting (2026-11-17) =====
     const ANSWER = "(() => { const E = ExamEngine; for (let i = 0; i < E.questions.length; i++) { E.goTo(i); E.answer(i % 2 ? E.questions[i].answer : (E.questions[i].answer + 1) % E.questions[i].options.length); } E.goTo(0); App._submitExam(); })()";
@@ -431,6 +431,69 @@ try {
     await App.navigate('saved-review'); await sleep(200);
     check('the Saved page has neither button', !doc.getElementById('start-custom-exam-btn') && !doc.getElementById('master-incorrect-btn'));
     check('topic unfinished-exam records are device-local: wiped with the other progress, left out of the safety backup', /TOPIC_EXAMS/.test(rd('assets/js/storage.js')) && /k === 'TOPIC_EXAMS'/.test(rd('assets/js/sync.js')));
+    V.close();
+  }
+
+  // ===== Case questions: the case shows once in a card; it opens like a review row; review rows carry it =====
+  {
+    const rd = (f) => fs.readFileSync(path.join(SITE_DIR, f), 'utf8');
+    const css = rd('assets/css/styles.css'), app = rd('assets/js/app.js'), readme = rd('README.md');
+    const CASE = (c, n, stem) => `Case ${c}: Darkening skin and dizziness\nA 32-year-old man with past tuberculosis feels dizzy on standing.\nExamination: BP 95/60 mmHg lying.\nInvestigations: Na+ 126 mmol/L, K+ 6.0 mmol/L.\n\nQuestion ${n}: ${stem}`;
+
+    // --- style: the card reuses the review rows' reveal, press tint and reduced-motion rule ---
+    check('case card: opens and closes with the review rows\' own reveal (shared .rv__body / .rv__inner rules, grid rows 0fr to 1fr, closed body hidden)', /\.rv__body, \.case-card__body \{[^}]*grid-template-rows:\s*0fr[^}]*visibility:\s*hidden/.test(css) && /\.rv\.is-open \.rv__body, \.case-card\.is-open \.case-card__body \{[^}]*1fr/.test(css) && /\.rv__inner, \.case-card__inner \{[^}]*overflow:\s*hidden/.test(css) && /\.case-card\.is-open \.case-card__chev \{[^}]*rotate\(180deg\)/.test(css));
+    check('case card: the head follows the pressing rule (tint overlay, no scale), the reveal respects reduced motion, and nothing uses a px length or an ad- class name', /button\.case-card__head::after[^}]*var\(--press-tint\)/.test(css) && /prefers-reduced-motion[\s\S]{0,400}\.case-card__body/.test(css) && !/case-card[^{}]*\{[^}]*[^a-z0-9.-](?:[3-9]|\d{2,})px\b/.test(css) && !/\.ad-/.test(css));
+    check('README documents the case question format and the card', /### Case-based questions/.test(readme) && /Case <number>: <title>/.test(readme));
+
+    const V = await boot({ cloud: false });
+    const doc = V.w.document, App = V.w.eval('App');
+
+    // --- reading a question's text ---
+    const cs = V.w.eval(`UI.examCaseSplit(${J(CASE(1, 1, 'The most likely diagnosis is:'))})`);
+    check('case text: number, title, narrative lines, labelled rows (Examination, Investigations) and the question are told apart', !!cs && cs.num === '1' && cs.title === 'Darkening skin and dizziness' && cs.body.length === 1 && cs.facts.length === 2 && cs.facts[0].label === 'Examination' && cs.facts[1].value === 'Na+ 126 mmol/L, K+ 6.0 mmol/L.' && cs.stem === 'The most likely diagnosis is:');
+    check('case text: an ordinary question (even one with a colon or the word Case) is not a case question', V.w.eval(`UI.examCaseSplit('Which cartilage?')`) === null && V.w.eval(`UI.examCaseSplit('Case reports show: the answer is B')`) === null && V.w.eval(`UI.examCaseSplit('Case 1: Title\\nOnly a case, no question')`) === null);
+
+    // --- the exam page ---
+    await App.navigate('exam', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', immediateFeedback: true, randomize: false, retryIncorrectOnly: false });
+    await until(() => doc.querySelector('.exam-layout .option'));
+    V.w.eval(`ExamEngine.questions[0].question = ${J(CASE(1, 1, 'First stem?'))}; ExamEngine.questions[1].question = ${J(CASE(1, 2, 'Second stem?'))}; ExamEngine.questions[2].question = ${J(CASE(2, 1, 'Other case stem?').replace('Darkening skin and dizziness', 'A different case'))}; App._renderExam('change');`);
+    await sleep(80);
+    let card = doc.querySelector('.case-card'), head = doc.querySelector('.case-card__head');
+    check('case question: the card is above the question, open on the first question of a case, and the question line is only the question', !!card && card.classList.contains('is-open') && head.tagName === 'BUTTON' && head.getAttribute('aria-expanded') === 'true' && /Case 1/.test(head.textContent) && /Darkening skin and dizziness/.test(head.textContent) && doc.querySelector('.question-card__text').textContent.trim() === 'First stem?' && !/dizzy/.test(doc.querySelector('.question-card__text').textContent) && /dizzy/.test(card.querySelector('.case-card__pad').textContent) && card.querySelectorAll('.case-card__facts dt').length === 2 && card.compareDocumentPosition(doc.querySelector('.question-card__text')) & 4);
+    V.w.eval('ExamEngine.next(); App._renderExam("change");');
+    await sleep(80);
+    card = doc.querySelector('.case-card'); head = doc.querySelector('.case-card__head');
+    check('case question: the next question of the same case starts with the card folded (nothing to re-read), its question showing', !!card && !card.classList.contains('is-open') && head.getAttribute('aria-expanded') === 'false' && doc.querySelector('.question-card__text').textContent.trim() === 'Second stem?');
+    head.click();
+    const openedByTap = card.classList.contains('is-open') && head.getAttribute('aria-expanded') === 'true';
+    head.click();
+    check('case question: tapping the head unfolds the card, tapping again folds it (is-open and aria-expanded follow)', openedByTap && !card.classList.contains('is-open') && head.getAttribute('aria-expanded') === 'false');
+    V.w.eval('ExamEngine.next(); App._renderExam("change");');
+    await sleep(80);
+    check('case question: a different case starts open again', doc.querySelector('.case-card').classList.contains('is-open') && /A different case/.test(doc.querySelector('.case-card__head').textContent));
+    V.w.eval('ExamEngine.next(); App._renderExam("change");');
+    await sleep(80);
+    check('an ordinary question has no card and shows its whole text, as before', !doc.querySelector('.case-card') && !doc.querySelector('.question-card__text--case') && doc.querySelector('.question-card__text').textContent.trim().length > 5);
+
+    // --- review rows: the case is the first thing inside the opened row ---
+    const holder = doc.createElement('div');
+    holder.innerHTML = V.w.eval(`UI.rvRow({ state: 'wrong', meta: 'CPM · Larynx', question: ${J(CASE(1, 1, 'The most likely diagnosis is:'))}, body: '<ul class="rv-opts"><li class="rv-opt">a</li></ul>' })`);
+    const pad = holder.querySelector('.rv__pad');
+    check('review row: a case question shows its question (not the case) in the row, "Case 1 ·" in the meta line, and a static card first inside the opened row', holder.querySelector('.rv__q').textContent.trim() === 'The most likely diagnosis is:' && /^Case 1 \S{1,2} CPM \S{1,2} Larynx/.test(holder.querySelector('.rv__meta-text').textContent) && pad.firstElementChild.classList.contains('case-card--static') && pad.firstElementChild.nextElementSibling.classList.contains('rv-opts') && !holder.querySelector('.case-card__head').matches('button') && !holder.querySelector('.case-card__body') && /dizzy/.test(pad.textContent));
+    holder.innerHTML = V.w.eval(`UI.rvRow({ state: 'wrong', meta: 'CPM · Larynx', question: 'Which cartilage?', body: '<ul class="rv-opts"></ul>' })`);
+    check('review row: an ordinary question is drawn exactly as before (no card, no meta prefix)', !holder.querySelector('.case-card') && holder.querySelector('.rv__q').textContent.trim() === 'Which cartilage?' && /^CPM \S{1,2} Larynx$/.test(holder.querySelector('.rv__meta-text').textContent));
+
+    // --- the real Incorrect page (the same row function), opened with a tap ---
+    const cq = { uid: 'CPM|final_exam|anatomy|larynx|90', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', subSubjectLabel: 'Larynx', question: CASE(1, 3, 'Why is potassium high?'), options: ['a', 'b', 'c', 'd'], answer: 1, userAnswer: 2, explanation: 'Aldosterone is missing.' };
+    V.w.eval(`Storage.clearAllIncorrect(); Storage.addIncorrect(${J(cq)});`);
+    await App.navigate('review');
+    await until(() => doc.querySelector('.review-page #rv-list .rv'));
+    const row = doc.querySelector('#rv-list .rv');
+    row.querySelector('.rv__head').click();
+    check('Incorrect page: opening a case question\'s row shows the case card, the options and the explanation', row.classList.contains('is-open') && !!row.querySelector('.rv__pad > .case-card--static') && /Darkening skin and dizziness/.test(row.querySelector('.case-card').textContent) && row.querySelectorAll('.rv-opt').length === 4 && /Aldosterone/.test(row.querySelector('.rv__expl').textContent) && row.querySelector('.rv__q').textContent.trim() === 'Why is potassium high?');
+    const si = doc.getElementById('rv-search'); si.value = 'tuberculosis'; si.dispatchEvent(new V.w.Event('input'));
+    check('Incorrect page: searching for a word from the case text still finds the question', doc.querySelectorAll('#rv-list .rv').length === 1);
+    V.w.eval('Storage.clearAllIncorrect();');
     V.close();
   }
 

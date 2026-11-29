@@ -1873,24 +1873,46 @@ img { max-width: 100%; display: block; }
 }
 
 /* ── Case card (case-based questions) ─────────────────────── */
+/* Opens and closes with the review rows' own reveal: the .rv__body / .rv__inner / .rv__chev rules below are shared with it. */
 .case-card {
   margin:        0 0 1rem;
+  font-size:     .9375rem;
+  line-height:   1.65;
+  color:         var(--text-2);
   background:    var(--surface-3);
   border:        1px solid var(--border);
   border-left:   0.1875rem solid var(--accent-text);
   border-radius: var(--radius);
+  overflow:      hidden;
 }
 .case-card__head {
+  position:    relative;
   display:     flex;
   align-items: center;
   gap:         0.625rem;
+  width:       100%;
   min-height:  2.75rem;
   padding:     0.5rem 0.875rem;
-  cursor:      pointer;
-  list-style:  none;
+  background:  transparent;
+  border:      0;
+  color:       inherit;
+  font-family: var(--font-body);
+  text-align:  left;
 }
-.case-card__head::-webkit-details-marker { display: none; }
-.case-card__head:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; border-radius: var(--radius); }
+button.case-card__head { cursor: pointer; }
+button.case-card__head:hover { background: var(--surface-2); }
+.case-card.is-open button.case-card__head:hover { background: transparent; }
+button.case-card__head:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+button.case-card__head::after {
+  content:        '';
+  position:       absolute;
+  inset:          0;
+  background:     var(--press-tint);
+  opacity:        0;
+  pointer-events: none;
+  transition:     opacity .22s ease-out;
+}
+button.case-card__head:active::after { opacity: 1; transition-duration: .05s; }
 .case-card__tag {
   flex:           none;
   font-size:      .7rem;
@@ -1902,21 +1924,15 @@ img { max-width: 100%; display: block; }
 .case-card__title {
   flex:          1;
   min-width:     0;
-  font-size:     .9rem;
+  font-size:     .9em;
   font-weight:   600;
   color:         var(--text-2);
   overflow-wrap: break-word;
 }
-.case-card__chev { flex: none; color: var(--text-3); transition: transform var(--dur); }
-.case-card[open] .case-card__chev { transform: rotate(180deg); }
-.case-card__body {
-  padding:       0 0.875rem 0.75rem;
-  font-size:     .9375rem;
-  line-height:   1.65;
-  color:         var(--text-2);
-  overflow-wrap: break-word;
-}
-.case-card__body p { margin: 0 0 0.5rem; }
+.case-card__chev { flex: none; color: var(--text-4); transition: transform .25s var(--ease-out-strong); }
+.case-card.is-open .case-card__chev { transform: rotate(180deg); }
+.case-card__pad { padding: 0 0.875rem 0.75rem; overflow-wrap: break-word; }
+.case-card__pad p { margin: 0 0 0.5rem; }
 .case-card__facts {
   margin:      0.25rem 0 0;
   padding-top: 0.625rem;
@@ -1927,8 +1943,10 @@ img { max-width: 100%; display: block; }
 .case-card__facts > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; }
 .case-card__facts dt { padding-top: .15rem; font-size: .72rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
 .case-card__facts dd { margin: 0; }
+.case-card--static .case-card__head { min-height: 0; padding-bottom: 0.125rem; }
 .question-card__text--case { font-weight: 600; }
-@media (max-width: 560px) {
+.rv .case-card { margin: 0.25rem 0 0.75rem; font-size: .85rem; }   /* inside a review row it sits with the options, at their size */
+@media (max-width: 600px) {
   .case-card__facts > div { grid-template-columns: 1fr; gap: 0.0625rem; }
 }
 
@@ -3037,14 +3055,14 @@ img { max-width: 100%; display: block; }
 .rv.is-open .rv__q { display: block; -webkit-line-clamp: unset; }
 .rv__chev { margin-top: 0.1875rem; color: var(--text-4); transition: transform .25s var(--ease-out-strong); }
 .rv.is-open .rv__chev { transform: rotate(180deg); }
-.rv__body {
+.rv__body, .case-card__body {
   display:            grid;
   grid-template-rows: 0fr;
   visibility:         hidden;
   transition:         grid-template-rows .28s var(--ease-out-strong), visibility 0s linear .28s;
 }
-.rv.is-open .rv__body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
-.rv__inner { min-height: 0; overflow: hidden; }
+.rv.is-open .rv__body, .case-card.is-open .case-card__body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.rv__inner, .case-card__inner { min-height: 0; overflow: hidden; }
 .rv__pad   { padding: 0.25rem 1rem 1rem 3.25rem; }   /* 3.25rem lines the text up under the question */
 @media (max-width: 480px) { .rv__pad { padding-left: 1rem; } }
 
@@ -3127,7 +3145,7 @@ img { max-width: 100%; display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .res-ring__arc { animation: none; }
-  .rv, .rv__body, .rv__chev, .topic-veil, .topic-veil__text { transition: none; }
+  .rv, .rv__body, .rv__chev, .case-card__body, .case-card__chev, .topic-veil, .topic-veil__text { transition: none; }
 }
 
 

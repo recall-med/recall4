@@ -659,7 +659,7 @@ try {
   // ===== production config has no test override =====
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === 'node_modules' || e.name === '.git' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   const files = walk(repo).map((f) => path.relative(repo, f));
-  const refs = files.filter((f) => fs.readFileSync(path.join(repo, f), 'utf8').includes('TEST_JWKS'));
+  const refs = files.filter((f) => !f.endsWith('.md') && fs.readFileSync(path.join(repo, f), 'utf8').includes('TEST_JWKS'));   // handoff and guide texts may name it
   check('repo: TEST_JWKS appears only in auth.js and the test files', refs.every((f) => ['functions/_lib/auth.js', 'backend-tests/run.mjs', 'backend-tests/run-frontend.mjs', 'backend-tests/fe/harness.mjs'].includes(f.replaceAll('\\', '/'))), J(refs));
   check('repo: no wrangler.toml or .dev.vars committed', !files.some((f) => /(^|\/)(wrangler\.toml|\.dev\.vars)$/.test(f)));
   check('repo: .gitignore excludes .dev.vars and node_modules', /\.dev\.vars/.test(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')) && /node_modules/.test(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')));

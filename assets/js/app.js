@@ -490,6 +490,15 @@ const App = {
       const veil = e.target.closest('.topic-veil');
       if (veil) { this._revealTopic(veil); return; }
 
+      // Case card on the exam page: tap its head to fold or unfold it (same reveal as a review row)
+      const caseHead = e.target.closest('.case-card__head');
+      if (caseHead && caseHead.tagName === 'BUTTON') {
+        const card = caseHead.closest('.case-card'), open = !card.classList.contains('is-open');
+        card.classList.toggle('is-open', open);
+        caseHead.setAttribute('aria-expanded', String(open));
+        return;
+      }
+
       const optBtn = e.target.closest('.option:not([disabled])');
       if (optBtn) {
         const idx    = parseInt(optBtn.dataset.option, 10);
@@ -1001,7 +1010,7 @@ const App = {
     });
     Storage.getIncorrect().forEach(iq => {
       if (iq.question.toLowerCase().includes(q)) {
-        found.push({ type: 'question', label: iq.question, sub: `${iq.module} · ${iq.subject}`, nav: 'review', params: {} });
+        found.push({ type: 'question', label: (cs => cs ? `Case ${cs.num}: ${cs.stem}` : iq.question)(UI.examCaseSplit(iq.question)), sub: `${iq.module} · ${iq.subject}`, nav: 'review', params: {} });
       }
     });
 

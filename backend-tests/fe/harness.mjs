@@ -37,6 +37,14 @@ fs.cpSync(path.join(repo, 'functions'), path.join(tmp, 'functions'), { recursive
 for (const d of ['assets', 'config']) fs.cpSync(path.join(SITE_DIR, d), path.join(tmp, d), { recursive: true });
 fs.copyFileSync(path.join(SITE_DIR, 'index.html'), path.join(tmp, 'index.html'));
 fs.copyFileSync(path.join(SITE_DIR, 'admin.html'), path.join(tmp, 'admin.html'));
+// The suite starts from the real config but must not depend on what is waiting for approval in the real repo today:
+// clear every topic's `hidden` flag in the temp copy (the tests hide and approve topics themselves).
+{
+  const cp = path.join(tmp, 'config/modules.json'), cj = JSON.parse(fs.readFileSync(cp, 'utf8'));
+  const clear = (n) => { if (Array.isArray(n)) n.forEach(clear); else if (n && typeof n === 'object') { if (typeof n.id === 'string' && 'hidden' in n && !Array.isArray(n.subSubjects) && n.subSubjects === undefined && n.examTypes === undefined && n.dataPath === undefined) delete n.hidden; Object.values(n).forEach(clear); } };
+  cj.modules.forEach((m) => clear(m.subSubjects));
+  fs.writeFileSync(cp, JSON.stringify(cj, null, 2) + '\n');
+}
 // small synthetic question files (the real question bank is not needed)
 function qfile(sub, n) {
   const dir = path.join(tmp, 'data/CPM/final_exam/anatomy'); fs.mkdirSync(dir, { recursive: true });

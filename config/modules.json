@@ -419,32 +419,27 @@
             {
               "id": "thyroid_gland",
               "label": "Thyroid Gland",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "pituitary_gland",
               "label": "Pituitary Gland",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "adrenal_suprarenal_glands",
               "label": "Anatomy of Suprarenal Glands",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "first_week_of_development",
               "label": "1st Week of Development",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "second_week_of_development",
               "label": "2nd Week of Development",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             }
           ],
           "physiology": [],

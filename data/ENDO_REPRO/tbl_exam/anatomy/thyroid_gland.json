@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "anatomy",
+    "subSubject": "thyroid_gland",
+    "totalQuestions": 5
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "A 45-year-old woman undergoes thyroidectomy for a multinodular goiter. After surgery, she develops persistent hoarseness of voice. Which nerve is most likely injured?",
+      "options": [
+        "Hypoglossal nerve",
+        "Recurrent laryngeal nerve",
+        "External laryngeal",
+        "Phrenic nerve"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. External laryngeal"
+    },
+    {
+      "id": 2,
+      "question": "During thyroidectomy, the surgeon ligates the superior thyroid artery close to the apex of the thyroid lobe. Which nerve is protected by this procedure?",
+      "options": [
+        "Recurrent laryngeal nerve",
+        "Vagus nerve",
+        "Hypoglossal nerve",
+        "External laryngeal nerve"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. External laryngeal nerve"
+    },
+    {
+      "id": 3,
+      "question": "A 35-year-old woman presents with an anterior neck swelling that moves upward during swallowing. Which structure is responsible for this movement?",
+      "options": [
+        "Suspensory ligament of Berry",
+        "True capsule of the thyroid gland",
+        "Carotid sheath",
+        "Ansa cervicalis"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Suspensory ligament of Berry"
+    },
+    {
+      "id": 4,
+      "question": "During a tracheostomy, the surgeon encounters the isthmus of the thyroid gland. Which tracheal rings are normally related to its posterior surface?",
+      "options": [
+        "First and second rings",
+        "Fourth, fifth and sixth rings",
+        "Second, third and fourth rings",
+        "Sixth and seventh rings"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Second, third and fourth rings"
+    },
+    {
+      "id": 5,
+      "question": "During thyroid surgery, the inferior thyroid vein is accidentally injured. Into which vessel does this vein normally drain according to the curriculum?",
+      "options": [
+        "External jugular vein",
+        "Left brachiocephalic vein",
+        "Internal jugular vein",
+        "Azygos vein"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Left brachiocephalic vein"
+    }
+  ]
+}

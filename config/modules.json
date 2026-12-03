@@ -415,7 +415,38 @@
           "histology": []
         },
         "tbl_exam": {
-          "anatomy": [],
+          "anatomy": [
+            {
+              "id": "thyroid_gland",
+              "label": "Thyroid Gland",
+              "professor": "Prof. Samaa",
+              "hidden": true
+            },
+            {
+              "id": "pituitary_gland",
+              "label": "Pituitary Gland",
+              "professor": "Prof. Samaa",
+              "hidden": true
+            },
+            {
+              "id": "adrenal_suprarenal_glands",
+              "label": "Anatomy of the Adrenal (Suprarenal) Glands",
+              "professor": "Prof. Samaa",
+              "hidden": true
+            },
+            {
+              "id": "first_week_of_development",
+              "label": "1st Week of Development",
+              "professor": "Prof. Samaa",
+              "hidden": true
+            },
+            {
+              "id": "second_week_of_development",
+              "label": "2nd Week of Development",
+              "professor": "Prof. Samaa",
+              "hidden": true
+            }
+          ],
           "physiology": [],
           "biochemistry": [],
           "histology": [

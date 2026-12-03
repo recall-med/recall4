@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "anatomy",
+    "subSubject": "first_week_of_development",
+    "totalQuestions": 5
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "A woman undergoing investigation for infertility is found to have bilateral obstruction of the ampullae of the uterine tubes. Which process is most directly affected?",
+      "options": [
+        "Implantation",
+        "Fertilization",
+        "Gastrulation",
+        "Formation of the amniotic cavity"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Fertilization"
+    },
+    {
+      "id": 2,
+      "question": "During in vitro fertilization (IVF), a spermatozoon fails to release the enzymes necessary for penetration of the zona pellucida. Which process is defective?",
+      "options": [
+        "Cleavage",
+        "Cortical reaction",
+        "Implantation",
+        "Acrosomal reaction"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Acrosomal reaction"
+    },
+    {
+      "id": 3,
+      "question": "During an IVF procedure, examination of a developing embryo on the third day after fertilization reveals a solid mass of 16 blastomeres surrounded by the zona pellucida. What is this developmental stage?",
+      "options": [
+        "Morula",
+        "Blastocyst",
+        "Zygote",
+        "Bilaminar germ disc"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Morula"
+    },
+    {
+      "id": 4,
+      "question": "Following fertilization, an abnormality allows more than one spermatozoon to penetrate the oocyte. Which mechanism has failed?",
+      "options": [
+        "Capacitation",
+        "Cleavage",
+        "Cortical and zona reactions",
+        "Acrosomal reaction"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Cortical and zona reactions"
+    },
+    {
+      "id": 5,
+      "question": "A pregnant woman presents with severe lower abdominal pain and vaginal bleeding. Ultrasound reveals an extrauterine gestational sac. What is the most common site of extrauterine implantation?",
+      "options": [
+        "Ovary",
+        "Uterine tube",
+        "Mesentery",
+        "Abdominal peritoneum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Uterine tube"
+    }
+  ]
+}

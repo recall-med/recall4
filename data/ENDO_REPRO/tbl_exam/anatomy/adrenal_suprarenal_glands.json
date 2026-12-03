@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "anatomy",
+    "subSubject": "adrenal_suprarenal_glands",
+    "totalQuestions": 4
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "During abdominal CT examination, a pyramidal endocrine gland is identified near the upper pole of the right kidney. Which structure is described?",
+      "options": [
+        "Left suprarenal gland",
+        "Pancreas",
+        "Right suprarenal gland",
+        "Spleen"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Right suprarenal gland"
+    },
+    {
+      "id": 2,
+      "question": "During right adrenalectomy, the surgeon identifies a short suprarenal vein before ligating it. Into which vessel does this vein drain?",
+      "options": [
+        "Right renal vein",
+        "Inferior vena cava",
+        "Portal vein",
+        "Superior mesenteric vein"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Inferior vena cava"
+    },
+    {
+      "id": 3,
+      "question": "A surgeon performing left adrenalectomy identifies the left suprarenal vein. Which vessel receives its venous drainage?",
+      "options": [
+        "Inferior vena cava",
+        "Splenic vein",
+        "Left gonadal vein",
+        "Left renal vein"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Left renal vein"
+    },
+    {
+      "id": 4,
+      "question": "During abdominal angiography, an artery supplying the middle part of the suprarenal gland is identified. From which artery does the middle suprarenal artery arise?",
+      "options": [
+        "Abdominal aorta",
+        "Renal artery",
+        "Inferior phrenic artery",
+        "Celiac trunk"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Abdominal aorta"
+    }
+  ]
+}

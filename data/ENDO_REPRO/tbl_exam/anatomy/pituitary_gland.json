@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "anatomy",
+    "subSubject": "pituitary_gland",
+    "totalQuestions": 4
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "A 42-year-old man with a pituitary adenoma complains of progressive loss of vision in the temporal fields of both eyes. Which structure is compressed by the tumor?",
+      "options": [
+        "Optic tract",
+        "Optic radiation",
+        "Optic chiasma",
+        "Oculomotor nerve"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Optic chiasma"
+    },
+    {
+      "id": 2,
+      "question": "A patient with a pituitary adenoma undergoes transsphenoidal surgery. Which air sinus lies directly inferior to the pituitary gland?",
+      "options": [
+        "Sphenoid air sinus",
+        "Frontal air sinus",
+        "Maxillary air sinus",
+        "Ethmoidal air sinus"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Sphenoid air sinus"
+    },
+    {
+      "id": 3,
+      "question": "MRI of a patient with a pituitary macroadenoma reveals lateral extension of the tumor. Which structure is most likely involved?",
+      "options": [
+        "Optic chiasma",
+        "Dorsum sellae",
+        "Tuberculum sellae",
+        "Cavernous sinus"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Cavernous sinus"
+    },
+    {
+      "id": 4,
+      "question": "A lesion damages the vascular connection carrying hypothalamic releasing factors to the anterior pituitary gland. Which vascular system is affected?",
+      "options": [
+        "Cerebral arterial circle",
+        "Vertebrobasilar arterial system",
+        "Hypothalamo-hypophyseal portal system",
+        "Hepatic portal system"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hypothalamo-hypophyseal portal system"
+    }
+  ]
+}

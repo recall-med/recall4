@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "anatomy",
+    "subSubject": "second_week_of_development",
+    "totalQuestions": 5
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "Examination of an embryo during the second week reveals that the embryoblast has differentiated into two distinct cellular layers. Which layers form the bilaminar germ disc?",
+      "options": [
+        "Ectoderm and mesoderm",
+        "Cytotrophoblast and syncytiotrophoblast",
+        "Mesoderm and endoderm",
+        "Epiblast and hypoblast"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Epiblast and hypoblast"
+    },
+    {
+      "id": 2,
+      "question": "During examination of an early embryo, a small cavity is observed developing within the epiblast. Which structure will this cavity form?",
+      "options": [
+        "Amniotic cavity",
+        "Primary yolk sac",
+        "Chorionic cavity",
+        "Blastocyst cavity"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Amniotic cavity"
+    },
+    {
+      "id": 3,
+      "question": "An embryologist examines the primary yolk sac of an early embryo. Which structure forms its floor?",
+      "options": [
+        "Epiblast",
+        "Amnioblasts",
+        "Heuser’s membrane",
+        "Cytotrophoblast"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Heuser’s membrane"
+    },
+    {
+      "id": 4,
+      "question": "At the end of the second week of development, a cavity appears within the extraembryonic mesoderm, dividing it into somatic and splanchnic layers. Which cavity is described?",
+      "options": [
+        "Amniotic cavity",
+        "Extraembryonic coelom",
+        "Neural canal",
+        "Secondary yolk sac"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Extraembryonic coelom"
+    },
+    {
+      "id": 5,
+      "question": "Examination of chorionic villi on day 13 of development reveals a central core of cytotrophoblast surrounded by syncytiotrophoblast. Which type of chorionic villi is described?",
+      "options": [
+        "Secondary chorionic villi",
+        "Tertiary chorionic villi",
+        "Mature chorionic villi",
+        "Primary chorionic villi"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Primary chorionic villi"
+    }
+  ]
+}

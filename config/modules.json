@@ -445,7 +445,7 @@
           "physiology": [
             {
               "id": "feedback_mechanisms",
-              "label": "Feedback Mechanisms",
+              "label": "Feedback Mechanisms (Lecture Recycled)",
               "hidden": true
             }
           ],
@@ -475,6 +475,11 @@
               "id": "adrenal_gland_disorders",
               "label": "Adrenal Gland Disorders",
               "professor": "Dr. Eman Abdelraouf"
+            },
+            {
+              "id": "feedback_mechanisms_lecture_recycl",
+              "label": "Feedback Mechanisms (Lecture Recycled)",
+              "hidden": true
             }
           ],
           "biochemistry": [],

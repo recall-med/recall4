@@ -1,24 +1,132 @@
 {
   "meta": {
     "module": "ENDO_REPRO",
-    "examType": "lecture_questions",
+    "examType": "tbl_exam",
     "subject": "physiology",
-    "subSubject": "feedback_mechanisms_lecture_recycl",
-    "totalQuestions": 1
+    "subSubject": "feedback_mechanisms",
+    "totalQuestions": 11
   },
   "questions": [
     {
       "id": 1,
-      "question": "dsa",
+      "question": "ADH and oxytocin are synthesized in the hypothalamus and stored mainly in the:",
       "options": [
-        "asd",
-        "sad",
-        "ads",
-        "sda"
+        "Thyroid gland",
+        "Anterior pituitary",
+        "Posterior pituitary",
+        "Adrenal cortex"
+      ],
+      "explanation": "",
+      "answer": 2
+    },
+    {
+      "id": 2,
+      "question": "Somatostatin primarily inhibits the release of:",
+      "options": [
+        "TSH",
+        "GH",
+        "Prolactin",
+        "ADH"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 3,
+      "question": "In long-loop negative feedback, the feedback commonly occurs between:",
+      "options": [
+        "Target gland and hypothalamus/anterior pituitary",
+        "Posterior pituitary and thyroid",
+        "Hypothalamus and posterior pituitary only",
+        "Two target glands"
       ],
       "explanation": "",
       "answer": 0
+    },
+    {
+      "id": 4,
+      "question": "Which factor stimulates ACTH release from the anterior pituitary?",
+      "options": [
+        "ACTH",
+        "CRH",
+        "GH",
+        "Somatostatin"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 5,
+      "question": "Classify this example as positive or negative feedback; \nSweating when body temperature increases.",
+      "options": [
+        "Positive feedback mechanism",
+        "Negative feedback mechanism"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 6,
+      "question": "Classify this example as positive or negative feedback; \nOxytocin increasing uterine contractions during labour.",
+      "options": [
+        "Positive feedback mechanism",
+        "Negative feedback mechanism"
+      ],
+      "explanation": "",
+      "answer": 0
+    },
+    {
+      "id": 7,
+      "question": "Classify this example as positive or negative feedback; \nMilk ejection during breastfeeding",
+      "options": [
+        "Positive feedback mechanism",
+        "Negative feedback mechanism"
+      ],
+      "explanation": "",
+      "answer": 0
+    },
+    {
+      "id": 8,
+      "question": "Classify this example as positive or negative feedback; \nBlood pressure regulation",
+      "options": [
+        "Positive feedback mechanism",
+        "Negative feedback mechanism"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 9,
+      "question": "A 20-year-old student accidentally cuts his finger with a sharp knife while preparing food. Blood starts flowing from the injured blood vessel. The body activates a mechanism to stop bleeding through platelet activation and blood clot formation.\nWhat type of feedback mechanism is involved in platelet activation?",
+      "options": [
+        "Positive feedback mechanism",
+        "Negative feedback mechanism"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 10,
+      "question": "Case 1: Blood glucose after a meal\nAhmed eats a large meal containing rice, bread, and sweets. After eating, his blood glucose level increases . After two hours blood glucose return to normal level.\n\nQuestion 1: Which organ detects the increased blood glucose?",
+      "options": [
+        "Liver",
+        "Pancreas",
+        "Small intestine ",
+        "Kidney"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 11,
+      "question": "Case 1: Blood glucose after a meal\nAhmed eats a large meal containing rice, bread, and sweets. After eating, his blood glucose level increases . After two hours blood glucose return to normal level.\n\nQuestion 2:  How did the blood glucose return to normal?",
+      "options": [
+        "Positive feedback mechanism",
+        "Increased blood glucose level → release of insulin → lowering blood glucose → decrease insulin release (negative feedback mechanism)"
+      ],
+      "explanation": "",
+      "answer": 1
     }
   ],
-  "nextId": 2
+  "nextId": 12
 }

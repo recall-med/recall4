@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "tbl_exam",
+    "subject": "physiology",
+    "subSubject": "anterior_pituitary_hormones_lectur",
+    "totalQuestions": 6
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "How do hypothalamic releasing hormones reach the anterior pituitary?",
+      "options": [
+        "Through axons in the pituitary stalk",
+        "Through the hypothalamo-hypophyseal portal vessels",
+        "Through cerebrospinal fluid in the third ventricle",
+        "Through the systemic circulation after release from the posterior pituitary"
+      ],
+      "explanation": "Hypothalamic hormones travel to the adenohypophysis through portal vessels.",
+      "answer": 1
+    },
+    {
+      "id": 2,
+      "question": "A rise in circulating thyroxine suppresses TSH secretion. Which\nmechanism best explains this response?",
+      "options": [
+        "Positive feedback on the anterior pituitary",
+        "Negative feedback on the hypothalamus and anterior pituitary",
+        "Direct inhibition of thyroid hormone synthesis by the pineal gland",
+        "Increased secretion of hypothalamic TRF"
+      ],
+      "explanation": "Increased thyroxine inhibits TSH secretion and hypothalamic\nTRF release.",
+      "answer": 1
+    },
+    {
+      "id": 3,
+      "question": "Which adrenal cortical hormone is not stimulated by ACTH, according to the presentation?",
+      "options": [
+        "Cortisol",
+        "Adrenal androgens",
+        "Aldosterone",
+        "Corticosterone"
+      ],
+      "explanation": "The presentation describes ACTH as stimulating adrenal cortical hormones except aldosterone.",
+      "answer": 2
+    },
+    {
+      "id": 4,
+      "question": "Growth hormone promotes many of its growth effects by stimulating the liver to produce which factor?",
+      "options": [
+        "Somatomedin C (IGF-1)",
+        "Somatostatin",
+        "Thyrotropin-releasing factor",
+        "Melatonin"
+      ],
+      "explanation": "GH stimulates hepatic production of somatomedin C, also called IGF-1.",
+      "answer": 0
+    },
+    {
+      "id": 5,
+      "question": "Which change would stimulate growth hormone secretion?",
+      "options": [
+        "Hyperglycemia",
+        "Increased somatostatin release",
+        "Hypoglycemia",
+        "Increased circulating growth hormone"
+      ],
+      "explanation": "Hypoglycemia stimulates GH release; somatostatin and GH feedback inhibit it.",
+      "answer": 2
+    },
+    {
+      "id": 6,
+      "question": "Which statement about melatonin is most accurate?",
+      "options": [
+        "It is secreted mainly during daylight and suppresses the sleep-wake cycle.",
+        "It is secreted during darkness and helps regulate circadian rhythms.",
+        "It is released by the anterior pituitary in response to TRF.",
+        "It stimulates hypothalamic GnRH secretion."
+      ],
+      "explanation": "Melatonin secretion occurs during darkness and helps modulate the sleep-wake cycle and circadian rhythm.",
+      "answer": 1
+    }
+  ],
+  "nextId": 7
+}

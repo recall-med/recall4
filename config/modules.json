@@ -447,6 +447,11 @@
               "id": "feedback_mechanisms",
               "label": "Feedback Mechanisms (Lecture Recycled)",
               "hidden": true
+            },
+            {
+              "id": "anterior_pituitary_hormones_lectur",
+              "label": "Anterior Pituitary Hormones (Lecture)",
+              "hidden": true
             }
           ],
           "biochemistry": [],

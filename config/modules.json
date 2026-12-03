@@ -442,7 +442,13 @@
               "professor": "Prof. Samaa"
             }
           ],
-          "physiology": [],
+          "physiology": [
+            {
+              "id": "feedback_mechanisms",
+              "label": "Feedback Mechanisms",
+              "hidden": true
+            }
+          ],
           "biochemistry": [],
           "histology": [
             {

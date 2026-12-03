@@ -4,7 +4,7 @@
     "examType": "tbl_exam",
     "subject": "physiology",
     "subSubject": "feedback_mechanisms",
-    "totalQuestions": 9
+    "totalQuestions": 11
   },
   "questions": [
     {
@@ -114,7 +114,31 @@
       ],
       "explanation": "",
       "answer": 1
+    },
+    {
+      "id": 10,
+      "question": "Case 1: Blood glucose after a meal\nAhmed eats a large meal containing rice, bread, and sweets. After eating, his blood glucose level increases . After two hours blood glucose return to normal level.\n\nQuestion 1: Which organ detects the increased blood glucose?",
+      "options": [
+        "Liver",
+        "Pancreas",
+        "Small intestine ",
+        "Kidney"
+      ],
+      "explanation": "",
+      "answer": 1
+    },
+    {
+      "id": 11,
+      "question": "Case 1: Blood glucose after a meal\nAhmed eats a large meal containing rice, bread, and sweets. After eating, his blood glucose level increases . After two hours blood glucose return to normal level.\n\nQuestion 2:  How did the blood glucose return to normal?",
+      "options": [
+        "Positive feedback mechanism",
+        "Increased blood glucose level → release of insulin → lowering blood glucose → decrease insulin release (negative feedback mechanism)",
+        ".",
+        "."
+      ],
+      "explanation": "",
+      "answer": 1
     }
   ],
-  "nextId": 10
+  "nextId": 12
 }

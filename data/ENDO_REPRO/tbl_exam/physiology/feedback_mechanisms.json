@@ -60,9 +60,7 @@
       "question": "Classify this example as positive or negative feedback; \nSweating when body temperature increases.",
       "options": [
         "Positive feedback mechanism",
-        "Negative feedback mechanism",
-        ".",
-        "."
+        "Negative feedback mechanism"
       ],
       "explanation": "",
       "answer": 1
@@ -72,9 +70,7 @@
       "question": "Classify this example as positive or negative feedback; \nOxytocin increasing uterine contractions during labour.",
       "options": [
         "Positive feedback mechanism",
-        "Negative feedback mechanism",
-        ".",
-        "."
+        "Negative feedback mechanism"
       ],
       "explanation": "",
       "answer": 0
@@ -84,9 +80,7 @@
       "question": "Classify this example as positive or negative feedback; \nMilk ejection during breastfeeding",
       "options": [
         "Positive feedback mechanism",
-        "Negative feedback mechanism",
-        ".",
-        "."
+        "Negative feedback mechanism"
       ],
       "explanation": "",
       "answer": 0
@@ -96,9 +90,7 @@
       "question": "Classify this example as positive or negative feedback; \nBlood pressure regulation",
       "options": [
         "Positive feedback mechanism",
-        "Negative feedback mechanism",
-        ".",
-        "."
+        "Negative feedback mechanism"
       ],
       "explanation": "",
       "answer": 1
@@ -108,9 +100,7 @@
       "question": "A 20-year-old student accidentally cuts his finger with a sharp knife while preparing food. Blood starts flowing from the injured blood vessel. The body activates a mechanism to stop bleeding through platelet activation and blood clot formation.\nWhat type of feedback mechanism is involved in platelet activation?",
       "options": [
         "Positive feedback mechanism",
-        "Negative feedback mechanism",
-        ".",
-        "."
+        "Negative feedback mechanism"
       ],
       "explanation": "",
       "answer": 1
@@ -132,9 +122,7 @@
       "question": "Case 1: Blood glucose after a meal\nAhmed eats a large meal containing rice, bread, and sweets. After eating, his blood glucose level increases . After two hours blood glucose return to normal level.\n\nQuestion 2:  How did the blood glucose return to normal?",
       "options": [
         "Positive feedback mechanism",
-        "Increased blood glucose level → release of insulin → lowering blood glucose → decrease insulin release (negative feedback mechanism)",
-        ".",
-        "."
+        "Increased blood glucose level → release of insulin → lowering blood glucose → decrease insulin release (negative feedback mechanism)"
       ],
       "explanation": "",
       "answer": 1

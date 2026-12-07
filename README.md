@@ -610,11 +610,12 @@ Rules the interface follows. Keep them when you change anything.
 Accounts are optional. Guests keep using the app exactly as before, with progress in the browser.
 
 - **Sign in:** Google or email and password, from the header. No approval step and no university-email restriction.
+- **Email verification:** a new email and password account must verify its address (a link is emailed by Firebase) before cloud sync starts. Until then the person studies exactly like a guest: progress stays on the device, nothing is uploaded, the Account window shows a banner ("Verify your account to enable cloud sync") with *I have verified*, *Resend email* (60 second wait), *Sign out* and *Delete account*, and a pop-up with the same buttons opens once after each sign-in (never over an exam). The app notices the verification by itself (every 4 seconds while the pop-up is open, and when the tab comes back to the front). Signing out or deleting an unverified account does not erase the progress on the device. Google accounts arrive verified and are not affected.
 - **What syncs:** per-topic progress, incorrect questions, flagged questions and exam history. Statistics are calculated from exam history on the server, so a resent exam is never counted twice.
 - **Guest progress:** signing in to a brand-new account adds the progress made as a guest. Signing in to an account that already has data keeps the account's data and offers "Add it to this account" in the account window. Nothing is overwritten.
 - **Reset progress:** once signed in it moves from the header to the account window and clears scores, progress and incorrect questions on all devices (flagged questions are kept).
 - **Delete account:** in the account window. It asks for your password (or Google), then permanently deletes your cloud data and your sign-in.
-- **Privacy:** the server stores question ids, exam results, the display name and the email address from the verified sign-in (so admins can list students and remove an account). Admins see per-student exam counts and accuracy in the dashboard; the questions a student saved are their own review list and are shown to admins only as a combined count.
+- **Privacy:** an unverified account stores nothing on the server (the server refuses its requests before any database use). Once verified, the server stores question ids, exam results, the display name and the email address from the verified sign-in (so admins can list students and remove an account). Admins see per-student exam counts and accuracy in the dashboard; the questions a student saved are their own review list and are shown to admins only as a combined count.
 - **Switch:** while `cloudEnabled` in `config/sync-config.json` is `false`, nobody sees a Sign in button. Open the site once with `?cloud=1` to try it on one device (`?cloud=0` turns that off).
 
 How it works, the API, the database, how to add features and the project status are in [BACKEND_GUIDE.md](BACKEND_GUIDE.md).
@@ -626,6 +627,7 @@ How it works, the API, the database, how to add features and the project status 
 Recently added:
 
 - Optional accounts and cloud sync (Google or email), guest progress import, Reset progress and Delete account in the account window
+- Email verification for email sign-ups (unverified accounts study locally and do not sync)
 - Admin dashboard: Overview, Content editor, Students, Retention, System
 - Interface refresh: one fluid scale for every screen, one-tap resume card, correct/wrong colours in the number box, gold Saved, unified progress bars, directional question transitions, no emoji
 - Navy notifications that match the app in light and dark mode

@@ -240,6 +240,203 @@ try {
     NM.close();
   }
 
+  // ===== Email verification (unverified email accounts study as guests; nothing syncs until the address is verified) =====
+  {
+    const doc = (d) => d.w.document;
+    const popupOpen = (d) => { const m = doc(d).getElementById('account-modal'); return m.style.display !== 'none' && !m.classList.contains('is-closing'); };
+    const title = (d) => (doc(d).getElementById('account-title') || {}).textContent || '';
+    const view = (d) => doc(d).getElementById('account-view');
+    const apiCalls = (d) => d.calls.filter((c) => /\/api\//.test(c.url));
+    const usersNamed = (uid) => sql(`SELECT COUNT(*) n FROM users WHERE uid='${uid}'`)[0].n;
+    const toastsOf = (d) => { const arr = []; const U = d.lex('UI'); const o = U.toast; U.toast = function (m) { arr.push(String(m)); return o.apply(U, arguments); }; return arr; };
+    const closeAcct = async (d) => { doc(d).getElementById('account-close').click(); await sleep(350); };
+    const submitF = (d, form) => form.dispatchEvent(new d.w.Event('submit', { bubbles: true, cancelable: true }));
+    const setF = (form, v) => Object.entries(v).forEach(([k, x]) => { form.elements[k].value = x; });
+
+    // -- V1: an unverified sign-in leaves the device in guest mode and shows the popup
+    const V1 = await boot();
+    await V1.exam('larynx', [1, 0]);                                   // guest progress made before signing in
+    const V1toasts = toastsOf(V1);
+    await V1.signIn('uidV1', 'v1@example.com', 'password', false); await sleep(400);
+    check('V1: unverified sign-in: the device stays a guest (no account bound, guest exam kept, no guest backup made)', V1.w.Sync.owner() === 'guest' && V1.S().getExamHistory().length === 1 && !V1.w.localStorage.getItem('dqb_backup_guest'));
+    check('V1: unverified sign-in makes no /api call at all', apiCalls(V1).length === 0, J(apiCalls(V1)));
+    check('V1: the verify popup opens by itself, names the address and mentions spam', popupOpen(V1) && /Verify your email/.test(title(V1)) && /v1@example\.com/.test(view(V1).textContent) && /spam/i.test(view(V1).textContent));
+    check('V1: the popup has I have verified, Resend and Sign out, and no sync or delete controls', !!view(V1).querySelector('[data-acct=verify-check]') && !!view(V1).querySelector('[data-acct=verify-resend]') && !!view(V1).querySelector('[data-acct=signout]') && !view(V1).querySelector('#acct-sync-btn, [data-acct=to-delete], [data-acct=reset-progress]'));
+    check('V1: header shows the account button and keeps the local Reset Progress button (still local-only)', visible(hdr(V1).acct) && !visible(hdr(V1).signin) && doc(V1).getElementById('wipe-history-btn').hidden === false && /not verified/.test(hdr(V1).acct.title));
+    check('V1: the account button carries a dot and an accessible "not verified" label while unverified', hdr(V1).acct.classList.contains('has-dot') && /not verified/.test(hdr(V1).acct.getAttribute('aria-label')));
+    await closeAcct(V1);
+    await V1.signIn('uidV1', 'v1@example.com', 'password', false); await sleep(300);
+    check('V1: the popup is not shown again in the same sign-in session', !popupOpen(V1));
+    await V1.exam('larynx', [1]); await V1.flush(); await sleep(200);
+    check('V1: exams taken while unverified stay local: nothing queued, no /api call, no database row', V1.w.Sync.pending() === 0 && apiCalls(V1).length === 0 && usersNamed('uidV1') === 0, J(apiCalls(V1)));
+    check('V1: sync reports nothing to do (guest mode)', V1.w.Sync.status() !== 'syncing' && V1.w.Sync.status() !== 'error');
+
+    // -- V2: the reduced Account view
+    let av = await openAcct(V1);
+    check('V2: unverified Account view: banner, I have verified, Resend, Sign out, Delete account', /Verify your account to enable cloud sync/.test(av.textContent) && !!av.querySelector('.acct-banner') && !!av.querySelector('[data-acct=verify-check]') && !!av.querySelector('[data-acct=verify-resend]') && !!av.querySelector('[data-acct=signout]') && !!av.querySelector('[data-acct=to-delete]'));
+    check('V2: no Cloud sync card, Sync now, Reset progress, Edit name, Reset password or admin link', !av.querySelector('#acct-sync-btn, [data-acct=reset-progress], [data-acct=to-edit-name], [data-acct=send-reset], .acct-adminlink') && !/Cloud sync/.test(av.textContent));
+    check('V2: the banner explains that progress stays on this device; the buttons are 44 px tall (class) and there is no emoji', /stays on this device/.test(av.textContent) && !!av.querySelector('.acct-actions--tall') && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(av.textContent));
+
+    // -- V3: Resend with a 60 s cooldown that survives a reload; "I have verified" before the link was opened
+    av.querySelector('[data-acct=verify-resend]').click(); await sleep(150);
+    let rb = doc(V1).getElementById('acct-resend-btn');
+    check('V3: Resend sends one email, then locks for about 60 s with a countdown', V1.verifySent === 1 && rb.disabled && /\((5\d|60)s\)/.test(rb.textContent), `${V1.verifySent} ${rb.textContent}`);
+    check('V3: a pressed-again Resend during the cooldown sends nothing', (() => { rb.disabled = false; rb.click(); return V1.verifySent === 1; })());
+    check('V3: the cooldown is a stored timestamp (kept for a reload)', /v1@example\.com/.test(V1.w.localStorage.getItem('dqb_verify_sent') || ''));
+    doc(V1).querySelector('[data-acct=verify-check]').click(); await sleep(200);
+    check('V3: I have verified before opening the link: a calm "Not verified yet" line, still a guest', /Not verified yet/.test(doc(V1).getElementById('acct-verify-hint').textContent) && V1.w.Sync.owner() === 'guest' && apiCalls(V1).length === 0);
+    const V3b = await boot({ storage: { dqb_verify_sent: J({ e: 'v3b@example.com', t: Date.now() - 10000 }) } });
+    await V3b.signIn('uidV3b', 'v3b@example.com', 'password', false); await sleep(300);
+    check('V3: after a reload the Resend button is still locked', doc(V3b).getElementById('acct-resend-btn').disabled && /\(\d+s\)/.test(doc(V3b).getElementById('acct-resend-btn').textContent));
+    V3b.close();
+    const V3c = await boot({ storage: { dqb_verify_sent: J({ e: 'v3c@example.com', t: Date.now() - 61000 }) } });
+    V3c.net.throttleVerify = true;
+    await V3c.signIn('uidV3c', 'v3c@example.com', 'password', false); await sleep(300);
+    doc(V3c).getElementById('acct-resend-btn').click(); await sleep(200);
+    check('V3: Firebase "too many requests" on Resend is shown plainly and nothing breaks', /Too many attempts/.test(doc(V3c).getElementById('acct-error').textContent) && V3c.w.Sync.owner() === 'guest');
+    V3c.close();
+
+    // -- V4: verification arrives: the normal sign-in path runs once (guest merge)
+    V1.linkOpened = true;
+    doc(V1).querySelector('[data-acct=verify-check]').click();
+    await until(() => V1.w.Sync.owner() === 'uidV1', 8000);
+    await sleep(600);
+    const pulls1 = apiCalls(V1).filter((c) => c.url.startsWith('/api/state')).length;   // counted before any forced sync of ours
+    await V1.flush();
+    check('V4: after verification the account is bound and cloud sync starts', V1.w.Sync.owner() === 'uidV1' && usersNamed('uidV1') === 1);
+    await until(() => att('uidV1').n === 2, 6000);
+    check('V4: the guest exams made while unverified were added to the account once (2 exams, no duplicates locally)', att('uidV1').n === 2 && V1.S().getExamHistory().length === 2, `${J(att('uidV1'))} local=${V1.S().getExamHistory().length}`);
+    check('V4: exactly one pull ran for the transition (the guest merge ran once)', pulls1 === 1, J(apiCalls(V1).map((c) => c.url)));
+    check('V4: the person is told (toast); pressed in the Account window, it stays open and now shows the full account', V1toasts.some((m) => /verified|added to this account/i.test(m)) && popupOpen(V1) && !view(V1).querySelector('.acct-banner') && !!view(V1).querySelector('#acct-sync-btn'), J(V1toasts));
+    av = await openAcct(V1);
+    check('V4: the full Account view is back (Cloud sync card, Sync now, Reset progress)', !!av.querySelector('#acct-sync-btn') && !!av.querySelector('[data-acct=reset-progress]') && !av.querySelector('.acct-banner'));
+    check('V4: the dot is gone once verified', !hdr(V1).acct.classList.contains('has-dot') && hdr(V1).acct.getAttribute('aria-label') === 'Account');
+    check('V4: header Reset Progress button is hidden again (account reset takes over)', doc(V1).getElementById('wipe-history-btn').hidden === true);
+    V1.close();
+
+    // -- V5: sign-up and sign-in forms
+    const V5 = await boot(); V5.signUps = 0;
+    V5.provider.signUpEmail = async (email) => { V5.signUps++; await V5.signIn('uidV5', email, 'password', false); };
+    const V5toasts = toastsOf(V5);
+    hdr(V5).signin.click(); await sleep(50); doc(V5).querySelector('[data-acct=to-signup]').click(); await sleep(30);
+    let f5 = doc(V5).getElementById('acct-form');
+    setF(f5, { first: 'Nour', last: 'Ali', email: 'v5@example.com', password: 'secret1', confirm: 'secret1' }); submitF(V5, f5);
+    await until(() => /Verify your email/.test(title(V5)), 5000); await sleep(300);
+    check('V5: email sign-up sends the verification email and shows the verify view (no "Account created" toast)', V5.verifySent === 1 && /Verify your email/.test(title(V5)) && !V5toasts.some((m) => /Account created/.test(m)), `${V5.verifySent} ${J(V5toasts)}`);
+    check('V5: sign-up makes no /api call and the typed name waits in storage', apiCalls(V5).length === 0 && !!JSON.parse(V5.w.localStorage.getItem('dqb_pending_name') || 'null'));
+    V5.linkOpened = true;
+    doc(V5).querySelector('[data-acct=verify-check]').click();
+    await until(() => sql(`SELECT first_name f FROM users WHERE uid='uidV5'`)[0] && sql(`SELECT first_name f FROM users WHERE uid='uidV5'`)[0].f === 'Nour', 9000);
+    check('V5: pressed in the verify pop-up, the window closes by itself after verification', !popupOpen(V5));
+    await until(() => V5.w.localStorage.getItem('dqb_pending_name') === null, 4000, 100);   // the browser clears it just after the server answers
+    check('V5: after verification the waiting name is saved on the account and cleared', sql(`SELECT first_name f FROM users WHERE uid='uidV5'`)[0].f === 'Nour' && V5.w.localStorage.getItem('dqb_pending_name') === null, String(V5.w.localStorage.getItem('dqb_pending_name')));
+    V5.close();
+
+    const V5b = await boot();
+    V5b.provider.signInEmail = async (email) => { await V5b.signIn('uidV5b', email, 'password', false); };
+    const V5btoasts = toastsOf(V5b);
+    hdr(V5b).signin.click(); await sleep(50);
+    let f5b = doc(V5b).getElementById('acct-form'); setF(f5b, { email: 'v5b@example.com', password: 'secret1' }); submitF(V5b, f5b);
+    await until(() => /Verify your email/.test(title(V5b)), 5000); await sleep(300);
+    check('V5: an email sign-in by an unverified person goes to the verify view, sends nothing by itself, no "Signed in" toast', /Verify your email/.test(title(V5b)) && !V5b.verifySent && !V5btoasts.some((m) => /Signed in/.test(m)));
+    V5b.close();
+
+    const V5c = await boot(); V5c.net.throttleVerify = true;
+    V5c.provider.signUpEmail = async (email) => { await V5c.signIn('uidV5c', email, 'password', false); };
+    hdr(V5c).signin.click(); await sleep(50); doc(V5c).querySelector('[data-acct=to-signup]').click(); await sleep(30);
+    let f5c = doc(V5c).getElementById('acct-form'); setF(f5c, { first: 'Sara', last: '', email: 'v5c@example.com', password: 'secret1', confirm: 'secret1' }); submitF(V5c, f5c);
+    await until(() => /Verify your email/.test(title(V5c)), 5000); await sleep(300);
+    check('V5: a throttled verification email at sign-up still lands on the verify view and shows the reason', /Verify your email/.test(title(V5c)) && /Too many attempts/.test(doc(V5c).getElementById('acct-error').textContent));
+    V5c.close();
+
+    // -- V6: sign-out and delete as an unverified person keep local progress
+    const V6 = await boot({ storage: { dqb_pending_name: J({ email: 'v6@example.com', first: 'Mona', last: '' }) } });
+    await V6.exam('larynx', [1, 1, 0]); const hist6 = V6.S().getExamHistory().length;
+    await V6.signIn('uidV6', 'v6@example.com', 'password', false); await sleep(300); await closeAcct(V6);
+    const V6toasts = toastsOf(V6);
+    await openAcct(V6); doc(V6).querySelector('[data-acct=signout]').click();
+    await until(() => !V6.uid, 5000); await sleep(300);
+    check('V6: signing out as unverified keeps the guest progress on this device (nothing wiped)', V6.S().getExamHistory().length === hist6 && hist6 === 1 && visible(hdr(V6).signin));
+    check('V6: sign-out keeps the waiting name and makes no /api call', !!JSON.parse(V6.w.localStorage.getItem('dqb_pending_name') || 'null') && apiCalls(V6).length === 0 && V6toasts.some((m) => /Signed out/.test(m)));
+    await V6.signIn('uidV6', 'v6@example.com', 'password', false); await sleep(300); await closeAcct(V6);
+    await openAcct(V6); doc(V6).querySelector('[data-acct=to-delete]').click(); await sleep(40);
+    check('V6: delete confirm for an unverified account says local progress is kept and asks for the password', !!view(V6).querySelector('input[name=password]') && /kept/.test(view(V6).textContent) && !/removed too/.test(view(V6).textContent));
+    view(V6).querySelector('input[name=password]').value = 'wrong'; doc(V6).querySelector('[data-acct=delete-go]').click(); await sleep(250);
+    check('V6: wrong password: error, nothing deleted', /Incorrect email or password/.test(doc(V6).getElementById('acct-error').textContent) && !V6.deletedFirebase);
+    view(V6).querySelector('input[name=password]').value = 'secret1'; doc(V6).querySelector('[data-acct=delete-go]').click();
+    await until(() => V6.deletedFirebase === true, 5000); await sleep(300);
+    check('V6: deleting an unverified account removes the sign-in, keeps local progress, makes NO /api/account call', V6.deletedFirebase === true && V6.S().getExamHistory().length === hist6 && !apiCalls(V6).some((c) => c.url.startsWith('/api/account')), J(apiCalls(V6)));
+    check('V6: the waiting name for that email is cleared and the person is told progress was kept', V6.w.localStorage.getItem('dqb_pending_name') === null && V6toasts.some((m) => /deleted/.test(m) && /kept/.test(m)) && visible(hdr(V6).signin), J(V6toasts));
+    V6.close();
+    const V6b = await boot({ storage: { dqb_pending_name: J({ email: 'someone.else@example.com', first: 'Zed', last: '' }) } });
+    await V6b.signIn('uidV6b', 'v6b@example.com', 'password', false); await sleep(300); await closeAcct(V6b);
+    await openAcct(V6b); doc(V6b).querySelector('[data-acct=to-delete]').click(); await sleep(40);
+    view(V6b).querySelector('input[name=password]').value = 'secret1'; doc(V6b).querySelector('[data-acct=delete-go]').click();
+    await until(() => V6b.deletedFirebase === true, 5000); await sleep(300);
+    check('V6: a waiting name that belongs to another email is left alone', !!JSON.parse(V6b.w.localStorage.getItem('dqb_pending_name') || 'null'));
+    V6b.close();
+
+    // -- V7: the popup never opens over an exam; the banner stays available
+    const V7 = await boot();
+    V7.w.eval("App.currentPage = 'exam'");
+    await V7.signIn('uidV7', 'v7@example.com', 'password', false); await sleep(400);
+    check('V7: no popup while an exam is on screen', !popupOpen(V7));
+    V7.w.eval("App.currentPage = 'dashboard'");
+    await openAcct(V7);
+    check('V7: the Account window still shows the banner', !!view(V7).querySelector('.acct-banner'));
+    V7.close();
+
+    // -- V8: the link is opened elsewhere: found by polling while the verify window is open, and on tab focus
+    const V8 = await boot(), V9 = await boot();
+    await V8.signIn('uidV8', 'v8@example.com', 'password', false);          // popup open: polls every 4 s
+    await V9.signIn('uidV9', 'v9@example.com', 'password', false); await sleep(300); await closeAcct(V9);   // window closed: only a tab focus looks
+    const before8 = V8.refreshCalls || 0;
+    V8.linkOpened = true; V9.linkOpened = true;
+    await until(() => V8.w.Sync.owner() === 'uidV8', 12000, 200);
+    check('V8: polling while the verify window is open notices the verification by itself and syncs', V8.w.Sync.owner() === 'uidV8' && (V8.refreshCalls || 0) > before8);
+    check('V8: polling does not run with the window closed', (V9.refreshCalls || 0) <= 1 && V9.w.Sync.owner() === 'guest');
+    await sleep(5200);   // the 5 s guard between focus checks
+    V9.w.document.dispatchEvent(new V9.w.Event('visibilitychange'));
+    await until(() => V9.w.Sync.owner() === 'uidV9', 8000, 200);
+    check('V8: coming back to the tab checks again and verification completes', V9.w.Sync.owner() === 'uidV9');
+    V8.close(); V9.close();
+
+    // -- V9: backstop for a stale client: server says 403 email_not_verified
+    const ST = await boot();
+    ST.uid = 'uidST'; ST.email = 'st@example.com'; ST.providerId = 'password'; ST.emailVerified = true; ST.claimVerified = false; ST.linkOpened = true;
+    await ST.cb({ uid: 'uidST', email: 'st@example.com', providerId: 'password', emailVerified: true });
+    await until(() => usersNamed('uidST') === 1, 8000, 200); await sleep(300);
+    check('V9: a stale token claim (403) triggers one token refresh and one retry that succeeds', ST.refreshCalls === 1 && usersNamed('uidST') === 1 && ST.w.Sync.status() !== 'unverified', `${ST.refreshCalls} ${ST.w.Sync.status()}`);
+    ST.close();
+    const SU = await boot();
+    SU.uid = 'uidSU'; SU.email = 'su@example.com'; SU.providerId = 'password'; SU.emailVerified = true; SU.claimVerified = false; SU.linkOpened = false;
+    await SU.cb({ uid: 'uidSU', email: 'su@example.com', providerId: 'password', emailVerified: true });
+    await sleep(600);
+    const callsAtStart = apiCalls(SU).length;
+    check('V9: a real 403 sets the status to unverified and creates no database row', SU.w.Sync.status() === 'unverified' && usersNamed('uidSU') === 0);
+    await sleep(8500);
+    check('V9: after the one retry there is no backoff retrying (no polling of the API)', apiCalls(SU).length === callsAtStart && callsAtStart <= 2, `${callsAtStart} -> ${apiCalls(SU).length}`);
+    SU.close();
+
+    // -- V10: other accounts are unaffected; leftovers of another account never mix with an unverified person
+    const VG = await boot();
+    await VG.signIn('uidVG', 'vg@gmail.com', 'google.com', true); await sleep(500);
+    check('V10: a Google (verified) account signs in as before: no popup, bound, state pulled once', !popupOpen(VG) && VG.w.Sync.owner() === 'uidVG' && apiCalls(VG).filter((c) => c.url.startsWith('/api/state')).length === 1);
+    VG.close();
+    const VU = await boot();
+    VU.uid = 'uidVU'; VU.email = 'vu@example.com'; VU.providerId = 'password'; VU.emailVerified = true; VU.claimVerified = true;
+    await VU.cb({ uid: 'uidVU', email: 'vu@example.com', providerId: 'password' });   // no emailVerified field at all
+    await sleep(500);
+    check('V10: a sign-in object without emailVerified counts as verified (only an explicit false is unverified)', VU.w.Sync.owner() === 'uidVU' && !popupOpen(VU));
+    VU.close();
+    const VL = await boot();
+    await VL.signIn('uidOld', 'old@example.com', 'password', true); await VL.exam('larynx', [1, 1]); await VL.flush();
+    await VL.cb(null);                                                      // the sign-in ended without the app wiping the device
+    await VL.signIn('uidNew', 'new@example.com', 'password', false); await sleep(400);
+    check('V10: leftovers of a different account are set aside (backup kept) and never mixed with the unverified person', VL.w.Sync.owner() === 'guest' && VL.S().getExamHistory().length === 0 && Object.keys(VL.storage()).some((k) => k === 'dqb_backup_account_uidOld'), J(Object.keys(VL.storage()).filter((k) => /backup/.test(k))));
+    VL.close();
+  }
+
 
 
 } catch (e) { H.crash(e); } finally { await H.finish(); }

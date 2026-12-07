@@ -12,7 +12,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut,
+  sendPasswordResetEmail, sendEmailVerification, signOut,
   deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
@@ -32,7 +32,7 @@ try { auth.useDeviceLanguage(); } catch (e) { /* optional */ }
 function describe(u) {
   if (!u) return null;
   const google = (u.providerData || []).some((p) => p.providerId === 'google.com');
-  return { uid: u.uid, email: u.email || '', displayName: u.displayName || '', providerId: google ? 'google.com' : 'password' };
+  return { uid: u.uid, email: u.email || '', displayName: u.displayName || '', providerId: google ? 'google.com' : 'password', emailVerified: !!u.emailVerified };
 }
 
 const provider = {
@@ -50,6 +50,21 @@ const provider = {
   async signInEmail(email, password) { await signInWithEmailAndPassword(auth, email, password); },
   async signUpEmail(email, password) { await createUserWithEmailAndPassword(auth, email, password); },
   async resetPassword(email) { await sendPasswordResetEmail(auth, email); },
+  // Email verification. onAuthStateChanged does NOT fire after reload(), so sync.js re-reads currentUser() itself.
+  async sendVerification() {
+    if (!auth.currentUser) throw new Error('signed_out');
+    await sendEmailVerification(auth.currentUser);
+  },
+  // True once the address is verified. The token is refreshed only then (one network call per check, not two),
+  // because the server reads the email_verified claim from the token.
+  async refreshVerified() {
+    const u = auth.currentUser;
+    if (!u) return false;
+    await u.reload();
+    if (!u.emailVerified) return false;
+    await u.getIdToken(true);
+    return true;
+  },
   async signOut() { await signOut(auth); },
   // Account deletion: Firebase only allows it shortly after a fresh sign-in, so the person confirms first.
   async reauthEmail(password) {

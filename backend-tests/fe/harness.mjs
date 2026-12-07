@@ -110,9 +110,9 @@ const server = spawn(wr, ['pages', 'dev', '.', '--port', String(PORT), '--ip', '
 let slog = ''; server.stdout.on('data', (d) => (slog += d)); server.stderr.on('data', (d) => (slog += d));
 function sql(q) { const r = spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--json', '--command', q], { cwd: tmp, encoding: 'utf8' }); try { return JSON.parse(r.stdout)[0].results; } catch (e) { return null; } }
 
-async function token(uid, authAge = 5) {
+async function token(uid, authAge = 5, emailVerified = true) {   // email_verified defaults to true: the server refuses anything else
   const n = Math.floor(Date.now() / 1000);
-  return new SignJWT({ auth_time: n - authAge }).setProtectedHeader({ alg: 'RS256', kid: 'k1' }).setSubject(uid)
+  return new SignJWT({ auth_time: n - authAge, email_verified: emailVerified }).setProtectedHeader({ alg: 'RS256', kid: 'k1' }).setSubject(uid)
     .setIssuer('https://securetoken.google.com/' + PROJECT).setAudience(PROJECT).setIssuedAt(n - 5).setExpirationTime(n + 3600).sign(good.privateKey);
 }
 
@@ -155,15 +155,30 @@ async function boot({ storage = {}, cloud = true, net = {} } = {}) {
   await until(() => lex('typeof App !== "undefined" && App.currentPage') && dev.w.document.querySelector('#app .dashboard, #app .error-screen'));
   dev.provider = {
     onChange(cb) { dev.cb = cb; },
-    getToken: async () => token(dev.uid, dev.authAge || 5),
+    getToken: async () => token(dev.uid, dev.authAge || 5, dev.claimVerified !== false),   // the token claim can lag behind the account (stale claim)
     signInGoogle: async () => {}, signInEmail: async () => {}, signUpEmail: async () => {}, resetPassword: async () => {},
+    // email verification: dev.emailVerified = what the account says, dev.claimVerified = what the current token says, dev.linkOpened = the person clicked the link
+    currentUser: () => dev.uid ? { uid: dev.uid, email: dev.email, providerId: dev.providerId, emailVerified: dev.emailVerified !== false } : null,
+    sendVerification: async () => {
+      if (dev.net.throttleVerify) { const e = new Error('throttled'); e.code = 'auth/too-many-requests'; throw e; }
+      dev.verifySent = (dev.verifySent || 0) + 1;
+    },
+    refreshVerified: async () => {
+      dev.refreshCalls = (dev.refreshCalls || 0) + 1;
+      if (dev.net.offline) { const e = new Error('offline'); e.code = 'auth/network-request-failed'; throw e; }
+      if (dev.linkOpened) { dev.emailVerified = true; dev.claimVerified = true; return true; }
+      return false;
+    },
     signOut: async () => { dev.uid = null; dev.cb && dev.cb(null); },
     reauthEmail: async (pw) => { if (pw === 'wrong') { const e = new Error('bad'); e.code = 'auth/invalid-credential'; throw e; } dev.reauthed = (dev.reauthed || 0) + 1; },
     reauthGoogle: async () => { dev.googleReauth = true; },
     deleteAccount: async () => { if (dev.net.failDelete) throw new Error('could not delete'); dev.deletedFirebase = true; dev.uid = null; dev.cb && dev.cb(null); },
   };
   dev.w.Sync.attachAuth(dev.provider);
-  dev.signIn = async (uid, email = uid + '@example.com', providerId = 'password') => { dev.uid = uid; await dev.cb({ uid, email, providerId }); };
+  dev.signIn = async (uid, email = uid + '@example.com', providerId = 'password', emailVerified = true) => {
+    dev.uid = uid; dev.email = email; dev.providerId = providerId; dev.emailVerified = emailVerified; dev.claimVerified = emailVerified;
+    await dev.cb({ uid, email, providerId, emailVerified });
+  };
   dev.storage = () => Object.fromEntries(Array.from({ length: dev.w.localStorage.length }, (_, i) => { const k = dev.w.localStorage.key(i); return [k, dev.w.localStorage.getItem(k)]; }));
   dev.S = () => lex('Storage');
   dev.flush = () => dev.w.Sync._flush();

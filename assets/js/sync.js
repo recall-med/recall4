@@ -109,6 +109,14 @@
   var lastManualSync = Number(lsGet(MANUAL_SYNC_KEY)) || 0, cooldownTimer = null, lastView = null;
   if (lastManualSync > Date.now()) lastManualSync = 0;   // clock was changed: ignore a time in the future
 
+  // Email verification: an email/password account that has not verified its address studies as a guest (no sync, no /api calls).
+  var VERIFY_SENT_KEY = 'dqb_verify_sent', VERIFY_POPUP_KEY = 'dqb_verify_popup';
+  var VERIFY_COOLDOWN_MS = 60000, VERIFY_POLL_MS = 4000, VERIFY_POLL_MAX_MS = 10 * 60 * 1000, VERIFY_FOCUS_GAP_MS = 5000;
+  var verifyPoll = null, verifyPollStart = 0, verifyChecking = false, verifyRetried = false, verifyLastCheck = 0, verifyCdTimer = null;
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } }
+
   // Full-screen "Loading your progress" cover shown only while a freshly signed-in device fetches its account,
   // so the empty dashboard never flashes. Always removed when the pull ends (success or failure) and after 8 s.
   function showLoading() {
@@ -546,7 +554,7 @@
 
   // ─── Sync loop ───────────────────────────────────────────────────────────
   function canSync() {
-    return !!(active && !deleting && provider && user && S.uid && user.uid === S.uid && navigator.onLine !== false);
+    return !!(active && !deleting && provider && user && user.emailVerified !== false && S.uid && user.uid === S.uid && navigator.onLine !== false);
   }
   function schedule(ms) {
     if (!tracking() || !active) { renderStatusIfOpen(); return; }
@@ -561,7 +569,7 @@
     syncing = true; setStatus('syncing');
     try {
       await runSync(reason);
-      backoff = 0; setStatus('idle');
+      backoff = 0; verifyRetried = false; setStatus('idle');
       return true;
     } catch (err) {
       handleSyncError(err);
@@ -616,6 +624,7 @@
 
   function handleSyncError(err) {
     var code = err && err.code, st = err && err.status;
+    if (st === 403 && code === 'email_not_verified') { setStatus('unverified'); clearTimeout(timer); backstopUnverified(); return; }   // no backoff retry
     if (code === 'resource_exhausted' || (st === 503 && code !== 'busy')) setStatus('paused');
     else if (st === 401) setStatus('auth');
     else if (code === 'account_blocked') { setStatus('blocked'); return; }   // removed by the administrator: nothing to retry
@@ -793,8 +802,10 @@
 
   // ─── Auth hooks ──────────────────────────────────────────────────────────
   async function onAuth(u) {
-    user = u ? { uid: u.uid, email: u.email || '', providerId: u.providerId || '', displayName: u.displayName || '' } : null;
-    if (!u) { renderHeader(); renderStatusIfOpen(); return; }
+    user = u ? { uid: u.uid, email: u.email || '', providerId: u.providerId || '', displayName: u.displayName || '', emailVerified: u.emailVerified !== false } : null;
+    if (!u) { stopVerifyPoll(); renderHeader(); renderStatusIfOpen(); return; }
+    if (!user.emailVerified) { await onUnverified(u); return; }   // strict: only an explicit false counts as unverified
+    stopVerifyPoll(); verifyRetried = false;
     try {
       if (S.uid && S.uid !== u.uid) {
         // Leftovers from a different account on this device: keep a copy, never mix.
@@ -828,6 +839,109 @@
     renderStatusIfOpen();
   }
 
+  // ─── Unverified email accounts ───────────────────────────────────────────
+  function isUnverified() { return !!(user && user.emailVerified === false); }
+  function liveUser() { try { return provider && provider.currentUser ? provider.currentUser() : null; } catch (e) { return null; } }
+
+  // The device stays in guest mode: S.uid is NOT set, so nothing is queued or synced and local progress is untouched.
+  async function onUnverified(u) {
+    if (S.uid && S.uid !== u.uid) {
+      // Leftovers from a different account on this device: same safeguard as for a verified sign-in. (Never the guest's data: a guest has no S.uid.)
+      snapshotLocal('account_' + S.uid.slice(0, 12));
+      wipeLocalData(); S = freshStore(); save();
+    }
+    renderHeader(); renderStatusIfOpen();
+    if (modalOpen() && view === 'account') renderAccount();
+    if (await checkVerified(false)) return;   // the link may already have been opened elsewhere
+    maybeShowVerifyPopup();
+  }
+
+  // Once per sign-in session (per browser tab), and never over an exam.
+  function maybeShowVerifyPopup() {
+    if (!active || !isUnverified()) return;
+    if (ssGet(VERIFY_POPUP_KEY) === user.uid) return;
+    if (typeof App !== 'undefined' && (App.currentPage === 'exam' || App.currentPage === 'resume-exam')) return;
+    ssSet(VERIFY_POPUP_KEY, user.uid);
+    openModal('verify-email');
+  }
+
+  async function checkVerified(manual) {
+    if (verifyChecking || !provider || !provider.refreshVerified || !isUnverified()) return false;
+    if (!manual && now() - verifyLastCheck < VERIFY_FOCUS_GAP_MS) return false;
+    verifyChecking = true; verifyLastCheck = now();
+    if (manual) { setFormError(''); verifyHint(''); setBusyUi(true); }
+    var ok = false, failed = false;
+    try { ok = await provider.refreshVerified(); }
+    catch (e) { failed = true; if (manual) setFormError(authMessage(e)); }
+    verifyChecking = false;
+    if (manual) setBusyUi(false);
+    if (ok) { await becameVerified(); return true; }
+    if (manual && !failed) verifyHint('Not verified yet. Open the link in the email, then try again.');
+    return false;
+  }
+
+  // The claim changed after a token refresh and onAuthStateChanged does not fire for that: run the normal sign-in path by hand.
+  async function becameVerified() {
+    stopVerifyPoll();
+    var u = liveUser() || (user && { uid: user.uid, email: user.email, providerId: user.providerId, displayName: user.displayName });
+    if (!u) return;
+    await onAuth(Object.assign({}, u, { emailVerified: true }));   // snapshots guest data, pulls, merge rules apply
+    if (typeof UI !== 'undefined' && UI.toast && typeof document !== 'undefined' && !document.querySelector('.toast')) UI.toast('Email verified. Cloud sync is on.', 'success');
+    if (modalOpen()) { if (view === 'verify-email') closeModal(); else renderAccount(); }
+  }
+
+  // The same check backs the sync path: a 403 from a stale client first tries one refresh, then one retry.
+  async function backstopUnverified() {
+    if (verifyRetried || !provider || !provider.refreshVerified) return;
+    verifyRetried = true;
+    var ok = false;
+    try { ok = await provider.refreshVerified(); } catch (e) { ok = false; }
+    if (ok) { schedule(300); return; }
+    var u = liveUser();
+    if (u && u.emailVerified === false) onAuth(u);
+  }
+
+  function ensureVerifyPoll() {
+    if (verifyPoll || (verifyPollStart && now() - verifyPollStart > VERIFY_POLL_MAX_MS)) return;
+    if (!verifyPollStart) verifyPollStart = now();
+    verifyPoll = setInterval(function () {
+      if (!modalOpen() || view !== 'verify-email' || !isUnverified() || now() - verifyPollStart > VERIFY_POLL_MAX_MS) { stopVerifyPoll(); return; }
+      if (!document.hidden) checkVerified(false);
+    }, VERIFY_POLL_MS);
+  }
+  function stopVerifyPoll() { if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; } }
+
+  function verifyHint(msg) { var el = $('acct-verify-hint'); if (el) el.textContent = msg || ''; }
+  function verifyCooldownLeft() {
+    var r = parseJson(lsGet(VERIFY_SENT_KEY), null);
+    var email = String((user && user.email) || '').toLowerCase();
+    if (!r || r.e !== email || !r.t || r.t > now()) return 0;
+    var left = VERIFY_COOLDOWN_MS - (now() - r.t);
+    return left > 0 ? Math.ceil(left / 1000) : 0;
+  }
+  function markVerifySent(email) { lsSet(VERIFY_SENT_KEY, JSON.stringify({ e: String(email || '').toLowerCase(), t: now() })); }
+  function applyVerifyCooldownUi() {
+    var btn = $('acct-resend-btn');
+    var left = btn ? verifyCooldownLeft() : 0;
+    if (btn) {
+      btn.disabled = !!busy || left > 0;
+      btn.textContent = left > 0 ? 'Resend email (' + left + 's)' : 'Resend email';
+    }
+    if (left > 0 && btn && !verifyCdTimer) verifyCdTimer = setInterval(applyVerifyCooldownUi, 1000);
+    if ((left <= 0 || !btn || !modalOpen()) && verifyCdTimer) { clearInterval(verifyCdTimer); verifyCdTimer = null; }
+  }
+  async function sendVerify() {
+    if (!provider || !isUnverified() || busy || verifyCooldownLeft() > 0) return;
+    setFormError(''); verifyHint(''); setBusyUi(true);
+    try {
+      await provider.sendVerification();
+      markVerifySent(user && user.email);
+      setBusyUi(false);
+      verifyHint('Email sent. Check your inbox and your spam folder.');
+    } catch (e) { setBusyUi(false); setFormError(authMessage(e)); }
+    applyVerifyCooldownUi();
+  }
+
   function attachAuth(p) {
     provider = p;
     authLoadFailed = false;
@@ -851,6 +965,15 @@
   async function doSignOut(force) {
     if (!provider) return;
     busy = true; renderAccount();
+    if (isUnverified()) {   // nothing to flush and NOTHING to wipe: the progress on this device is what they have been studying with
+      try {
+        await provider.signOut();
+        user = null; stopVerifyPoll(); ssDel(VERIFY_POPUP_KEY);   // the pending name is kept: it only flushes for a matching verified account
+        busy = false; closeModal(); renderHeader();
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Signed out. Your progress on this device was kept.', 'success');
+      } catch (e) { busy = false; view = 'account'; renderAccount(); setFormError(authMessage(e)); }
+      return;
+    }
     try {
       if (!force && S.uid && canSync() && pendingCount()) {
         await Promise.race([syncNow('force'), new Promise(function (r) { setTimeout(r, 8000); })]);
@@ -940,6 +1063,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var ICON_USER = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+  var ICON_MAIL = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   var ICON_CLOSE = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
   var ICON_G = '<svg class="acct-google__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2 1.4-4.9 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 
@@ -948,9 +1072,14 @@
     if (!signIn || !acct) return;
     if (!active) { signIn.hidden = true; acct.hidden = true; if (wipe) wipe.hidden = false; return; }
     var signedIn = !!(S.uid || user);
-    if (wipe) wipe.hidden = signedIn;   // signed-in people reset from the account window instead
+    if (wipe) wipe.hidden = signedIn && !isUnverified();   // signed-in people reset from the account window instead; an unverified account is still local-only
     signIn.hidden = signedIn; acct.hidden = !signedIn;
-    acct.title = signedIn ? 'Account' + (S.profile && S.profile.email ? ' (' + S.profile.email + ')' : '') : '';
+    var hEmail = (S.profile && S.profile.email) || (user && user.email) || '';
+    acct.title = signedIn ? 'Account' + (hEmail ? ' (' + hEmail + ')' : '') : '';
+    // A small dot on the account button while the email is not verified (the pop-up is shown only once per session)
+    acct.classList.toggle('has-dot', isUnverified());
+    acct.setAttribute('aria-label', isUnverified() ? 'Account, email not verified' : 'Account');
+    if (isUnverified()) acct.title = 'Account, email not verified';
   }
 
   function openModal(v) {
@@ -965,7 +1094,7 @@
   }
   function closeModal() {
     var m = $('account-modal'); if (m) { if (window.RecallLayers) window.RecallLayers.hide(m); else m.style.display = 'none'; }
-    view = 'signin';
+    view = 'signin'; stopVerifyPoll(); verifyPollStart = 0;
   }
   function modalOpen() { var m = $('account-modal'); return !!m && m.style.display !== 'none' && !m.classList.contains('is-closing'); }
 
@@ -985,6 +1114,7 @@
       case 'offline': return 'Offline. ' + (n ? n + ' change' + (n === 1 ? '' : 's') + ' will upload when you are back online.' : 'Changes will upload when you are back online.');
       case 'paused': return 'Cloud sync is paused. Your progress is saved on this device and will upload automatically.';
       case 'auth': return 'Please sign in again to continue syncing.';
+      case 'unverified': return 'Verify your email to enable cloud sync.';
       case 'blocked': return 'This account has been disabled by the administrator. Your progress stays on this device.';
       case 'error': return 'Sync hit a problem and will retry shortly.';
       default:
@@ -1029,7 +1159,7 @@
     busy = on;
     var m = $('account-modal'); if (!m) return;
     m.querySelectorAll('button, input').forEach(function (b) { if (b.id !== 'account-close') b.disabled = on; });
-    applyCooldownUi();
+    applyCooldownUi(); applyVerifyCooldownUi();
   }
 
   function googleBtn(label) {
@@ -1066,6 +1196,7 @@
   function renderAccount() {
     var box = $('account-view'); if (!box) return;
     var h = '';
+    if (view === 'verify-email' && !isUnverified()) view = (S.uid || user) ? 'account' : 'signin';
     if (!provider && authLoadFailed && view !== 'account') {
       h = '<h2 class="acct-title" id="account-title">Sign in</h2>' +
         '<p class="acct-sub">Sign-in could not load. Check your connection and try again.</p>' +
@@ -1115,11 +1246,22 @@
       h = '<h2 class="acct-title" id="account-title">Check your email</h2>' +
         '<p class="acct-sub">If an account exists for that address, a reset link is on its way. It can take a few minutes, and it may land in spam.</p>' +
         '<div class="acct-actions"><button class="btn btn--primary" type="button" data-acct="to-signin">Back to sign in</button></div>';
+    } else if (view === 'verify-email') {
+      h = '<h2 class="acct-title" id="account-title">Verify your email</h2>' +
+        '<p class="acct-sub">We sent a link to <strong>' + esc((user && user.email) || '') + '</strong>. Open it, then come back here. It can take a few minutes, and it may land in spam.</p>' +
+        '<p class="acct-note">You can keep studying meanwhile. Your progress stays on this device, and cloud sync starts once you verify.</p>' +
+        '<p class="acct-hint" id="acct-verify-hint" role="status" aria-live="polite"></p>' +
+        '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
+        '<div class="acct-actions acct-actions--tall"><button class="btn btn--primary" type="button" data-acct="verify-check">I have verified</button></div>' +
+        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost" type="button" id="acct-resend-btn" data-acct="verify-resend">Resend email</button>' +
+        '<button class="btn btn--ghost acct-signout" type="button" data-acct="signout">Sign out</button></div>';
     } else if (view === 'confirm-delete') {
       var dpid = (S.profile && S.profile.providerId) || (user && user.providerId) || '';
-      var dg = dpid === 'google.com';
+      var dg = dpid === 'google.com' && !isUnverified();
       h = '<h2 class="acct-title" id="account-title">Delete account?</h2>' +
-        '<p class="acct-sub">This permanently deletes your account and everything stored for it: exams, progress, incorrect questions and flags. Progress saved on this device is removed too. This cannot be undone.</p>' +
+        (isUnverified()
+          ? '<p class="acct-sub">This permanently deletes your account. Your progress saved on this device is kept. This cannot be undone.</p>'
+          : '<p class="acct-sub">This permanently deletes your account and everything stored for it: exams, progress, incorrect questions and flags. Progress saved on this device is removed too. This cannot be undone.</p>') +
         (dg ? '<p class="acct-sub">You will be asked to sign in with Google again to confirm.</p>'
             : field('Enter your password to confirm', 'password', 'password', 'current-password')) +
         '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
@@ -1138,6 +1280,21 @@
         '<p class="acct-sub">' + n + ' change' + (n === 1 ? ' has' : 's have') + ' not uploaded yet. If you sign out now, ' + (n === 1 ? 'it' : 'they') + ' will be lost. Staying signed in until you are online keeps your progress.</p>' +
         '<div class="acct-actions acct-actions--row"><button class="btn btn--ghost" type="button" data-acct="to-account">Stay signed in</button>' +
         '<button class="btn btn--danger" type="button" data-acct="signout-force">Sign out anyway</button></div>';
+    } else if (isUnverified()) { // account, not verified yet: a reduced view (no cloud sync, no name, no reset, no admin link)
+      h = '<h2 class="acct-title" id="account-title">Account</h2>' +
+        '<div class="acct-head"><div class="acct-avatar" aria-hidden="true">' + ICON_USER + '</div>' +
+        '<div class="acct-id"><div class="acct-email">' + esc((user && user.email) || 'Signed in') + '</div>' +
+        '<div class="acct-meta">Signed in with email, not verified</div></div></div>' +
+        '<div class="acct-banner" role="note">' + ICON_MAIL + '<div><span class="acct-banner__title">Verify your account to enable cloud sync</span>' +
+        '<span class="acct-banner__text">Until then, studying works as usual and your progress stays on this device.</span></div></div>' +
+        '<p class="acct-hint" id="acct-verify-hint" role="status" aria-live="polite"></p>' +
+        '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
+        '<div class="acct-actions acct-actions--tall"><button class="btn btn--primary" type="button" data-acct="verify-check">I have verified</button></div>' +
+        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost" type="button" id="acct-resend-btn" data-acct="verify-resend">Resend email</button>' +
+        '<button class="btn btn--ghost acct-signout" type="button" data-acct="signout">Sign out</button></div>' +
+        '<div class="acct-manage"><div class="acct-card__label">Your data</div>' +
+        '<p class="acct-note">Delete account removes only your sign-in. Progress saved on this device is kept.</p>' +
+        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost acct-danger" type="button" data-acct="to-delete">Delete account</button></div></div>';
     } else { // account
       var email = (S.profile && S.profile.email) || (user && user.email) || '';
       var pid = (S.profile && S.profile.providerId) || (user && user.providerId) || '';
@@ -1172,7 +1329,8 @@
       void box.offsetWidth; box.classList.add('acct-swap');
     }
     if (busy) setBusyUi(true);
-    applyCooldownUi();
+    applyCooldownUi(); applyVerifyCooldownUi();
+    if (view === 'verify-email' && isUnverified()) ensureVerifyPoll(); else stopVerifyPoll();
   }
 
   async function submitForm(form) {
@@ -1197,8 +1355,23 @@
       if (mode === 'signin') await provider.signInEmail(email, pw);
       else if (mode === 'signup') { setPendingName(email, nm); await provider.signUpEmail(email, pw); }
       else { await provider.resetPassword(email); setBusyUi(false); view = 'reset-sent'; renderAccount(); return; }
+      if (mode === 'signup') {   // a new email account must prove the address: send the link, then explain
+        var sendErr = null;
+        try { await provider.sendVerification(); markVerifySent(email); } catch (e2) { sendErr = e2; }
+        setBusyUi(false);
+        var nu = liveUser(); if (nu) ssSet(VERIFY_POPUP_KEY, nu.uid);
+        view = 'verify-email'; renderAccount();
+        if (sendErr) setFormError(authMessage(sendErr));
+        return;
+      }
+      var lu = liveUser();
+      if (lu && lu.emailVerified === false) {   // signed in, but the address is not verified yet
+        setBusyUi(false); ssSet(VERIFY_POPUP_KEY, lu.uid);
+        view = 'verify-email'; renderAccount();
+        return;
+      }
       setBusyUi(false); closeModal();
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast(mode === 'signup' ? 'Account created.' : 'Signed in.', 'success');
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast('Signed in.', 'success');
     } catch (e) {
       setBusyUi(false);
       if (mode === 'signup') clearPendingName();
@@ -1217,8 +1390,25 @@
   }
 
   // Delete account: confirm identity, delete the cloud data, delete the sign-in, then clear this device.
+  // An unverified account has no cloud data: only the sign-in is removed, and the progress on this device is kept.
+  async function doDeleteUnverified() {
+    var pwEl = $('account-view') && $('account-view').querySelector('input[name=password]');
+    var pw = pwEl ? pwEl.value : '';
+    if (!pw) { setFormError('Enter your password to confirm.'); return; }
+    var email = String((user && user.email) || '').toLowerCase();
+    setFormError(''); setBusyUi(true);
+    try { await provider.reauthEmail(pw); } catch (e) { setBusyUi(false); setFormError(authMessage(e)); return; }
+    try { await provider.deleteAccount(); } catch (e) { setBusyUi(false); setFormError('Could not delete your account. Nothing was deleted. Check your connection and try again.'); return; }
+    if (pendingName && pendingName.email === email) clearPendingName();
+    stopVerifyPoll(); ssDel(VERIFY_POPUP_KEY);
+    user = null; busy = false; closeModal(); renderHeader();
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Your account was deleted. Your progress on this device was kept.', 'success');
+  }
+
   async function doDeleteAccount() {
-    if (!provider || !tracking() || busy) return;
+    if (!provider || busy) return;
+    if (isUnverified()) { await doDeleteUnverified(); return; }
+    if (!tracking()) return;
     var pid = (S.profile && S.profile.providerId) || (user && user.providerId) || '';
     var viaGoogle = pid === 'google.com';
     var pwEl = $('account-view') && $('account-view').querySelector('input[name=password]');
@@ -1304,6 +1494,8 @@
       lastManualSync = now(); lsSet(MANUAL_SYNC_KEY, String(lastManualSync)); applyCooldownUi();
       setStatus('syncing'); syncNow('force');
     }
+    else if (a === 'verify-check') checkVerified(true);
+    else if (a === 'verify-resend') sendVerify();
     else if (a === 'signout') doSignOut(false);
     else if (a === 'signout-force') doSignOut(true);
     else if (a === 'send-reset') {
@@ -1325,6 +1517,7 @@
     window.addEventListener('online', function () { if (tracking()) schedule(Math.random() * 5000); });
     window.addEventListener('offline', function () { if (tracking()) setStatus('offline'); });
     document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && isUnverified()) checkVerified(false);   // the link is often opened in another browser: look again when the tab comes back
       if (!tracking()) return;
       if (document.hidden) { if (pendingCount() && canSync()) syncNow('hide'); }
       else if (now() - S.lastPull > 5 * 60 * 1000 && canSync()) syncNow('force');

@@ -89,7 +89,7 @@ Each synced entry is `{epoch, rev, updatedAt, ...}`. The winner is: higher `epoc
 
 ## 4. API reference
 
-All JSON. Everything except health needs `Authorization: Bearer <Firebase ID token>`. The user id always comes from the verified token, never from the request body.
+All JSON. Everything except health needs `Authorization: Bearer <Firebase ID token>` whose `email_verified` claim is `true`. The user id always comes from the verified token, never from the request body. A token that is valid but not verified gets `403 email_not_verified` (see section 5h).
 
 | Route | Purpose |
 | --- | --- |
@@ -112,7 +112,7 @@ Errors look like `{ok:false, error, message}`. D1 quota errors become 503 `resou
 Limits (`functions/_lib/validate.js`): 256 KB body, 200 entries per sync, 40 scopes, **30 attempts per call, 60 attempts per hour per user**, review up to 300 questions, session 64 KB, settings 2 KB, one progress entry 1 KB.
 
 ### Token checks (`functions/_lib/auth.js`)
-Algorithm RS256, `kid` present in Google's key list, signature, issuer `https://securetoken.google.com/recall-med`, audience, expiry, issued-at, and a valid `sub`. A test-only key override is honoured **only** when the request host is localhost.
+Algorithm RS256, `kid` present in Google's key list, signature, issuer `https://securetoken.google.com/recall-med`, audience, expiry, issued-at, and a valid `sub`. A test-only key override is honoured **only** when the request host is localhost. `functions/api/_middleware.js` then requires `claims.email_verified === true` (the boolean; a missing claim or the string "true" is refused) for every route except `/api/health`, admin routes included.
 
 ---
 
@@ -200,6 +200,27 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 - **Review rows:** `UI.rvRow` (results page, Incorrect, Saved) shows only the stem in the row, `Case N · ` in front of the meta line, and puts the static card first in the opened row. The global search result label uses `Case N: stem`.
 - **Tests (`fe/part-pages.mjs`, last block):** CSS reuse, text parsing, exam-page open/folded/toggle, ordinary question unchanged, review row, real Incorrect page, search. `fe/harness.mjs` now clears every topic's `hidden` flag in the temp copy of the config: a topic waiting for approval in the real repo made the admin test "approval: Make visible ..." fail (it expects nothing waiting in the ongoing module).
 
+## 5h. Email verification (2026-12-04)
+
+**Why:** proves the person owns the address (typos, password-reset reliability, address squatting). It does not stop throwaway inboxes and does not prove someone is a ZNU student.
+
+**Server:** `functions/api/_middleware.js`, after the token is verified, throws `403 email_not_verified` unless `email_verified === true`. It runs before every route, so an unverified person creates **no D1 row** and uses no write quota. `/api/health` stays public. Admin routes need a verified token too (`admin.html` shows its generic "not an administrator" message for such a 403: an admin with an unverified email account should verify first). No D1 change. Cost per student per day: zero extra requests, zero rows read or written (the claim check is in memory); an unverified device makes **no** `/api` calls.
+
+**Client:**
+- `assets/js/auth.js`: `describe()` adds `emailVerified`; provider methods `sendVerification()` and `refreshVerified()` (reload the Firebase user, and only if verified refresh the ID token; one network call per check). Firebase does not fire `onAuthStateChanged` after `reload()`, so `sync.js` re-runs its own `onAuth` after a successful check.
+- `assets/js/sync.js`: `onAuth(u)` treats only an explicit `emailVerified === false` as unverified (`onUnverified`): the account is shown in the header, `S`, `S.uid`, local data and the guest backup are not touched, so `tracking()` stays false (no outbox, no sync, no `/api`). One safeguard: if the device still holds a *different* account's data (`S.uid` set, other uid), that data is backed up to `dqb_backup_account_<uid12>` and cleared, the same rule as for a verified sign-in. `canSync()` also requires a verified user.
+- **Verified later:** `becameVerified()` runs the normal `onAuth` path: guest snapshot, pull, and the Phase 4 merge (empty new account gets the guest data, an existing account is offered the import). Toast "Email verified. Cloud sync is on." (skipped when the import toast is already showing).
+- **Views:** `verify-email` (explanation, spam hint, *I have verified*, *Resend email*, *Sign out*) is also the pop-up; it opens once per sign-in session (`sessionStorage dqb_verify_popup` = uid) and **never over an exam page**. The Account view for an unverified person is reduced: banner, the same buttons, Delete account; no Cloud sync card, name editor, Reset progress, Reset password or admin link. The header Reset Progress button stays visible for them (they are still local-only).
+- **Header dot:** while unverified, the header account button gets class `has-dot` (a small accent dot, CSS in `account.css`) and the label "Account, email not verified"; it disappears once verified.
+- **Resend:** 60 s cooldown kept as a timestamp (`dqb_verify_sent` = `{e: email, t: ms}`) so a reload does not reset it; `auth/too-many-requests` is shown plainly. Sign-up sends the first email and opens the verify view (a throttle error is shown there); an email sign-in by an unverified person opens the same view and sends nothing by itself.
+- **Noticing verification:** on sign-in (once), every 4 s while the verify view is open (stops after 10 minutes or when the window closes), when the tab becomes visible again (at most every 5 s), and from the button. These calls go to Firebase only, never to Cloudflare or D1.
+- **Sign-out as unverified:** no flush and **no `wipeLocalData()`**; the pending sign-up name is kept (it flushes only for a matching verified account).
+- **Delete as unverified:** password re-check, `provider.deleteAccount()`, **no `/api/account` call**, local data kept, the pending name for that email cleared, toast "Your account was deleted. Your progress on this device was kept."
+- **Backstop:** `handleSyncError` handles `403 email_not_verified`: status `unverified` ("Verify your email to enable cloud sync."), no backoff retry; one `refreshVerified()` first (a stale token claim), and if that succeeds one retry.
+- **Owner steps (no code):** Firebase console, Authentication, Templates: sender name Recall, reply-to the project Gmail, short subject, Arabic and English body; run the baseline email test on Gmail, Outlook, Yahoo and a ZNU address (the default sender may land in spam). Existing accounts (owner and testers) verify once.
+- **Tests:** `run.mjs` token helper defaults to `email_verified: true` (`emailVerified: false` / `null` / `'true'` for the refusal checks); `fe/harness.mjs` fake provider has `emailVerified`, `currentUser`, `sendVerification`, `refreshVerified`; the V1 to V10 blocks at the end of `fe/part-account.mjs`.
+- **Not verified:** real Firebase emails and links, `reload()` behaviour in WhatsApp's in-app browser, the new views on a real phone in light and dark.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -245,8 +266,8 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 212 passed, 0 failed
-node run-frontend.mjs   # front end in jsdom, all parts: expect 382 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
+node run.mjs            # backend: expect 228 passed, 0 failed
+node run-frontend.mjs   # front end in jsdom, all parts: expect 431 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
 ```
 
@@ -277,10 +298,11 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (admin, v2) | Questions tab is a full browser of every question (Module, Exam type, Subject, Topic; search; Add / Edit / Remove). Saving a question (formerly Flag, now a star) is a student's own review list: the dashboard shows it as a neutral "saved by" count, not as reports. Owners can make or remove admins in the Students tab; the app shows admins an "Open admin dashboard" button in the account window (`/api/state` returns `isAdmin`; the server still checks every admin call). | Built and tested in the sandbox |
 | 5 (dashboard) | `admin.html`: Overview, Questions (flagged, possible wrong key, hardest, Edit here / Edit on GitHub), Students (emails, search, Remove / Unblock), Retention (weekly cohorts, activation), System. Needs two more `ALTER TABLE` lines (section on the D1 console) and `GITHUB_TOKEN`. Server side is `/api/admin/summary` (cache key v=2). Needs `ADMIN_UIDS` set | Built and tested in the sandbox; needs `ADMIN_UIDS` and a phone/desktop check |
 | 5 (UI v5) | Fluid scale for every screen, one-tap resume card under Progress, correct/wrong number box, gold Saved, unified progress bars, directional question transition and real explanation reveal, press tint instead of shrinking, dvh page height, no emoji, no `icon` fields (section 5c) | Built and tested in the sandbox; needs a real-phone look |
+| 5 (verification) | Email verification (section 5h): the server refuses unverified tokens, unverified email accounts study as guests, verify view and banner, resend, polling | Built and tested in the sandbox (jsdom, local Worker); real Firebase email delivery and real phones NOT checked |
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 212 of 212, front end 382 of 382 in five parts (jsdom).
+Test status: backend 228 of 228, front end 431 of 431 in five parts (jsdom).
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).
@@ -368,21 +390,24 @@ Anyone can call `/api/*` without any key, and every request counts against Cloud
 
 ## 12. Next steps, in order
 
-1. **Upload and check the newest changes** on a phone: the loading cover after sign-in, navy notifications in light and dark mode, a flag notification in dark mode, email and Google sign-in still working after `_headers` goes live, and Delete account on a throwaway account.
-2. **Verify the key restriction** (section 11): screenshot of the two website rows after a reload, then the email, Google and private-tab sign-in checks. Then close the GitHub alert as a false positive and confirm email enumeration protection. This also covers Google sign-in; test Google account deletion with a throwaway account.
-3. **Small pilot.** Set `cloudEnabled` to `true` only when ready, or give a few classmates the `?cloud=1` link. Watch the Cloudflare usage page and D1 metrics for a few days, before any exam week.
-4. **Phase 5:** decide what the admin dashboard must show (candidates: accounts, active users today and this week, exams per day and per module, accuracy by subject, average exam time, sync failures). Then set `ADMIN_UIDS` (copy your uid as text from the D1 `users` table, do not retype it), and build `admin.html`. Wire `/api/session` for "Resume from another device".
-5. **Phase 3b:** service worker for offline caching, plus the full CSP on top of `_headers` (section 11). It must have a kill switch so a bad cache can never strand students, and it needs real-phone testing, including sign-in under the new CSP.
-6. **Decide the rate-limiting question** (section 11) before announcing to everyone.
-7. **Phase 6:** pilot with 20 to 30 students, compare real numbers with the estimates, then announce to everyone.
-8. Optional: narrow the API restriction to the two sign-in APIs; self-host the three fonts.
+Refreshed 2026-12-04. The roadmap and designs live in `recall-updated-plan-v3.md`; the state of the repo and the rules for working with the owner live in `RECALL_HANDOFF_9.md` (it is newer than this section where they differ).
+
+1. **Housekeeping and checks on a real phone:** upload the newest zip, check the v7 to v10 interface items, the first real admin Save (needs `GITHUB_TOKEN` with write access to contents), and the new email verification views (section 5h) in light and dark.
+2. **Email verification (section 5h): built.** Owner steps: Firebase email templates and the baseline email test.
+3. **Quota optimisation round** (conditional pull with `users.data_version`, stats without scanning, admin summary cost fixes, a seeded-dataset quota test, new `sync-config.json` switches). Needs `ALTER TABLE`: run the SQL first. Before the staged pilot and before any new sync feature.
+4. **Ops round** (high-load mode, dashboard notice, maintenance mode with a server flag, usage card), then the **watchdog round** (config validation script, GitHub Actions checks, failure emails), then the small **input-hardening round**.
+5. **Routing rounds N1 and N2** (the URL becomes the single source of truth), never in an exam week.
+6. **Last-attempt sync** and **minimal cross-device resume** (`sessions` table `WITHOUT ROWID`, saved only when the student leaves).
+7. **Hardening:** rate-limit rule, privacy notice, D1 recovery check, quota alert emails, tested kill switch (the maintenance mode).
+8. **Staged pilot** (one cohort through `?cloud=1`, about a week), then announce in waves. Then Phase 3b: service worker and the full CSP (with a kill switch, real-phone tested).
+9. Optional: custom email domain (`recall.qd.je`), narrower API-key restriction, self-hosted fonts.
 
 ---
 
 ## 13. Continuing in a new chat
 
 1. Start the new chat **inside the same Claude Project** ("Medical Question bank REPO") so its saved notes are available.
-2. Upload this file. Say, for example: *"Continue Recall from BACKEND_GUIDE.md. Start with step 1 of the next steps."*
+2. Give the new chat `RECALL_HANDOFF_9.md` and `recall-updated-plan-v3.md` (and this file is in the repo). Say, for example: *"Continue Recall. Read the handoff and the plan first, then BACKEND_GUIDE.md."* Each round has its own starter prompt in the handoff, section 11.
 3. The repo is public. The assistant can fetch it with `git clone https://github.com/recall-med/recall4.git` in its sandbox, then run both test suites (section 8). Fetching raw GitHub URLs only works if the URL appeared earlier in the chat.
 4. Working style the assistant should follow:
    - Owner goes by Notnt, a medical student, not a developer. Everything is done through web dashboards and the GitHub web uploader. No command line.

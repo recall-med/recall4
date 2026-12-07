@@ -32,7 +32,9 @@ const goodJwk = { ...(await exportJWK(good.publicKey)), kid: 'test-key-1', alg: 
 
 async function token(uid, o = {}) {
   const now = Math.floor(Date.now() / 1000);
-  let jwt = new SignJWT({ auth_time: o.authTime ?? now - 5, ...(o.email ? { email: o.email } : {}) })
+  // email_verified defaults to TRUE (every existing check assumes a verified account); pass false to test refusal, or null to leave the claim out
+  const verified = o.emailVerified === undefined ? true : o.emailVerified;
+  let jwt = new SignJWT({ auth_time: o.authTime ?? now - 5, ...(o.email ? { email: o.email } : {}), ...(verified === null ? {} : { email_verified: verified }) })
     .setProtectedHeader({ alg: o.alg || 'RS256', kid: o.kid || 'test-key-1' })
     .setSubject(uid)
     .setIssuer(o.iss || `https://securetoken.google.com/${PROJECT}`)
@@ -428,6 +430,34 @@ try {
     delete globalThis.RecallNames;
   }
 
+
+  // ===== email verification: a token without email_verified === true is refused on every route except /api/health =====
+  {
+    const routes = [
+      ['GET', '/api/state'], ['POST', '/api/sync', { baseEpoch: 0, deviceId: 'dv-unverified', scopes: {} }], ['GET', '/api/session'],
+      ['POST', '/api/profile', { firstName: 'Ann', lastName: '' }], ['POST', '/api/reset', { fromEpoch: 0 }], ['POST', '/api/account', { confirm: 'delete' }],
+      ['GET', '/api/admin/summary'], ['GET', '/api/admin/students'], ['POST', '/api/admin/commit', { changes: [] }],
+    ];
+    for (const [method, route, body] of routes) {
+      const uid = route.startsWith('/api/admin') ? 'admin1' : 'unv1';   // admin routes too: an unverified ADMIN token is refused as well
+      const rr = await api(route, { method, tok: await token(uid, { email: 'unv1@example.com', emailVerified: false }), body });
+      check(`verification: unverified token gets 403 email_not_verified on ${method} ${route}`, rr.status === 403 && rr.data && rr.data.error === 'email_not_verified', J(rr));
+    }
+    let rr = await api('/api/state', { tok: await token('unv2', { email: 'unv2@example.com', emailVerified: null }) });
+    check('verification: a token without the email_verified claim is refused', rr.status === 403 && rr.data.error === 'email_not_verified', J(rr));
+    rr = await api('/api/state', { tok: await token('unv2', { email: 'unv2@example.com', emailVerified: 'true' }) });
+    check('verification: only the boolean true counts (the string "true" is refused)', rr.status === 403 && rr.data.error === 'email_not_verified', J(rr));
+    rr = await api('/api/health', { tok: await token('unv1', { email: 'unv1@example.com', emailVerified: false }) });
+    check('verification: /api/health stays public (200) with an unverified token', rr.status === 200, J(rr));
+    rr = await api('/api/health');
+    check('verification: /api/health stays public (200) with no token', rr.status === 200, J(rr));
+    const made = await sql(`SELECT (SELECT COUNT(*) FROM users WHERE uid IN ('unv1','unv2')) u, (SELECT COUNT(*) FROM attempts WHERE uid IN ('unv1','unv2')) a, (SELECT COUNT(*) FROM scopes WHERE uid IN ('unv1','unv2')) s`).catch(() => null);
+    check('verification: refused tokens created no database rows (no write quota used)', made && made[0].u === 0 && made[0].a === 0 && made[0].s === 0, J(made));
+    rr = await api('/api/state', { tok: await token('stu1', { email: 'Stu.One@Example.com', emailVerified: true }) });
+    check('verification: a verified token (Google-style, email_verified true) passes and creates its user row', rr.status === 200 && (await sql(`SELECT COUNT(*) n FROM users WHERE uid='stu1'`))[0].n === 1, J(rr));
+    rr = await api('/api/admin/summary', { tok: await token('admin1', { emailVerified: true }) });
+    check('verification: a verified admin token still reaches the admin summary', rr.status === 200, J(rr.status));
+  }
 
   // ===== emails from the token, removing students, blocking, question editor (fake GitHub) =====
   {

@@ -181,3 +181,26 @@
   font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: .62rem;
 }
 .modal-box--closable { position: relative; }
+
+/* ── Email verification: banner in the reduced Account view, neutral hint line under the verify text ───── */
+.acct-banner {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.75rem 0.875rem; margin: 0 0 0.9rem;
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  background: var(--primary-50); color: var(--text);
+}
+.acct-banner .icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; margin-top: 0.125rem; color: var(--accent-text); }
+.acct-banner__title { display: block; font-size: .875rem; font-weight: 600; line-height: 1.4; }
+.acct-banner__text  { display: block; margin-top: 0.15rem; font-size: .78rem; line-height: 1.5; color: var(--text-2); }
+.acct-hint { min-height: 1.2em; margin: .1rem 0 .4rem; font-size: .82rem; line-height: 1.45; color: var(--text-2); }
+.acct-sub strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.acct-actions--tall .btn { min-height: 2.75rem; }   /* 44 px touch targets in the verification views */
+
+/* Unverified email: a small dot on the header account button (colour from the existing accent, ring matches the header) */
+.account-btn { position: relative; }
+.account-btn.has-dot::after {
+  content: ""; position: absolute; top: 0.4rem; right: 0.4rem;
+  width: 0.55rem; height: 0.55rem; border-radius: 50%;
+  background: var(--accent-text); box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+}

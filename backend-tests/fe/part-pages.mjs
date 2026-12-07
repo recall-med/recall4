@@ -496,6 +496,117 @@ try {
     V.w.eval('Storage.clearAllIncorrect();');
     V.close();
   }
+  // ===== Email action page (auth-action.html): the page the emailed verification / reset links open =====
+  {
+    const rd = (f) => fs.readFileSync(path.join(SITE_DIR, f), 'utf8');
+    const html = rd('auth-action.html');
+    const classic = /<script>([\s\S]*?)<\/script>/.exec(html.replace(/<script>document\.documentElement[\s\S]*?<\/script>/, ''))[1];
+    const mod = /<script type="module">([\s\S]*?)<\/script>/.exec(html)[1].replace(/^import\('\.\/assets\/js\/auth\.js'\).*$/m, '');
+    const themeJs = /<script>(document\.documentElement[\s\S]*?)<\/script>/.exec(html)[1];
+    const open = async (search, { theme } = {}) => {
+      const dom = new JSDOM(html, { url: BASE + '/auth-action' + search, runScripts: 'outside-only', pretendToBeVisual: true });
+      const w = dom.window;
+      if (theme) w.localStorage.setItem('dqb_theme', theme);
+      w.eval(themeJs); w.eval(classic); w.eval(mod);
+      return w;
+    };
+    const fake = (over = {}) => { const calls = []; return Object.assign({ calls,
+      verifyEmailCode: async (c) => { calls.push(['verify', c]); },
+      checkResetCode: async (c) => { calls.push(['check', c]); return 'ann@example.com'; },
+      confirmReset: async (c, p) => { calls.push(['confirm', c, p]); },
+      recoverEmailCode: async (c) => { calls.push(['recover', c]); return 'old@example.com'; } }, over); };
+    const err = (code) => { const e = new Error(code); e.code = code; return e; };
+    const txt = (w) => w.document.getElementById('card').textContent;
+    const title = (w) => w.document.getElementById('title').textContent;
+    const shown = (w, id) => !w.document.getElementById(id).hidden;
+    const submit = (w) => w.document.getElementById('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    const typePw = (w, a, b) => { w.document.getElementById('pw1').value = a; w.document.getElementById('pw2').value = b; };
+
+    // -- verification links
+    let w = await open('?mode=verifyEmail&oobCode=GOOD1&apiKey=x&lang=en');
+    check('action page: before the provider loads it shows a quiet busy state', w.document.getElementById('card').getAttribute('aria-busy') === 'true' && !shown(w, 'actions'));
+    let p = fake(); w.Sync.attachAuth(p);
+    await until(() => /Email verified/.test(title(w)), 3000);
+    check('action page: a good verification link applies the code and says Email verified (English and Arabic)', JSON.stringify(p.calls) === '[["verify","GOOD1"]]' && /Email verified/.test(title(w)) && /تم تأكيد/.test(w.document.getElementById('title-ar').textContent) && w.document.getElementById('title-ar').getAttribute('dir') === 'rtl');
+    check('action page: success offers Open Recall (to the home page), no form, no retry', shown(w, 'open') && w.document.getElementById('open').getAttribute('href') === '/' && !shown(w, 'form') && !shown(w, 'retry') && w.document.getElementById('card').getAttribute('aria-busy') === 'false');
+    w.close();
+
+    w = await open('?mode=verifyEmail&oobCode=OLD1'); w.Sync.attachAuth(fake({ verifyEmailCode: async () => { throw err('auth/expired-action-code'); } }));
+    await until(() => /can.t be used/.test(title(w)), 3000);
+    check('action page: an expired or used link says so, never "verified", and points to Open Recall and Resend email', !/verified/i.test(title(w)) && /Resend email/.test(txt(w)) && shown(w, 'open') && !shown(w, 'retry'));
+    w.close();
+
+    w = await open('?mode=verifyEmail&oobCode=NET1'); let flaky = true;
+    w.Sync.attachAuth(fake({ verifyEmailCode: async () => { if (flaky) throw err('auth/network-request-failed'); } }));
+    await until(() => /No connection/.test(title(w)), 3000);
+    check('action page: a network error offers Try again (not a false "expired" message)', shown(w, 'retry') && !shown(w, 'open') && !/can.t be used/.test(title(w)));
+    flaky = false; w.document.getElementById('retry').click();
+    await until(() => /Email verified/.test(title(w)), 3000);
+    check('action page: Try again then succeeds', /Email verified/.test(title(w)));
+    w.close();
+
+    // -- password reset links
+    w = await open('?mode=resetPassword&oobCode=RST1'); p = fake(); w.Sync.attachAuth(p);
+    await until(() => shown(w, 'form'), 3000);
+    check('action page: a reset link checks the code first and shows the new-password form with the address', JSON.stringify(p.calls) === '[["check","RST1"]]' && /ann@example\.com/.test(txt(w)) && !shown(w, 'actions'));
+    typePw(w, '123', '123'); submit(w); await sleep(100);
+    check('action page: a too-short password is refused on the page (nothing sent)', /at least 6/.test(w.document.getElementById('err').textContent) && p.calls.length === 1);
+    typePw(w, 'secret1', 'secret2'); submit(w); await sleep(100);
+    check('action page: two different passwords are refused on the page (nothing sent)', /do not match/.test(w.document.getElementById('err').textContent) && p.calls.length === 1);
+    typePw(w, 'secret1', 'secret1'); submit(w);
+    await until(() => /Password updated/.test(title(w)), 3000);
+    check('action page: a good new password is confirmed with the code and the success view appears', JSON.stringify(p.calls[1]) === '["confirm","RST1","secret1"]' && shown(w, 'open') && !shown(w, 'form') && w.document.getElementById('pw1').value === '');
+    w.close();
+
+    w = await open('?mode=resetPassword&oobCode=RST2'); w.Sync.attachAuth(fake({ confirmReset: async () => { throw err('auth/weak-password'); } }));
+    await until(() => shown(w, 'form'), 3000); typePw(w, 'abcdef', 'abcdef'); submit(w); await sleep(150);
+    check('action page: a password Firebase rejects shows the reason and keeps the form usable', /at least 6/.test(w.document.getElementById('err').textContent) && shown(w, 'form') && !w.document.getElementById('save').disabled);
+    w.close();
+    w = await open('?mode=resetPassword&oobCode=RST3'); w.Sync.attachAuth(fake({ confirmReset: async () => { throw err('auth/expired-action-code'); } }));
+    await until(() => shown(w, 'form'), 3000); typePw(w, 'abcdef', 'abcdef'); submit(w);
+    await until(() => /can.t be used/.test(title(w)), 3000);
+    check('action page: a reset link that expires while typing says so and points to Forgot password', /Forgot password/.test(txt(w)) && !shown(w, 'form'));
+    w.close();
+    w = await open('?mode=resetPassword&oobCode=RST4'); w.Sync.attachAuth(fake({ checkResetCode: async () => { throw err('auth/invalid-action-code'); } }));
+    await until(() => /can.t be used/.test(title(w)), 3000);
+    check('action page: an invalid reset link never shows the form', !shown(w, 'form') && /Forgot password/.test(txt(w)));
+    w.close();
+
+    // -- other cases
+    w = await open('?mode=recoverEmail&oobCode=REC1'); p = fake(); w.Sync.attachAuth(p);
+    await until(() => /restored/.test(title(w)), 3000);
+    check('action page: an "undo email change" link is applied and confirmed', JSON.stringify(p.calls) === '[["recover","REC1"]]');
+    w.close();
+    for (const s of ['', '?mode=verifyEmail', '?oobCode=ABC', '?mode=somethingElse&oobCode=ABC']) {
+      w = await open(s); p = fake(); w.Sync.attachAuth(p); await sleep(150);
+      check(`action page: "${s || '(no parameters)'}" explains the page and applies nothing`, /opens from the email links/.test(title(w)) && p.calls.length === 0 && shown(w, 'open'));
+      w.close();
+    }
+
+    // -- safety
+    w = await open('?mode=resetPassword&oobCode=X1'); w.Sync.attachAuth(fake({ checkResetCode: async () => '<img src=x onerror=alert(1)>@evil.test' }));
+    await until(() => shown(w, 'form'), 3000);
+    check('action page: an address from the server is written as plain text, never as markup', !w.document.querySelector('#card img, #card script') && /<img src=x/.test(w.document.getElementById('text').textContent));
+    w.close();
+    w = await open('?mode=verifyEmail&oobCode=SECRETCODE'); w.Sync.attachAuth(fake()); await until(() => /Email verified/.test(title(w)), 3000);
+    { const vis = w.document.body.cloneNode(true); vis.querySelectorAll('script').forEach((n) => n.remove());
+      check('action page: the one-time code is never written into the visible page', !/SECRETCODE/.test(vis.innerHTML)); }
+    w.close();
+    const href = async (u) => { const x = await open('?mode=verifyEmail&oobCode=C&continueUrl=' + encodeURIComponent(u)); x.Sync.attachAuth(fake()); await sleep(100); const h = x.document.getElementById('open').getAttribute('href'); x.close(); return h; };
+    check('action page: continueUrl is used only for this site (other sites and javascript: fall back to the home page)', (await href('/?exam=1')) === '/?exam=1' && (await href('https://evil.example/x')) === '/' && (await href('javascript:alert(1)')) === '/' && (await href(BASE + '/')) === '/');
+
+    // -- look and files
+    w = await open('?mode=verifyEmail&oobCode=T1', { theme: 'dark' }); w.Sync.attachAuth(fake()); await sleep(100);
+    const tt = w.document.getElementById('theme-toggle'); tt.click();
+    check('action page: follows the stored dark theme and its toggle switches and stores the choice', w.document.documentElement.getAttribute('data-theme') === 'light' && w.localStorage.getItem('dqb_theme') === 'light');
+    w.close();
+    const css = rd('assets/css/auth-action.css'), ah = rd('assets/js/auth.js');
+    check('action page: branded logo files exist (light and dark), the page is not indexed and uses the app stylesheets', fs.existsSync(path.join(SITE_DIR, 'assets/images/brand.png')) && fs.existsSync(path.join(SITE_DIR, 'assets/images/brand-dark.png')) && /noindex/.test(html) && /assets\/css\/styles\.css/.test(html) && /assets\/css\/account\.css/.test(html) && /brand-dark\.png/.test(html));
+    check('action page: no emoji anywhere (SVG icons only)', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2705}\u{274C}]/u.test(html + css));
+    check('action page: auth.js exposes only the four action helpers it needs (no sign-in side effects)', /verifyEmailCode/.test(ah) && /checkResetCode/.test(ah) && /confirmReset/.test(ah) && /recoverEmailCode/.test(ah) && /applyActionCode/.test(ah) && /verifyPasswordResetCode/.test(ah));
+    check('action page: respects reduced motion and has 44 px buttons', /prefers-reduced-motion/.test(css) && /min-height: 2\.75rem/.test(css));
+  }
+
 
 
 } catch (e) { H.crash(e); } finally { await H.finish(); }

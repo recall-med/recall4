@@ -13,6 +13,7 @@ import {
   getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, sendEmailVerification, signOut,
+  applyActionCode, checkActionCode, verifyPasswordResetCode, confirmPasswordReset,
   deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
@@ -64,6 +65,15 @@ const provider = {
     if (!u.emailVerified) return false;
     await u.getIdToken(true);
     return true;
+  },
+  // Used only by auth-action.html (the page the emailed links open). None of these sign anyone in.
+  async verifyEmailCode(code) { await applyActionCode(auth, code); },
+  async checkResetCode(code) { return verifyPasswordResetCode(auth, code); },           // resolves with the account's email
+  async confirmReset(code, password) { await confirmPasswordReset(auth, code, password); },
+  async recoverEmailCode(code) {                                                         // "this was not me" link after an email change
+    const info = await checkActionCode(auth, code);
+    await applyActionCode(auth, code);
+    return (info && info.data && info.data.email) || '';
   },
   async signOut() { await signOut(auth); },
   // Account deletion: Firebase only allows it shortly after a fresh sign-in, so the person confirms first.

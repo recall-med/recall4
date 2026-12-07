@@ -1,0 +1,38 @@
+/* auth-action.html: the page the emailed links open. Uses the app's tokens, header, buttons and form fields. */
+.aa-body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.aa-brand { display: inline-flex; align-items: center; height: 100%; padding: 0.5rem 0; }
+.aa-brand__img { height: 2.25rem; width: auto; max-width: 62vw; display: block; }
+.aa-brand__img--dark { display: none; }
+[data-theme="dark"] .aa-brand__img--light { display: none; }
+[data-theme="dark"] .aa-brand__img--dark { display: block; }
+
+.aa-main {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px));
+}
+.aa-card {
+  width: 100%; max-width: 27.5rem; text-align: center;
+  padding: 2rem 1.75rem 1.75rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 1rem);
+  box-shadow: var(--shadow-lg, var(--shadow)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.aa-badge { width: 4rem; height: 4rem; margin: 0 auto 1.1rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.aa-badge--ok   { background: var(--success-bg); color: var(--success); border: 1.5px solid var(--success-border); }
+.aa-badge--warn { background: var(--warning-bg); color: var(--warning); border: 1.5px solid var(--warning-border); }
+.aa-badge--lock { background: var(--primary-50); color: var(--accent-text); border: 1.5px solid var(--border); }
+.aa-badge--busy { border: 3px solid var(--border); border-top-color: var(--primary-light); animation: aaSpin .9s linear infinite; }
+.aa-ico { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes aaSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aa-badge--busy { animation-duration: 2.4s; } }
+
+.aa-title { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.65rem; line-height: 1.2; color: var(--text); padding: 0; }
+.aa-title-ar { margin-top: .3rem; font-size: 1.05rem; font-weight: 600; color: var(--text-2); font-family: var(--font-body), 'Segoe UI', Tahoma, system-ui, sans-serif; }
+.aa-text { margin: 1rem 0 0; font-size: .92rem; line-height: 1.6; color: var(--text-2); overflow-wrap: anywhere; }
+.aa-text--ar { margin-top: .5rem; color: var(--text-3); font-family: var(--font-body), 'Segoe UI', Tahoma, system-ui, sans-serif; }
+.aa-form { margin-top: 1.25rem; text-align: left; }
+.aa-actions { margin-top: 1.5rem; display: flex; flex-direction: column; gap: .6rem; }
+.aa-actions .btn { min-height: 2.75rem; text-decoration: none; justify-content: center; }
+.aa-form .acct-submit { min-height: 2.75rem; }
+.aa-foot { margin-top: 1.25rem; font-size: .75rem; letter-spacing: .06em; color: var(--text-4); }
+[hidden] { display: none !important; }
+@media (max-width: 480px) { .aa-card { padding: 1.5rem 1.25rem 1.25rem; } .aa-brand__img { height: 2rem; } }

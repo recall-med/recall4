@@ -221,6 +221,18 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 - **Tests:** `run.mjs` token helper defaults to `email_verified: true` (`emailVerified: false` / `null` / `'true'` for the refusal checks); `fe/harness.mjs` fake provider has `emailVerified`, `currentUser`, `sendVerification`, `refreshVerified`; the V1 to V10 blocks at the end of `fe/part-account.mjs`.
 - **Not verified:** real Firebase emails and links, `reload()` behaviour in WhatsApp's in-app browser, the new views on a real phone in light and dark.
 
+## 5i. Branded email links page (2026-12-07)
+
+**What:** `auth-action.html` is the page Firebase's emailed links open once the template's **Customize action URL** is set to `https://recall-med.pages.dev/auth-action`. Firebase adds `?mode=verifyEmail|resetPassword|recoverEmail&oobCode=...`; the page applies the code itself and never signs anyone in. It uses the app's own stylesheets (`styles.css`, `account.css`) plus `assets/css/auth-action.css`, the Recall logo (`assets/images/brand.png`, `brand-dark.png`, cropped and resized from the owner's `branding_with_name.png`), English with an Arabic line under each message, light and dark (same `dqb_theme` choice as the app), 44 px buttons, no emoji.
+
+**States:** busy; verified; link expired or used (points to Open Recall and Resend email); no connection (Try again, never a false "expired"); reset form (checks the code first, shows the address, 6 character minimum, both fields must match, Firebase's own refusals shown; success "Password updated"); email-change undo; no or unknown parameters (explains the page). Strings are written with `textContent` only (an address from the server cannot become markup); the code is never written into the page; `continueUrl` is used only when it points to this same site.
+
+**Code:** `assets/js/auth.js` gains `verifyEmailCode`, `checkResetCode`, `confirmReset`, `recoverEmailCode` (used only by this page). No server, D1 or secret change. No sync.js change.
+
+**Owner steps:** upload the files, open `https://recall-med.pages.dev/auth-action` to see the card, then in Firebase, Authentication, Templates, set the action URL for Email address verification and Password reset. To undo, set the URL back to the default; nothing else depends on it. Emails sent before the switch keep working (they carry the old link).
+
+**Tests:** `fe/part-pages.mjs`, block "Email action page" (26 checks, fake provider). **Not run:** the real Firebase calls (`applyActionCode`, `verifyPasswordResetCode`, `confirmPasswordReset`, `checkActionCode`), because the sandbox cannot reach Google; the first real verification and reset link are the real test. The look was checked with screenshots in a headless browser (phone and desktop, light and dark) with a stubbed Firebase.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -267,7 +279,7 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
 node run.mjs            # backend: expect 228 passed, 0 failed
-node run-frontend.mjs   # front end in jsdom, all parts: expect 431 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
+node run-frontend.mjs   # front end in jsdom, all parts: expect 457 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
 ```
 
@@ -302,7 +314,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 228 of 228, front end 431 of 431 in five parts (jsdom).
+Test status: backend 228 of 228, front end 457 of 457 in five parts (jsdom).
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).

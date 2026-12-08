@@ -98,6 +98,7 @@ All JSON. Everything except health needs `Authorization: Bearer <Firebase ID tok
 | `POST /api/sync` | Body `{baseEpoch, deviceId, scopes?, attempts?, settings?}`. Returns merged scopes, stats, accepted and rejected attempt ids |
 | `POST /api/reset` | Body `{fromEpoch}` |
 | `GET/PUT /api/session` | In-progress exam transfer with explicit takeover. Server tested, **no front end yet** |
+| `POST /api/send-verification` | No body. Callable with an UNVERIFIED token (the only such route). Emails the token's own address a verification link from the project Gmail; `{ok:true}`, `{ok:true, alreadyVerified:true}`, or `503 custom_email_unavailable` / `429 too_soon` / `502 email_failed` (the app then uses Firebase's email). Section 5j. |
 | `POST /api/profile` | Body `{firstName, lastName?}`. Letters, spaces, hyphen, apostrophe, period; 1 to 30 characters each; a small blocklist (`functions/_lib/names.js`) answers 400 `bad_name`. `/api/state` returns `profile` (or `null`). |
 | `POST /api/account` | Body `{confirm:"delete"}`. Needs a sign-in no older than 10 minutes (otherwise 403 `recent_login_required`). Deletes attempts, scopes and the user row in one atomic batch. Repeating it is harmless |
 | `GET /api/admin/summary[?refresh=1]` | Admin only (uid listed in `ADMIN_UIDS`). Aggregates only, cached 10 minutes. Front end: `admin.html` |
@@ -229,9 +230,29 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 
 **Code:** `assets/js/auth.js` gains `verifyEmailCode`, `checkResetCode`, `confirmReset`, `recoverEmailCode` (used only by this page). No server, D1 or secret change. No sync.js change.
 
-**Owner steps:** upload the files, open `https://recall-med.pages.dev/auth-action` to see the card, then in Firebase, Authentication, Templates, set the action URL for Email address verification and Password reset. To undo, set the URL back to the default; nothing else depends on it. Emails sent before the switch keep working (they carry the old link).
+**Status (2026-12-07): NOT switched on, blocked by Firebase.** Saving a custom action URL in the console fails with "an error occurred when updating action URL" (the owner reports the code EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED: a Firebase security restriction; the fix is Firebase support, which the owner, on the Spark plan, chose not to contact). The page is harmless and unused; verification and reset keep using Firebase's own page. If the restriction is ever lifted: Authentication, Templates, pencil, Customize action URL = `https://recall-med.pages.dev/auth-action` for Email address verification and Password reset (undo by restoring the default). Workaround that needs no console setting (not built, bigger): send our own emails and build the link to this page from the `oobCode` of an Admin-generated link; needs an email service, a domain and a service-account secret in Cloudflare.
 
 **Tests:** `fe/part-pages.mjs`, block "Email action page" (26 checks, fake provider). **Not run:** the real Firebase calls (`applyActionCode`, `verifyPasswordResetCode`, `confirmPasswordReset`, `checkActionCode`), because the sandbox cannot reach Google; the first real verification and reset link are the real test. The look was checked with screenshots in a headless browser (phone and desktop, light and dark) with a stubbed Firebase.
+
+## 5j. Branded verification email from our own Gmail (2026-12-08)
+
+**What:** instead of Firebase's plain email, the verification email is sent from the project Gmail (`recall.znu@gmail.com`) in Recall's look: dark card, the Recall logo, one big button, English and Arabic. The button opens our own `auth-action.html` page (section 5i) with Firebase's one-time code, so Firebase's console setting for a custom action URL (blocked) is not needed. **Ships OFF.**
+
+**Flow:** the app (sign-up, or Resend) calls `POST /api/send-verification` with the person's own token (the one route an unverified token may call, see `_middleware.js`). The server asks Firebase for a verification link through the Identity Toolkit REST API (service-account access token, WebCrypto RS256, `functions/_lib/googleauth.js`), takes the `oobCode`, builds `https://recall-med.pages.dev/auth-action?mode=verifyEmail&oobCode=...`, and sends the message over SMTP to `smtp.gmail.com:465` with TLS (`functions/_lib/mail.js`, Cloudflare `cloudflare:sockets`, no npm package; loaded only when a mail is sent). Wording: `functions/_lib/verifymail.js`.
+
+**Safety by design:** it emails ONLY the address inside the verified token (no body is read, so a caller cannot choose a recipient); it writes nothing to D1; one email a minute per person (soft limit in the edge cache, reserved before sending and released if sending fails); errors are generic (`503 custom_email_unavailable`, `429 too_soon`, `502 email_failed`) and never contain a secret; nothing logs a secret. Any failure makes the app fall back to **Firebase's own email**, so nobody is stuck; `429 too_soon` means one was just sent, so no second email. The app calls the route only when `config/sync-config.json` has `"customVerifyEmail": true`.
+
+**Secrets (owner only, Cloudflare dashboard, encrypted; never in the repo, a chat or a zip):**
+- `FIREBASE_SERVICE_ACCOUNT` = the whole JSON text of a key for a dedicated service account (suggested name `recall-mailer`, role Firebase Authentication Admin).
+- `MAIL_PASSWORD` = the 16-character Google App password of the Gmail account (no spaces).
+- `MAIL_USER` = `recall.znu@gmail.com`.
+(`FIREBASE_PROJECT_ID` already exists.) Changes apply to the next deployment. **If a key is ever exposed:** Google Cloud console, IAM & Admin, Service Accounts, `recall-mailer`, Keys, delete the key, create a new one, update the Cloudflare secret. A leaked key could sign in as any user, so treat it like a password; delete the downloaded JSON file after pasting it.
+
+**Switching on and off:** on = edit `config/sync-config.json`, `"customVerifyEmail": true` (needs the three secrets); off = set it to `false`, or remove a secret (the route then answers 503 and the app uses Firebase's email).
+
+**Limits and risks:** Gmail's daily sending limit (about 500 recipients a day for a normal account, [Likely, check Google's current figure]); Google can suspend an account that looks like a bulk sender, so keep this Gmail dedicated and watch for warnings; deliverability to ZNU, Outlook and Yahoo addresses is untested. Password-reset emails are NOT part of this (a reset can be requested by anyone, which needs extra abuse protection first).
+
+**Tests:** `run.mjs` block "branded verification email" (25 checks: fake Google token endpoint, fake Identity Toolkit, fake SMTP server, all on localhost; token claims checked with the fake service account's public key; recipient, cooldown, failure and retry, no D1 rows, no secrets in answers, SMTP header injection, dot-stuffing, wrong password) and `fe/part-account.mjs` block "Branded verification email" (10 checks). **Not run:** real Google, real Gmail, real inboxes; the first real email is the real test.
 
 ## 6. Recipes for adding features
 
@@ -278,8 +299,8 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 228 passed, 0 failed
-node run-frontend.mjs   # front end in jsdom, all parts: expect 457 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
+node run.mjs            # backend: expect 253 passed, 0 failed
+node run-frontend.mjs   # front end in jsdom, all parts: expect 467 passed, 0 failed (about 5 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
 ```
 
@@ -314,7 +335,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 228 of 228, front end 457 of 457 in five parts (jsdom).
+Test status: backend 253 of 253, front end 467 of 467 in five parts (jsdom).
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).
@@ -392,7 +413,7 @@ Anyone can call `/api/*` without any key, and every request counts against Cloud
 | 7 | Admin access | Set `ADMIN_UIDS` **only** in Cloudflare variables. Copy the owner's uid as **text** from the D1 `users` table; do not retype it from a screenshot (capital I vs lowercase l). `/api/admin/summary` returns aggregates only. Emails and per-student rows exist only in `/api/admin/students`, which checks the same admin list. **Secrets:** the GitHub token is a fine-grained token limited to this one repository (Contents: read and write), stored only as an encrypted Cloudflare variable, never in the repo; `GITHUB_API` is honoured only on localhost so a variable can never redirect the token. |
 
 ### Hard rules
-- Never add the test-only key override variable (named in `functions/_lib/auth.js`), a service-account key or any private key to Cloudflare variables or the repo. The code honours that override only on localhost, and a repo test fails if keys, `wrangler.toml` or `.dev.vars` are committed, or if that variable's name appears anywhere except `auth.js` and the test files.
+- **Secrets and variables are allowed when the project truly needs them, but only the owner creates, sees and holds them** (clarified by the owner 2026-12-08; an earlier wording of this rule was misread as "never any secret"). They are set only in the Cloudflare dashboard as encrypted secrets, and never appear in the repo, in a chat, in a test file or in a zip. Claude never asks for a secret's value and never writes one into code; code only reads it from `env`. One thing stays forbidden on Cloudflare: the test-only key override variable (named in `functions/_lib/auth.js`), because it would let anyone sign in with a test key; the code honours it only on localhost. A repo test fails if private keys, `wrangler.toml` or `.dev.vars` are committed, or if that variable's name appears anywhere except `auth.js` and the test files.
 - Never commit a root `wrangler.toml` (it overrides dashboard settings).
 - Never set `Cross-Origin-Opener-Policy` in `_headers`: it breaks the Google sign-in popup.
 - Never trust a user id from the request; it comes only from the verified token.

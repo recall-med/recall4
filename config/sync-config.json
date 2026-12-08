@@ -1,4 +1,5 @@
 {
   "cloudEnabled": false,
-  "note": "Set cloudEnabled to true to show Sign in to everyone. To test on one device first, open the site once with ?cloud=1 on the end of the address."
+  "note": "Set cloudEnabled to true to show Sign in to everyone. To test on one device first, open the site once with ?cloud=1 on the end of the address. Set customVerifyEmail to true to send the verification email from Recall's own Gmail in Recall's look (needs the three Cloudflare secrets from BACKEND_GUIDE 5j); false uses Firebase's own email.",
+  "customVerifyEmail": false
 }

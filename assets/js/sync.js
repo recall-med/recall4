@@ -112,6 +112,7 @@
   // Email verification: an email/password account that has not verified its address studies as a guest (no sync, no /api calls).
   var VERIFY_SENT_KEY = 'dqb_verify_sent', VERIFY_POPUP_KEY = 'dqb_verify_popup';
   var VERIFY_COOLDOWN_MS = 60000, VERIFY_POLL_MS = 4000, VERIFY_POLL_MAX_MS = 10 * 60 * 1000, VERIFY_FOCUS_GAP_MS = 5000;
+  var customVerifyEmail = false;   // from config/sync-config.json: send the verification email from Recall's own Gmail (falls back to Firebase's email on any problem)
   var verifyPoll = null, verifyPollStart = 0, verifyChecking = false, verifyRetried = false, verifyLastCheck = 0, verifyCdTimer = null;
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } }
@@ -930,11 +931,21 @@
     if (left > 0 && btn && !verifyCdTimer) verifyCdTimer = setInterval(applyVerifyCooldownUi, 1000);
     if ((left <= 0 || !btn || !modalOpen()) && verifyCdTimer) { clearInterval(verifyCdTimer); verifyCdTimer = null; }
   }
+  // One verification email, from our own server when switched on, otherwise (or if anything goes wrong) from Firebase.
+  // A "too soon" answer means one was just sent: no second email from the fallback.
+  async function sendVerificationEmail() {
+    if (customVerifyEmail && provider.getToken) {
+      try { await api('/send-verification', 'POST'); return 'custom'; }
+      catch (e) { if (e && e.code === 'too_soon') return 'custom'; /* any other problem: Firebase's own email */ }
+    }
+    await provider.sendVerification();
+    return 'firebase';
+  }
   async function sendVerify() {
     if (!provider || !isUnverified() || busy || verifyCooldownLeft() > 0) return;
     setFormError(''); verifyHint(''); setBusyUi(true);
     try {
-      await provider.sendVerification();
+      await sendVerificationEmail();
       markVerifySent(user && user.email);
       setBusyUi(false);
       verifyHint('Email sent. Check your inbox and your spam folder.');
@@ -1357,7 +1368,7 @@
       else { await provider.resetPassword(email); setBusyUi(false); view = 'reset-sent'; renderAccount(); return; }
       if (mode === 'signup') {   // a new email account must prove the address: send the link, then explain
         var sendErr = null;
-        try { await provider.sendVerification(); markVerifySent(email); } catch (e2) { sendErr = e2; }
+        try { await sendVerificationEmail(); markVerifySent(email); } catch (e2) { sendErr = e2; }
         setBusyUi(false);
         var nu = liveUser(); if (nu) ssSet(VERIFY_POPUP_KEY, nu.uid);
         view = 'verify-email'; renderAccount();
@@ -1542,7 +1553,10 @@
     if (active) loadAuthModule();
     fetch('config/sync-config.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (c) { if (c && typeof c.cloudEnabled === 'boolean') applyFlag(c.cloudEnabled); })
+      .then(function (c) {
+        if (c && typeof c.customVerifyEmail === 'boolean') customVerifyEmail = c.customVerifyEmail;
+        if (c && typeof c.cloudEnabled === 'boolean') applyFlag(c.cloudEnabled);
+      })
       .catch(function () { /* offline: keep the last known setting */ });
   }
 

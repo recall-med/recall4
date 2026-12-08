@@ -9,7 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
-import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+import net from 'node:net';
+import { Readable, Writable } from 'node:stream';
+import { generateKeyPair, exportJWK, exportPKCS8, jwtVerify, SignJWT } from 'jose';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
@@ -28,6 +30,11 @@ const J = (x) => JSON.stringify(x);
 // ---------- keys and tokens ----------
 const good = await generateKeyPair('RS256', { extractable: true });
 const other = await generateKeyPair('RS256', { extractable: true });
+// A throw-away fake "service account" for the verification-email tests (generated now, never stored anywhere).
+const saKeys = await generateKeyPair('RS256', { extractable: true });
+const SA_EMAIL = 'recall-mailer@recall-med.iam.gserviceaccount.com';
+const MAIL_USER = 'recall.test@example.com', MAIL_PASSWORD = 'app-pass-test';
+const saJson = J({ type: 'service_account', client_email: SA_EMAIL, private_key: await exportPKCS8(saKeys.privateKey) });
 const goodJwk = { ...(await exportJWK(good.publicKey)), kid: 'test-key-1', alg: 'RS256', use: 'sig' };
 
 async function token(uid, o = {}) {
@@ -68,7 +75,8 @@ fs.writeFileSync(path.join(tmp, 'wrangler.toml'),
   'name = "recall-test"\npages_build_output_dir = "."\ncompatibility_date = "2026-10-24"\n' +
   '[[d1_databases]]\nbinding = "DB"\ndatabase_name = "recall-db"\ndatabase_id = "00000000-0000-0000-0000-000000000000"\n');
 fs.writeFileSync(path.join(tmp, '.dev.vars'),
-  `FIREBASE_PROJECT_ID=${PROJECT}\nADMIN_UIDS=admin1\nTEST_JWKS=${J({ keys: [goodJwk] })}\nGITHUB_TOKEN=test-gh-token-not-real\nGITHUB_API=http://127.0.0.1:8799\n`);
+  `FIREBASE_PROJECT_ID=${PROJECT}\nADMIN_UIDS=admin1\nTEST_JWKS=${J({ keys: [goodJwk] })}\nGITHUB_TOKEN=test-gh-token-not-real\nGITHUB_API=http://127.0.0.1:8799\n` +
+  `MAIL_USER=${MAIL_USER}\nMAIL_PASSWORD=${MAIL_PASSWORD}\nMAIL_HOST=127.0.0.1\nMAIL_PORT=2525\nMAIL_TLS=off\nGOOGLE_TOKEN_URL=http://127.0.0.1:8797/token\nIDTK_URL=http://127.0.0.1:8797\nFIREBASE_SERVICE_ACCOUNT=${saJson}\n`);
 
 // A tiny fake GitHub (contents API) so the question editor can be tested without any real token.
 const GH_PATH = '/repos/recall-med/recall4/contents/data/CPM/final_exam/anatomy/pharynx.json';
@@ -101,6 +109,60 @@ const ghServer = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => ghServer.listen(8799, '127.0.0.1', r));
+
+// Fake Google (token endpoint + Identity Toolkit "make a verification link") and a fake SMTP server for the verification email.
+const gg = { tokenHits: 0, claims: null, idtkFail: false, oob: [] };
+const googleServer = http.createServer((req, res) => {
+  let b = ''; req.on('data', (d) => { b += d; });
+  req.on('end', async () => {
+    const send = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+    if (req.url === '/token') {
+      gg.tokenHits++;
+      try {
+        const form = new URLSearchParams(b);
+        const { payload } = await jwtVerify(form.get('assertion'), saKeys.publicKey, { issuer: SA_EMAIL, audience: 'http://127.0.0.1:8797/token' });
+        gg.claims = payload; gg.grant = form.get('grant_type');
+        return send(200, { access_token: 'fake-access-token', expires_in: 3600, token_type: 'Bearer' });
+      } catch (e) { return send(400, { error: 'invalid_grant' }); }
+    }
+    if (req.url === `/v1/projects/${PROJECT}/accounts:sendOobCode`) {
+      if (req.headers.authorization !== 'Bearer fake-access-token') return send(401, { error: 'unauthorized' });
+      if (gg.idtkFail) return send(500, { error: 'boom' });
+      const j = JSON.parse(b);
+      if (j.requestType !== 'VERIFY_EMAIL' || j.returnOobLink !== true) return send(400, { error: 'bad' });
+      gg.oob.push(j.email);
+      return send(200, { kind: 'identitytoolkit#GetOobConfirmationCodeResponse', email: j.email, oobLink: `https://${PROJECT}.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=OOB_${gg.oob.length}-x_y&apiKey=k&lang=en` });
+    }
+    send(404, { error: 'nope' });
+  });
+});
+await new Promise((r) => googleServer.listen(8797, '127.0.0.1', r));
+const smtp = { messages: [], rejectRcpt: false, conns: 0 };
+const smtpServer = net.createServer((sock) => {
+  smtp.conns++;
+  let mode = 'cmd', buf = '', cur = { rcpt: [], from: null, data: '' };
+  sock.write('220 fake ESMTP\r\n');
+  sock.on('data', (d) => {
+    buf += d.toString('latin1');
+    for (;;) {
+      if (mode === 'data') {
+        const i = buf.indexOf('\r\n.\r\n'); if (i < 0) return;
+        cur.data = buf.slice(0, i); buf = buf.slice(i + 5); smtp.messages.push(cur); cur = { rcpt: [], from: null, data: '' }; mode = 'cmd'; sock.write('250 queued\r\n'); continue;
+      }
+      const i = buf.indexOf('\r\n'); if (i < 0) return;
+      const line = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (/^EHLO/i.test(line)) sock.write('250-fake\r\n250 AUTH PLAIN\r\n');
+      else if (/^AUTH PLAIN /i.test(line)) { const [, u, pw] = Buffer.from(line.slice(11), 'base64').toString('utf8').split('\0'); sock.write(u === MAIL_USER && pw === MAIL_PASSWORD ? '235 ok\r\n' : '535 bad credentials\r\n'); }
+      else if (/^MAIL FROM:/i.test(line)) { cur.from = line.slice(10); sock.write('250 ok\r\n'); }
+      else if (/^RCPT TO:/i.test(line)) { if (smtp.rejectRcpt) sock.write('550 no such user\r\n'); else { cur.rcpt.push(line.slice(8)); sock.write('250 ok\r\n'); } }
+      else if (/^DATA/i.test(line)) { mode = 'data'; sock.write('354 go\r\n'); }
+      else if (/^QUIT/i.test(line)) { sock.write('221 bye\r\n'); sock.end(); }
+      else sock.write('500 what\r\n');
+    }
+  });
+  sock.on('error', () => {});
+});
+await new Promise((r) => smtpServer.listen(2525, '127.0.0.1', r));
 const wr = path.join(here, 'node_modules', '.bin', 'wrangler');
 const schema = path.join(repo, 'db', 'schema.sql');
 const ex = spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--file', schema], { cwd: tmp, encoding: 'utf8' });
@@ -457,6 +519,81 @@ try {
     check('verification: a verified token (Google-style, email_verified true) passes and creates its user row', rr.status === 200 && (await sql(`SELECT COUNT(*) n FROM users WHERE uid='stu1'`))[0].n === 1, J(rr));
     rr = await api('/api/admin/summary', { tok: await token('admin1', { emailVerified: true }) });
     check('verification: a verified admin token still reaches the admin summary', rr.status === 200, J(rr.status));
+  }
+
+  // ===== branded verification email: POST /api/send-verification (Gmail SMTP + a Firebase link), all against local fakes =====
+  {
+    const tokU = (uid, email) => token(uid, { email, emailVerified: false });
+    const call = async (uid, email, o = {}) => api('/api/send-verification', { method: o.method || 'POST', tok: o.tok || await tokU(uid, email), body: o.body });
+    const part = (msg, type) => Buffer.from(new RegExp(`Content-Type: ${type}; charset=UTF-8\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n([\\s\\S]*?)(?:\\r\\n--=_recall|$)`).exec(msg.data)[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+    const secretsIn = (x) => /app-pass-test|PRIVATE|fake-access-token/.test(typeof x === 'string' ? x : J(x));
+
+    let rr = await api('/api/send-verification', { method: 'POST' });
+    check('verify email: no token is refused (401)', rr.status === 401, J(rr));
+    const before = smtp.messages.length;
+    rr = await api('/api/send-verification', { method: 'POST', tok: await token('vm-ok', { email: 'ok@example.com' }) });
+    check('verify email: an already verified account gets alreadyVerified and no email', rr.status === 200 && rr.data.alreadyVerified === true && smtp.messages.length === before && gg.oob.length === 0, J(rr));
+    rr = await call('vm-1', 'Ann.One@Example.com', { method: 'GET' });
+    check('verify email: only POST is accepted', rr.status === 405, J(rr));
+
+    rr = await call('vm-1', 'Ann.One@Example.com', { body: { email: 'evil@example.org', to: 'evil@example.org' } });
+    check('verify email: an unverified token can request it (200 ok)', rr.status === 200 && rr.data.ok === true, J(rr));
+    const m1 = smtp.messages[smtp.messages.length - 1];
+    check('verify email: sent to the address inside the token only (a body cannot choose another recipient)', smtp.messages.length === before + 1 && m1.rcpt.length === 1 && m1.rcpt[0] === '<ann.one@example.com>' && !/evil/.test(m1.data), J(m1 && m1.rcpt));
+    check('verify email: sent from the project Gmail account with the Recall name and a subject', m1.from === `<${MAIL_USER}>` && /From: Recall <recall\.test@example\.com>/.test(m1.data) && /Subject: Verify your email for Recall/.test(m1.data), m1.from);
+    const html = part(m1, 'text/html'), text = part(m1, 'text/plain');
+    const link = `${BASE}/auth-action?mode=verifyEmail&oobCode=OOB_1-x_y&lang=en`;
+    check('verify email: the button and the plain text carry OUR page link built from Firebase\'s one-time code', html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && text.includes(link) && !/firebaseapp\.com/.test(html + text), link);
+    check('verify email: English and Arabic, the Recall logo from the site, no app password or key inside', /Verify your email/.test(html) && /تأكيد بريدك الإلكتروني/.test(html) && /dir=|direction:rtl/.test(html) && html.includes(`${BASE}/assets/images/brand-dark.png`) && !secretsIn(m1.data));
+    check('verify email: asked Firebase for a VERIFY_EMAIL link for that address, with a service-account token signed RS256 (checked by the fake)', gg.oob.length === 1 && gg.oob[0] === 'ann.one@example.com' && gg.claims && gg.claims.iss === SA_EMAIL && /identitytoolkit/.test(gg.claims.scope) && gg.claims.exp - gg.claims.iat <= 3600 && /jwt-bearer/.test(gg.grant), J(gg.claims));
+
+    rr = await call('vm-1', 'Ann.One@Example.com');
+    check('verify email: a second request within a minute is refused (429 too_soon) and sends nothing', rr.status === 429 && rr.data.error === 'too_soon' && smtp.messages.length === before + 1 && gg.oob.length === 1, J(rr));
+
+    rr = await call('vm-2', 'two@example.com');
+    check('verify email: another person is not affected by that cooldown', rr.status === 200 && smtp.messages.length === before + 2, J(rr));
+    check('verify email: the Google access token is reused (one token request for several emails)', gg.tokenHits === 1, String(gg.tokenHits));
+
+    gg.idtkFail = true; const n1 = smtp.messages.length;
+    rr = await call('vm-3', 'three@example.com');
+    check('verify email: if Firebase refuses, 502 email_failed, nothing sent, nothing sensitive in the answer', rr.status === 502 && rr.data.error === 'email_failed' && smtp.messages.length === n1 && !secretsIn(rr), J(rr));
+    gg.idtkFail = false;
+    rr = await call('vm-3', 'three@example.com');
+    check('verify email: a failed attempt does not use up the minute (the retry works at once)', rr.status === 200 && smtp.messages.length === n1 + 1, J(rr));
+
+    smtp.rejectRcpt = true; const n2 = smtp.messages.length;
+    rr = await call('vm-4', 'four@example.com');
+    check('verify email: if Gmail refuses the recipient, 502 email_failed and no email', rr.status === 502 && rr.data.error === 'email_failed' && smtp.messages.length === n2, J(rr));
+    smtp.rejectRcpt = false;
+    rr = await call('vm-4', 'four@example.com');
+    check('verify email: and the retry then works', rr.status === 200 && smtp.messages.length === n2 + 1, J(rr));
+
+    const rows = await sql(`SELECT (SELECT COUNT(*) FROM users WHERE uid LIKE 'vm-%') u, (SELECT COUNT(*) FROM attempts WHERE uid LIKE 'vm-%') a`);
+    check('verify email: the route writes nothing to the database (no rows for these accounts)', rows && rows[0].u === 0 && rows[0].a === 0, J(rows));
+    rr = await api('/api/state', { tok: await tokU('vm-5', 'five@example.com') });
+    check('verify email: every OTHER route still refuses an unverified token (403)', rr.status === 403 && rr.data.error === 'email_not_verified', J(rr));
+
+    // the pieces on their own (no network): not configured, header injection, a wrong password, a refused credential
+    const mailMod = await import(path.join(repo, 'functions/_lib/mail.js'));
+    const routeMod = await import(path.join(repo, 'functions/api/send-verification.js'));
+    const off = await routeMod.onRequest({ request: new Request('http://x/api/send-verification', { method: 'POST' }), env: {}, data: { uid: 'u', email: 'a@b.co', emailVerified: false } });
+    check('verify email: without the Cloudflare secrets the route answers 503 custom_email_unavailable (the app then uses Firebase\'s email)', off.status === 503 && (await off.json()).error === 'custom_email_unavailable');
+    const half = await routeMod.onRequest({ request: new Request('http://x/api/send-verification', { method: 'POST' }), env: { MAIL_USER: 'a@gmail.com', MAIL_PASSWORD: 'x', FIREBASE_PROJECT_ID: PROJECT }, data: { uid: 'u', email: 'a@b.co', emailVerified: false } });
+    check('verify email: with the mail secrets but no service account it is still 503', half.status === 503);
+    let inj = null; try { mailMod.buildMessage({ from: MAIL_USER, fromName: 'Recall', to: 'a@b.co', subject: 'Hi\r\nBcc: x@y.z', text: 't', html: 'h', date: new Date(), id: '1' }); } catch (e) { inj = e.message; }
+    let badTo = null; try { mailMod.buildMessage({ from: MAIL_USER, fromName: 'Recall', to: 'a@b.co>\r\nRCPT TO:<x@y.z', subject: 's', text: 't', html: 'h', date: new Date(), id: '1' }); } catch (e) { badTo = e.message; }
+    check('verify email: a line break in the subject or the address is refused (no header or SMTP injection)', inj === 'bad_header' && badTo === 'bad_address', `${inj} ${badTo}`);
+    const nodeConnect = ({ hostname, port }) => { const sk = net.connect(port, hostname); return { readable: Readable.toWeb(sk), writable: Writable.toWeb(sk), close: async () => { sk.end(); } }; };
+    let authErr = null; try { await mailMod.sendMail({ connect: nodeConnect, host: '127.0.0.1', port: 2525, tls: false, user: MAIL_USER, pass: 'WRONG-pass-123', from: MAIL_USER, fromName: 'Recall', to: 'z@example.com', subject: 's', text: 't', html: 'h' }); } catch (e) { authErr = e.message; }
+    check('verify email: a wrong app password fails as smtp_535_auth and the error text never contains the password', authErr === 'smtp_535_auth' && !/WRONG/.test(authErr), String(authErr));
+    const nBefore = smtp.messages.length;
+    await mailMod.sendMail({ connect: nodeConnect, host: '127.0.0.1', port: 2525, tls: false, user: MAIL_USER, pass: MAIL_PASSWORD, from: MAIL_USER, fromName: 'Recall \u00e9\u0627', to: 'dots@example.com', subject: 'Caf\u00e9 \u0627', text: 'line\n.dot line\n', html: '<p>.x</p>' });
+    const md = smtp.messages[smtp.messages.length - 1];
+    check('verify email: non-ASCII names and subjects are encoded and a line starting with a dot survives (dot-stuffing)', smtp.messages.length === nBefore + 1 && /=\?UTF-8\?B\?/.test(md.data) && part(md, 'text/plain') === 'line\n.dot line\n', md && md.data.slice(0, 200));
+    const cfg = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
+    check('verify email: the switch customVerifyEmail exists in config/sync-config.json and ships OFF', cfg.customVerifyEmail === false);
+    const srcAll = ['functions/_lib/mail.js', 'functions/_lib/googleauth.js', 'functions/api/send-verification.js', 'functions/_lib/verifymail.js'].map((f) => fs.readFileSync(path.join(repo, f), 'utf8')).join('\n');
+    check('verify email: the code never logs or returns a secret (no console.log of env, password or key)', !/console\.(log|info|warn)\(/.test(srcAll) && !/console\.error\([^)]*(MAIL_PASSWORD|private_key|FIREBASE_SERVICE_ACCOUNT)/.test(srcAll));
   }
 
   // ===== emails from the token, removing students, blocking, question editor (fake GitHub) =====

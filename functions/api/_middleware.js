@@ -1,7 +1,8 @@
 // Runs before every /api route. Everything except /api/health needs a
 // valid Firebase token with a verified email address; the user id is taken
 // from the token only. An unverified token is refused here, before any route
-// (and so before touchUser) runs: unverified sign-ups create no D1 rows.
+// (and so before touchUser) runs: unverified sign-ups create no D1 rows. The only exception is
+// /api/send-verification, which writes nothing to D1 and emails only the address inside the token.
 
 import { verifyClaims } from '../_lib/auth.js';
 import { HttpError, errorResponse } from '../_lib/http.js';
@@ -13,10 +14,13 @@ export async function onRequest(context) {
     if (path === '/api/health') return await next();
     if (!env.DB) throw new HttpError(500, 'server_misconfigured', 'Database is not bound');
     const claims = await verifyClaims(request, env);
-    if (claims.email_verified !== true) {
+    // The one route an UNVERIFIED person may call: asking for their own verification email (it only ever emails the token's address).
+    const verifyRoute = path === '/api/send-verification';
+    if (claims.email_verified !== true && !verifyRoute) {
       throw new HttpError(403, 'email_not_verified', 'Verify your email address to use cloud sync.');
     }
     data.uid = claims.sub;
+    data.emailVerified = claims.email_verified === true;
     data.email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase().slice(0, 254) : '';
     data.authTime = typeof claims.auth_time === 'number' ? claims.auth_time : 0;   // seconds; when the person last signed in
     return await next();

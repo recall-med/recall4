@@ -437,6 +437,63 @@ try {
     VL.close();
   }
 
+  // ===== Branded verification email: the app asks our server first (when switched on) and falls back to Firebase's email =====
+  {
+    const doc = (d) => d.w.document;
+    const title = (d) => (doc(d).getElementById('account-title') || {}).textContent || '';
+    const apiCalls = (d) => d.calls.filter((c) => /\/api\/send-verification/.test(c.url));
+    const submitF = (d, form) => form.dispatchEvent(new d.w.Event('submit', { bubbles: true, cancelable: true }));
+    const signUp = async (d, uid, email) => {
+      d.provider.signUpEmail = async (e) => { await d.signIn(uid, e, 'password', false); };
+      hdr(d).signin.click(); await sleep(50); doc(d).querySelector('[data-acct=to-signup]').click(); await sleep(30);
+      const f = doc(d).getElementById('acct-form');
+      Object.entries({ first: 'Mona', last: '', email, password: 'secret1', confirm: 'secret1' }).forEach(([k, v]) => { f.elements[k].value = v; });
+      submitF(d, f);
+      await until(() => /Verify your email/.test(title(d)), 5000); await sleep(300);
+    };
+
+    let E = await boot();
+    await signUp(E, 'uidE1', 'e1@example.com');
+    check('branded email: switched off (default): the app never calls the route and Firebase sends the email', apiCalls(E).length === 0 && E.verifySent === 1);
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'ok';
+    await signUp(E, 'uidE2', 'e2@example.com');
+    check('branded email: switched on and the route works: one request with the person\'s own token, and NO Firebase email', apiCalls(E).length === 1 && apiCalls(E)[0].method === 'POST' && /^Bearer /.test(apiCalls(E)[0].auth) && !E.verifySent && /Verify your email/.test(title(E)));
+    check('branded email: the 60 s resend lock is set the same way', /e2@example\.com/.test(E.w.localStorage.getItem('dqb_verify_sent') || '') && doc(E).getElementById('acct-resend-btn').disabled);
+    E.w.localStorage.setItem('dqb_verify_sent', J({ e: 'e2@example.com', t: Date.now() - 61000 })); doc(E).getElementById('account-close').click(); await sleep(350);
+    await (async () => { const b = hdr(E).acct; b.click(); await sleep(150); })();
+    doc(E).getElementById('acct-resend-btn').click(); await sleep(300);
+    check('branded email: Resend uses the route too (second request, still no Firebase email)', apiCalls(E).length === 2 && !E.verifySent && /Email sent/.test(doc(E).getElementById('acct-verify-hint').textContent));
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } });   // the real local backend: its mail secrets are not set, so it answers 503
+    await signUp(E, 'uidE3', 'e3@example.com');
+    check('branded email: the server reached with an UNVERIFIED token says 503 (not 403), so the exception works end to end', apiCalls(E).length === 1 && apiCalls(E)[0].status === 503, J(apiCalls(E)));
+    check('branded email: not set up on the server, so Firebase\'s email is sent instead, exactly one, and no error is shown', E.verifySent === 1 && !doc(E).getElementById('acct-error').textContent);
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'fail';
+    await signUp(E, 'uidE4', 'e4@example.com');
+    check('branded email: our server failing (502) falls back to Firebase\'s email, one only', apiCalls(E).length === 1 && E.verifySent === 1 && !doc(E).getElementById('acct-error').textContent);
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'toosoon';
+    await signUp(E, 'uidE5', 'e5@example.com');
+    check('branded email: "too soon" means one was just sent, so NO second email from Firebase and no error', apiCalls(E).length === 1 && !E.verifySent && !doc(E).getElementById('acct-error').textContent);
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'fail'; E.net.throttleVerify = true;
+    await signUp(E, 'uidE6', 'e6@example.com');
+    check('branded email: when both ways fail, the person sees the plain reason and stays on the verify view', /Too many attempts/.test(doc(E).getElementById('acct-error').textContent) && /Verify your email/.test(title(E)));
+    E.close();
+
+    E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'ok';
+    await E.signIn('uidE7', 'e7@example.com', 'password', false); await sleep(400);
+    check('branded email: nothing is sent just by signing in unverified (only Send and Resend call the route)', apiCalls(E).length === 0 && !E.verifySent);
+    E.close();
+  }
+
 
 
 } catch (e) { H.crash(e); } finally { await H.finish(); }

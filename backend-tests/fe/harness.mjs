@@ -110,9 +110,10 @@ const server = spawn(wr, ['pages', 'dev', '.', '--port', String(PORT), '--ip', '
 let slog = ''; server.stdout.on('data', (d) => (slog += d)); server.stderr.on('data', (d) => (slog += d));
 function sql(q) { const r = spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--json', '--command', q], { cwd: tmp, encoding: 'utf8' }); try { return JSON.parse(r.stdout)[0].results; } catch (e) { return null; } }
 
-async function token(uid, authAge = 5, emailVerified = true) {   // email_verified defaults to true: the server refuses anything else
+// real tokens carry the email; verified fixtures keep omitting it as before (only unverified fixtures carry one)
+async function token(uid, authAge = 5, emailVerified = true, email = '') {   // email_verified defaults to true: the server refuses anything else
   const n = Math.floor(Date.now() / 1000);
-  return new SignJWT({ auth_time: n - authAge, email_verified: emailVerified }).setProtectedHeader({ alg: 'RS256', kid: 'k1' }).setSubject(uid)
+  return new SignJWT({ auth_time: n - authAge, email_verified: emailVerified, ...(email && emailVerified === false ? { email } : {}) }).setProtectedHeader({ alg: 'RS256', kid: 'k1' }).setSubject(uid)
     .setIssuer('https://securetoken.google.com/' + PROJECT).setAudience(PROJECT).setIssuedAt(n - 5).setExpirationTime(n + 3600).sign(good.privateKey);
 }
 
@@ -121,7 +122,7 @@ class Loader extends ResourceLoader {
   fetch(url) { if (url.startsWith(BASE)) return super.fetch(url); return Promise.resolve(Buffer.from('')); }
 }
 let deviceCount = 0;
-async function boot({ storage = {}, cloud = true, net = {} } = {}) {
+async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null } = {}) {
   const id = ++deviceCount;
   const calls = [];
   const dev = { id, calls, net, uid: null, cb: null, errors: [] };
@@ -138,11 +139,21 @@ async function boot({ storage = {}, cloud = true, net = {} } = {}) {
       w.fetch = async (input, init = {}) => {
         const url = new URL(input, BASE).href;
         const isApi = url.includes('/api/');
-        if (isApi) calls.push({ url: url.replace(BASE, ''), method: init.method || 'GET' });
+        // config/sync-config.json can be replaced per test (syncConfig option), e.g. { customVerifyEmail: true }
+        if (syncConfig && /config\/sync-config\.json/.test(url)) return new Response(JSON.stringify({ cloudEnabled: false, ...syncConfig }), { status: 200, headers: { 'content-type': 'application/json' } });
+        const rec = isApi ? { url: url.replace(BASE, ''), method: init.method || 'GET' } : null;
+        if (rec) calls.push(rec);
+        // dev.net.verifyRoute: answer /api/send-verification locally ('ok' | 'toosoon' | 'fail'); unset = the real local backend
+        if (isApi && url.includes('/api/send-verification') && dev.net.verifyRoute) {
+          const [st, body] = { ok: [200, { ok: true }], toosoon: [429, { ok: false, error: 'too_soon' }], fail: [502, { ok: false, error: 'email_failed' }] }[dev.net.verifyRoute];
+          rec.status = st; rec.auth = (init.headers || {}).Authorization || '';
+          return new Response(JSON.stringify(body), { status: st, headers: { 'content-type': 'application/json' } });
+        }
         if (isApi && dev.net.delayMs) await sleep(dev.net.delayMs);
         if (isApi && dev.net.offline) throw new TypeError('Failed to fetch');
         if (isApi && dev.net.htmlFallthrough) return new Response('<!doctype html><title>x</title>', { status: 200, headers: { 'content-type': 'text/html' } });
         const res = await fetch(url, init);
+        if (rec) { rec.status = res.status; rec.auth = (init.headers || {}).Authorization || ''; }
         if (isApi && dev.net.dropResponseOnce && url.includes(dev.net.dropResponseOnce)) { dev.net.dropResponseOnce = null; throw new TypeError('Failed to fetch'); }
         return res;
       };
@@ -155,7 +166,7 @@ async function boot({ storage = {}, cloud = true, net = {} } = {}) {
   await until(() => lex('typeof App !== "undefined" && App.currentPage') && dev.w.document.querySelector('#app .dashboard, #app .error-screen'));
   dev.provider = {
     onChange(cb) { dev.cb = cb; },
-    getToken: async () => token(dev.uid, dev.authAge || 5, dev.claimVerified !== false),   // the token claim can lag behind the account (stale claim)
+    getToken: async () => token(dev.uid, dev.authAge || 5, dev.claimVerified !== false, dev.email),   // the token claim can lag behind the account (stale claim)
     signInGoogle: async () => {}, signInEmail: async () => {}, signUpEmail: async () => {}, resetPassword: async () => {},
     // email verification: dev.emailVerified = what the account says, dev.claimVerified = what the current token says, dev.linkOpened = the person clicked the link
     currentUser: () => dev.uid ? { uid: dev.uid, email: dev.email, providerId: dev.providerId, emailVerified: dev.emailVerified !== false } : null,

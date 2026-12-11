@@ -2,9 +2,11 @@
 // Body: { baseEpoch, deviceId, scopes?, attempts?, settings? }
 // Merges the device's changes into the account and returns the merged result.
 // Safe to retry: attempts are INSERT OR IGNORE, merges are idempotent.
+// Every batch that changes something also raises users.data_version by one (same batch, so it is atomic); the response says
+// whether this device's known version was current, so it can skip a full pull afterwards (see inSync below).
 
 import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
-import { touchUser, getStats, buildState, parseJson } from '../_lib/db.js';
+import { touchUser, readCounters, buildState, parseJson } from '../_lib/db.js';
 import { mergeMaps, mergeEntry, clampEntry, dropOlderEpoch, canonical } from '../_lib/merge.js';
 import {
   LIMITS, SCOPE_KEY, reqInt, reqId, validateProgress, validateIncorrect,
@@ -65,8 +67,12 @@ function parseBody(body, now) {
     }
     settings = { data: s.data, updatedAt: Math.min(s.updatedAt, now) };
   }
-  return { baseEpoch, scopes, attempts, settings };
+  // The data version this device last pulled (optional; older clients do not send it).
+  const knownVersion = body.knownVersion === undefined || body.knownVersion === null ? null : reqInt(body.knownVersion, 'knownVersion', 0, 1e15);
+  return { baseEpoch, scopes, attempts, settings, knownVersion };
 }
+
+const BUMP = 'UPDATE users SET data_version = data_version + 1 WHERE uid = ?';
 
 // Writes merged scope rows with compare-and-set; returns the keys that lost a race.
 async function writeScopes(db, uid, epoch, scopes, keys, now) {
@@ -109,11 +115,13 @@ async function writeScopes(db, uid, epoch, scopes, keys, now) {
     meta.push(key);
   }
   const lost = [];
+  let bumped = 0;
   if (stmts.length) {
-    const results = await db.batch(stmts);
-    results.forEach((r, idx) => { if (!r.meta || r.meta.changes === 0) lost.push(meta[idx]); });
+    const results = await db.batch([...stmts, db.prepare(BUMP).bind(uid)]);
+    bumped = 1;
+    results.slice(0, stmts.length).forEach((r, idx) => { if (!r.meta || r.meta.changes === 0) lost.push(meta[idx]); });
   }
-  return { lost, merged };
+  return { lost, merged, bumped };
 }
 
 export async function onRequest({ request, env, data }) {
@@ -127,6 +135,8 @@ export async function onRequest({ request, env, data }) {
 
     const user = await touchUser(db, uid, now, data.email);
     const epoch = user.reset_epoch;
+    const startVersion = user.data_version;
+    let bumps = 0;   // how many times THIS request raised the version (the response needs the exact count)
     if (req.baseEpoch > epoch) throw bad('baseEpoch is ahead of the server');
 
     // A device from before a reset: drop its progress, incorrect entries,
@@ -165,13 +175,14 @@ export async function onRequest({ request, env, data }) {
           else rejected.push({ attemptId: a.attemptId, reason: 'rate_limited' });
         }
         if (toInsert.length) {
-          await db.batch(toInsert.map((a) => db.prepare(
+          await db.batch([...toInsert.map((a) => db.prepare(
             'INSERT OR IGNORE INTO attempts (uid, attempt_id, epoch, created_at, client_ts, module, exam_type, ' +
             'subject, sub_subject, scope, score, correct, total, attempted, time_sec, review) ' +
             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
           ).bind(uid, a.attemptId, epoch, now, a.clientTs, a.module, a.examType, a.subject, a.subSubject,
             a.scope, a.score, a.correct, a.total, a.attempted, a.timeSec,
-            a.review ? JSON.stringify(a.review) : null)));
+            a.review ? JSON.stringify(a.review) : null)), db.prepare(BUMP).bind(uid)]);
+          bumps++;
           for (const a of toInsert) accepted.push(a.attemptId);
         }
       }
@@ -184,7 +195,8 @@ export async function onRequest({ request, env, data }) {
     const mergedAll = {};
     for (let round = 0; round < 5 && pending.length; round++) {
       if (round > 0) await new Promise((r) => setTimeout(r, 15 + Math.random() * 60 * round)); // jittered backoff
-      const { lost, merged } = await writeScopes(db, uid, epoch, scopes, pending, now);
+      const { lost, merged, bumped } = await writeScopes(db, uid, epoch, scopes, pending, now);
+      bumps += bumped;
       for (const k of pending) if (!lost.includes(k)) mergedAll[k] = merged[k];
       pending = lost;
     }
@@ -197,8 +209,9 @@ export async function onRequest({ request, env, data }) {
       const win = !have || req.settings.updatedAt > have.updatedAt ||
         (req.settings.updatedAt === have.updatedAt && canonical(req.settings) > canonical(have));
       if (win) {
-        await db.prepare('UPDATE users SET settings = ? WHERE uid = ? AND reset_epoch = ?')
+        const r = await db.prepare('UPDATE users SET settings = ?, data_version = data_version + 1 WHERE uid = ? AND reset_epoch = ?')
           .bind(JSON.stringify(req.settings), uid, epoch).run();
+        if (r.meta && r.meta.changes) bumps++;
       }
     }
 
@@ -215,10 +228,15 @@ export async function onRequest({ request, env, data }) {
         incorrect: v.incorrect, flags: v.flags,
       };
     }
+    // One row read gives the fresh totals and version. inSync is true only when this device already held the
+    // version that was current when the request began AND nothing else changed the account meanwhile (the version
+    // moved by exactly this request's own bumps). Then the device holds the complete current state and may skip the next full pull.
+    const counters = await readCounters(db, uid);
+    const inSync = req.knownVersion !== null && req.knownVersion === startVersion && counters.version === startVersion + bumps;
     return json({
       ok: true, droppedStale: false, epoch,
       acceptedAttempts: accepted, rejectedAttempts: rejected,
-      scopes: out, stats: await getStats(db, uid, epoch),
+      scopes: out, stats: counters.stats, dataVersion: counters.version, inSync,
     });
   } catch (err) {
     return errorResponse(err);

@@ -21,18 +21,25 @@ export function parseJson(text, fallback) {
   catch (e) { return fallback; }
 }
 
-export async function getStats(db, uid, epoch) {
-  const r = await db.prepare(
-    'SELECT COUNT(*) AS n, COALESCE(SUM(attempted),0) AS a, COALESCE(SUM(correct),0) AS c, ' +
-    'COALESCE(SUM(time_sec),0) AS t FROM attempts WHERE uid = ? AND epoch = ?'
-  ).bind(uid, epoch).first();
+// Totals for the current reset epoch come from the running totals on the users row (kept by the attempts_rollup trigger and
+// zeroed by a reset), so the cost no longer grows with the number of attempts a student has saved.
+export function statsOf(row) {
+  const a = row.stat_attempted || 0, c = row.stat_correct || 0;
   return {
-    totalAttempted: r.a,
-    totalCorrect: r.c,
-    totalIncorrect: r.a - r.c,
-    completedExams: r.n,
-    totalTimeSpentSec: r.t,
+    totalAttempted: a,
+    totalCorrect: c,
+    totalIncorrect: a - c,
+    completedExams: row.stat_exams || 0,
+    totalTimeSpentSec: row.stat_time || 0,
   };
+}
+
+// One row read: the fresh totals and data version after a write.
+export async function readCounters(db, uid) {
+  const r = await db.prepare(
+    'SELECT data_version, stat_exams, stat_attempted, stat_correct, stat_time FROM users WHERE uid = ?'
+  ).bind(uid).first();
+  return { version: r ? r.data_version : 0, stats: statsOf(r || {}) };
 }
 
 // Converts a scopes row into the shape sent to the client, hiding
@@ -50,13 +57,12 @@ export function shapeScope(row, epoch) {
 export async function buildState(db, user) {
   const uid = user.uid;
   const epoch = user.reset_epoch;
-  const [scopeRows, attemptRows, stats] = await Promise.all([
+  const [scopeRows, attemptRows] = await Promise.all([
     db.prepare('SELECT scope_key, progress, incorrect, flags, version FROM scopes WHERE uid = ?').bind(uid).all(),
     db.prepare(
       'SELECT attempt_id, created_at, module, exam_type, subject, sub_subject, scope, score, correct, total, ' +
       'attempted, time_sec FROM attempts WHERE uid = ? AND epoch = ? ORDER BY created_at DESC LIMIT 30'
     ).bind(uid, epoch).all(),
-    getStats(db, uid, epoch),
   ]);
   const scopes = {};
   for (const row of scopeRows.results) scopes[row.scope_key] = shapeScope(row, epoch);
@@ -68,7 +74,8 @@ export async function buildState(db, user) {
     session: parseJson(user.session, null),
     profile: user.first_name ? { firstName: user.first_name, lastName: user.last_name || '' } : null,
     scopes,
-    stats,
+    stats: statsOf(user),
+    dataVersion: user.data_version,
     attempts: attemptRows.results,
     serverTime: Date.now(),
   };

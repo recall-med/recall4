@@ -170,6 +170,40 @@ try {
   check('mixed run: uploaded as module/exam type "mixed", scope custom, each question key carries its own module and exam type', okM && !!mx && mx.module === 'mixed' && mx.exam_type === 'mixed' && /CPM\|final_exam\|anatomy\|larynx\|1/.test(mx.review) && /CPM\|tbl_exam\|anatomy\|tbl1\|2/.test(mx.review), J(mixedRows));
   check('partial full exam: uploaded with a _partial scope suffix so it is not counted as a complete one; TBL exam type passes validation', !!pr && pr.module === 'CPM' && pr.exam_type === 'tbl_exam', J(mixedRows));
 
+  // F9 quota round: conditional pull and version bookkeeping on the device (two fresh devices on a fresh account)
+  {
+    const QA = await boot({ cloud: true }), QB = await boot({ cloud: true });
+    await QA.signIn('uidq', 'uidq@example.com'); await QB.signIn('uidq', 'uidq@example.com');
+    await until(() => QA.w.Sync._state().dataVersion === 0 && QB.w.Sync._state().dataVersion === 0, 8000);
+    const stateCalls = (d) => d.calls.filter((c) => c.url.startsWith('/api/state'));
+    const srvVer = () => sql(`SELECT data_version v FROM users WHERE uid='uidq'`)[0].v;
+    check('quota: after the first full pull the device holds the server version (0 for a new account)', QA.w.Sync._state().dataVersion === 0 && srvVer() === 0, J([QA.w.Sync._state().dataVersion, srvVer()]));
+    const n0 = stateCalls(QA).length;
+    await QA.flush();
+    const c1 = stateCalls(QA).slice(n0);
+    check('quota: with a known version the next pull is conditional (?v=<version>) and succeeds', c1.length === 1 && /\?v=0$/.test(c1[0].url) && c1[0].status === 200, J(c1.map((c) => [c.url, c.status])));
+    await QA.exam('larynx', [1, 1, undefined]);
+    const n1 = stateCalls(QA).length;
+    await QA.flush();
+    const c2 = stateCalls(QA).slice(n1);
+    check('quota: after its own exam the device adopts the version the server confirmed, so its pull is conditional and current', srvVer() > 0 && c2.length === 1 && c2[0].url.endsWith('?v=' + srvVer()) && QA.w.Sync._state().dataVersion === srvVer(), J([c2.map((c) => c.url), srvVer(), QA.w.Sync._state().dataVersion]));
+    await QB.exam('pharynx', [1, 0]);
+    await QB.flush();
+    const before = QA.S().getStats().completedExams;
+    await QA.flush();
+    check('quota: when another device changed the account, this device\'s conditional pull gets the full state and shows the change', QA.S().getStats().completedExams === before + 1 && QA.w.Sync._state().dataVersion === srvVer(), J([before, QA.S().getStats().completedExams, QA.w.Sync._state().dataVersion, srvVer()]));
+    QA.close(); QB.close();
+    // switch off: every pull is a full pull again
+    const off2 = await boot({ cloud: true, syncConfig: { conditionalPull: false } });
+    await off2.signIn('uidq', 'uidq@example.com');
+    await until(() => off2.w.Sync._state().lastPull > 0, 8000);
+    const m0 = stateCalls(off2).length;
+    await off2.flush();
+    const c3 = stateCalls(off2).slice(m0);
+    check('quota: conditionalPull=false in sync-config.json sends no version (old behaviour)', c3.length === 1 && !/\?v=/.test(c3[0].url), J(c3.map((c) => c.url)));
+    off2.close();
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

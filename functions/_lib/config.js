@@ -1,0 +1,41 @@
+// Reads config/sync-config.json from the site's own static files (env.ASSETS: not a new request, not a database read).
+// Only the admin routes use it, never the student routes, so it adds nothing to the per-student cost.
+// A missing, unreadable or invalid file falls back to the defaults below, and `problem` says so.
+
+export const DEFAULTS = {
+  lowLoadMode: false,
+  adminSummaryCacheMinutes: 30,    // how long the dashboard summary is kept
+  adminRefreshGapMinutes: 10,      // the Refresh button recomputes at most this often
+  difficultyCacheMinutes: 60,      // question statistics (answers and saved counts) are kept this long
+  difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
+};
+const RANGE = {
+  adminSummaryCacheMinutes: [1, 1440], adminRefreshGapMinutes: [1, 1440],
+  difficultyCacheMinutes: [5, 1440], difficultyMaxAttempts: [500, 50000],
+};
+
+let memo = null;   // { at, value }: kept 60 seconds inside one running instance
+export function _resetConfigMemo() { memo = null; }
+
+export async function loadServerConfig(env, request) {
+  if (memo && Date.now() - memo.at < 60000) return memo.value;
+  const out = { ...DEFAULTS, problem: '' };
+  try {
+    if (!env.ASSETS) throw new Error('no static files binding');
+    const res = await env.ASSETS.fetch(new URL('/config/sync-config.json', request.url));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const c = await res.json();
+    if (c === null || typeof c !== 'object' || Array.isArray(c)) throw new Error('not an object');
+    const bad = [];
+    if (c.lowLoadMode !== undefined) { if (typeof c.lowLoadMode === 'boolean') out.lowLoadMode = c.lowLoadMode; else bad.push('lowLoadMode'); }
+    for (const [k, [lo, hi]] of Object.entries(RANGE)) {
+      if (c[k] === undefined) continue;
+      if (Number.isFinite(c[k]) && c[k] >= lo && c[k] <= hi) out[k] = Math.floor(c[k]); else bad.push(k);
+    }
+    if (bad.length) out.problem = 'Ignored invalid value(s) in sync-config.json, using the defaults for: ' + bad.join(', ') + '.';
+  } catch (e) {
+    out.problem = 'Could not read config/sync-config.json (' + String((e && e.message) || e).slice(0, 80) + '); using the defaults.';
+  }
+  memo = { at: Date.now(), value: out };
+  return out;
+}

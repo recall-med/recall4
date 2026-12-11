@@ -127,7 +127,7 @@ async function load(refresh) {
     const r = await adminFetch('/api/admin/summary' + (refresh ? '?refresh=1' : ''));
     if (r.status === 403) { root.innerHTML = '<div class="rc-msg">This account is not an administrator.<br><button class="btn btn--ghost" id="so" style="margin-top:12px">Sign out</button></div>'; $('so').onclick = () => window.__prov.signOut(); return; }
     if (!r.body || !r.body.ok) throw new Error('bad');
-    data = r.body; if (refresh) { baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
+    data = r.body; if (refresh && r.body.refreshedTooSoon) toast('Already up to date. The next refresh is possible in ' + Math.max(1, Math.ceil((r.body.retryAfterSec || 60) / 60)) + ' min.'); if (refresh) { baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
     const back = restore(myUid); renderShell(); renderBar(); if (back && !refresh) toast('Restored ' + plural(back, 'unsaved change') + ' from this browser.'); show();
   } catch (e) {
     root.innerHTML = '<div class="rc-msg">Could not load the dashboard. Check your connection.<br><button class="btn btn--ghost" id="rt" style="margin-top:12px">Try again</button></div>';
@@ -438,8 +438,16 @@ function setupBanner() { return cfgErr ? '<div class="rc-notice"><div><b>Editing
 const panel = (title, body) => '<aside class="dashboard__rail"><h2 class="section__title">' + title + '</h2><div class="rc-panel">' + body + '</div></aside>';
 const prow = (label, hint, control) => '<label class="rc-prow"><span class="rc-prow__text"><b>' + label + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</span>' + control + '</label>';
 
+// Per-question answer statistics and saved counts come from their own endpoint (cached for an hour on the server), loaded only when the Content tab opens.
+async function loadItems() {
+  if (!data || data.itemsReady || (data.itemsTriedAt && Date.now() - data.itemsTriedAt < 60000)) return;
+  data.itemsTriedAt = Date.now();
+  let r = null; try { r = await adminFetch('/api/admin/difficulty'); } catch (e) { /* offline */ }
+  if (r && r.status === 200 && r.body && r.body.ok) { data.items = r.body.items || []; data.saved = r.body.saved || []; data.itemsReady = true; }
+  else { data.items = data.items || []; data.saved = data.saved || []; toast('Question statistics could not be loaded. The rest still works.', true); }
+}
 async function content(parts) {
-  await loadBank();
+  await Promise.all([loadBank(), loadItems()]);
   const [modId, exam, subject, topicId] = parts;
   if (!modId) return contentHome();
   const m = cfg.modules.find((x) => x.id === modId); if (!m) return '<div class="rc-msg">That module does not exist.</div>';

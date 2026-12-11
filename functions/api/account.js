@@ -23,6 +23,7 @@ export async function onRequest({ request, env, data }) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM attempts WHERE uid = ?').bind(uid),
       env.DB.prepare('DELETE FROM scopes WHERE uid = ?').bind(uid),
+      env.DB.prepare('DELETE FROM user_weeks WHERE uid = ?').bind(uid),   // the only per-person rollup row; the daily rollup holds no identity
       env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(uid),
     ]);
     return json({ ok: true, deleted: true });

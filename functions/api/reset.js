@@ -18,7 +18,8 @@ export async function onRequest({ request, env, data }) {
     }
     const r = await env.DB.prepare(
       "UPDATE users SET reset_epoch = reset_epoch + 1, session = NULL, settings = '{}', " +
-      'session_version = session_version + 1 WHERE uid = ? AND reset_epoch = ?'
+      'session_version = session_version + 1, data_version = data_version + 1, ' +
+      'stat_exams = 0, stat_attempted = 0, stat_correct = 0, stat_time = 0 WHERE uid = ? AND reset_epoch = ?'
     ).bind(data.uid, fromEpoch).run();
     const fresh = await env.DB.prepare('SELECT reset_epoch FROM users WHERE uid = ?').bind(data.uid).first();
     return json({ ok: true, epoch: fresh.reset_epoch, already: r.meta.changes === 0 });

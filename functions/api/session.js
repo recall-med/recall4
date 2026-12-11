@@ -46,7 +46,7 @@ export async function onRequest({ request, env, data }) {
     }
     const newVersion = user.session_version + (ownedByOther ? 1 : 0);
     const r = await env.DB.prepare(
-      'UPDATE users SET session = ?, session_version = ? WHERE uid = ? AND session_version = ? AND reset_epoch = ?'
+      'UPDATE users SET session = ?, session_version = ?, data_version = data_version + 1 WHERE uid = ? AND session_version = ? AND reset_epoch = ?'
     ).bind(stored ? JSON.stringify(stored) : null, newVersion, data.uid, user.session_version, baseEpoch).run();
     if (r.meta.changes === 0) {
       return json({ ok: false, error: 'conflict', message: 'Changed by another device, retry' }, 409);

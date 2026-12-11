@@ -11,7 +11,16 @@ CREATE TABLE users (
   last_name TEXT,
   email TEXT,
   blocked INTEGER NOT NULL DEFAULT 0,
-  is_admin INTEGER NOT NULL DEFAULT 0
+  is_admin INTEGER NOT NULL DEFAULT 0,
+  -- Quota round: raised by every accepted change, so a pull that already holds this number can be answered cheaply.
+  data_version INTEGER NOT NULL DEFAULT 0,
+  -- Running totals for the CURRENT reset epoch (kept by the attempts_rollup trigger, zeroed by a reset): no scan per pull.
+  stat_exams INTEGER NOT NULL DEFAULT 0,
+  stat_attempted INTEGER NOT NULL DEFAULT 0,
+  stat_correct INTEGER NOT NULL DEFAULT 0,
+  stat_time INTEGER NOT NULL DEFAULT 0,
+  last_exam_at INTEGER,
+  first_exam_at INTEGER
 );
 
 CREATE TABLE scopes (
@@ -36,3 +45,43 @@ CREATE TABLE attempts (
   PRIMARY KEY (uid, attempt_id)
 );
 CREATE INDEX attempts_by_time ON attempts (uid, created_at);
+
+-- Quota round rollups for the admin dashboard (no identity in `daily`; `user_weeks` is deleted with the account).
+-- WITHOUT ROWID: one structure per row, so one write per change (rule 3 in RECALL_HANDOFF section 16).
+CREATE TABLE daily (
+  day INTEGER NOT NULL,        -- UTC day number: created_at / 86400000
+  hour INTEGER NOT NULL,       -- UTC hour 0-23
+  module TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  exams INTEGER NOT NULL,
+  attempted INTEGER NOT NULL,
+  correct INTEGER NOT NULL,
+  time_sec INTEGER NOT NULL,
+  PRIMARY KEY (day, hour, module, subject)
+) WITHOUT ROWID;
+
+CREATE TABLE user_weeks (
+  uid TEXT NOT NULL,
+  week INTEGER NOT NULL,       -- created_at / 604800000
+  PRIMARY KEY (uid, week)
+) WITHOUT ROWID;
+
+-- Fires only for rows that were really inserted, so a repeated (ignored) attempt is never counted twice.
+CREATE TRIGGER attempts_rollup AFTER INSERT ON attempts
+BEGIN
+  UPDATE users SET
+    stat_exams = stat_exams + (reset_epoch = NEW.epoch),
+    stat_attempted = stat_attempted + (reset_epoch = NEW.epoch) * COALESCE(NEW.attempted, 0),
+    stat_correct = stat_correct + (reset_epoch = NEW.epoch) * COALESCE(NEW.correct, 0),
+    stat_time = stat_time + (reset_epoch = NEW.epoch) * COALESCE(NEW.time_sec, 0),
+    last_exam_at = MAX(COALESCE(last_exam_at, 0), NEW.created_at),
+    first_exam_at = COALESCE(first_exam_at, NEW.created_at)
+  WHERE uid = NEW.uid;
+  INSERT INTO daily (day, hour, module, subject, exams, attempted, correct, time_sec)
+  VALUES (NEW.created_at / 86400000, (NEW.created_at / 3600000) % 24, COALESCE(NEW.module, ''), COALESCE(NEW.subject, ''),
+          1, COALESCE(NEW.attempted, 0), COALESCE(NEW.correct, 0), COALESCE(NEW.time_sec, 0))
+  ON CONFLICT (day, hour, module, subject) DO UPDATE SET
+    exams = exams + 1, attempted = attempted + excluded.attempted,
+    correct = correct + excluded.correct, time_sec = time_sec + excluded.time_sec;
+  INSERT OR IGNORE INTO user_weeks (uid, week) VALUES (NEW.uid, NEW.created_at / 604800000);
+END;

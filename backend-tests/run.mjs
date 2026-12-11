@@ -71,6 +71,8 @@ async function api(p, { method = 'GET', tok, body, raw, headers = {} } = {}) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-test-'));
 fs.cpSync(path.join(repo, 'functions'), path.join(tmp, 'functions'), { recursive: true });
 fs.writeFileSync(path.join(tmp, 'index.html'), '<!doctype html><title>stub</title>');
+fs.mkdirSync(path.join(tmp, 'config'));   // the admin routes read config/sync-config.json from the site's own static files
+fs.copyFileSync(path.join(repo, 'config', 'sync-config.json'), path.join(tmp, 'config', 'sync-config.json'));
 fs.writeFileSync(path.join(tmp, 'wrangler.toml'),
   'name = "recall-test"\npages_build_output_dir = "."\ncompatibility_date = "2026-10-24"\n' +
   '[[d1_databases]]\nbinding = "DB"\ndatabase_name = "recall-db"\ndatabase_id = "00000000-0000-0000-0000-000000000000"\n');
@@ -818,16 +820,124 @@ try {
   check('admin route: non-admin -> 403', r.status === 403);
   r = await api('/api/admin/summary', { tok: await token('admin1') });
   check('admin route: admin -> 200 with aggregates', r.status === 200 && typeof r.data.accounts === 'number' && Array.isArray(r.data.examsPerDay), J(r.data).slice(0, 200));
-  check('admin route: dashboard sections present (hours, saved, items, cohorts, activation, totals)', Array.isArray(r.data.examsPerHourUtc) && Array.isArray(r.data.saved) && Array.isArray(r.data.items) && Array.isArray(r.data.cohorts) && r.data.activation && typeof r.data.totals.users === 'number' && typeof r.data.studyingWeek === 'number', J(Object.keys(r.data)));
+  check('admin route: dashboard sections present (hours, cohorts, activation, totals; saved and items moved to /api/admin/difficulty)', Array.isArray(r.data.examsPerHourUtc) && Array.isArray(r.data.cohorts) && r.data.activation && typeof r.data.totals.users === 'number' && typeof r.data.studyingWeek === 'number' && !('saved' in r.data) && !('items' in r.data), J(Object.keys(r.data)));
   check('admin route: no emails or per-user rows in the response', !/@/.test(J(r.data)) && !('users' in r.data));
   const r2 = await api('/api/admin/summary', { tok: await token('admin1') });
   check('admin route: second call is served from cache', r2.status === 200 && r2.data.cached === true);
+
+  // ===== quota round: conditional pull, running totals, cheap admin summary (handoff section 16) =====
+  {
+    const tq = await token('quota1'), tq2 = await token('quota1');
+    const dA = dev(), dB = dev();
+    check('quota: the fresh schema has the rollup tables and the attempts_rollup trigger', (await sql("SELECT name FROM sqlite_master WHERE name IN ('daily','user_weeks','attempts_rollup')")).length === 3);
+    let full = await api('/api/state', { tok: tq });
+    check('pull: a full answer carries dataVersion and totals; a new account starts at version 0 with zero totals', full.status === 200 && full.data.dataVersion === 0 && full.data.unchanged === undefined && full.data.stats.completedExams === 0, J(full.data));
+    let un = await api('/api/state?v=0', { tok: tq });
+    check('pull: the same version answers {unchanged:true} with no scopes, attempts or totals', un.status === 200 && un.data.unchanged === true && !('scopes' in un.data) && !('stats' in un.data) && !('attempts' in un.data) && typeof un.data.isAdmin === 'boolean' && un.data.epoch === 0, J(un.data));
+    for (const bad of ['abc', '-1', '1.5', '99999999999999999999', '']) {
+      const x = await api('/api/state?v=' + bad, { tok: tq });
+      check('pull: a malformed version (' + JSON.stringify(bad) + ') is ignored and gets the full state', x.status === 200 && x.data.unchanged !== true && x.data.scopes !== undefined, J(x.data).slice(0, 120));
+    }
+    let x = await api('/api/state?v=7', { tok: tq });
+    check('pull: a version the server does not have (ahead or stale) always gets the full state', x.status === 200 && x.data.unchanged !== true && x.data.dataVersion === 0);
+
+    // a sync that changes data raises the version, and tells an up-to-date device that it is still up to date
+    const a1 = attempt(uuid());
+    const p2 = prog(2, 1760000000000);   // one fixed topic entry, so sending it twice changes nothing the second time
+    let sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 0, attempts: [a1], scopes: { [SCOPE]: { progress: prog(1, Date.now()) } } } });
+    check('sync: one exam plus one topic raises the version by exactly two (one bump per batch) and inSync is true', sy.status === 200 && sy.data.dataVersion === 2 && sy.data.inSync === true && sy.data.stats.completedExams === 1 && sy.data.stats.totalAttempted === 10 && sy.data.stats.totalCorrect === 7, J(sy.data).slice(0, 250));
+    x = await api('/api/state?v=0', { tok: tq });
+    check('pull: after a change the old version gets the full state with the exam in it', x.data.unchanged !== true && x.data.dataVersion === 2 && x.data.attempts.length === 1 && x.data.stats.completedExams === 1);
+    x = await api('/api/state?v=2', { tok: tq });
+    check('pull: the version from the sync answer is accepted as up to date', x.data.unchanged === true);
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dB, knownVersion: 0, scopes: { [SCOPE]: { progress: p2 } } } });
+    check('sync: a device holding an old version is told inSync:false', sy.status === 200 && sy.data.inSync === false && sy.data.dataVersion === 3, J([sy.data.inSync, sy.data.dataVersion]));
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 3, scopes: { [SCOPE]: { progress: p2 } } } });
+    check('sync: sending something that changes nothing leaves the version alone (still in sync, no write)', sy.status === 200 && sy.data.dataVersion === 3 && sy.data.inSync === true, J([sy.data.dataVersion, sy.data.inSync]));
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA } });
+    check('sync: a request without knownVersion (an older app) works and is never inSync', sy.status === 200 && sy.data.inSync === false && typeof sy.data.dataVersion === 'number');
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 'x' } });
+    check('sync: a malformed knownVersion is a 400', sy.status === 400);
+    // the other places that change what a pull returns also raise the version
+    const v0 = (await api('/api/state', { tok: tq })).data.dataVersion;
+    await api('/api/profile', { method: 'POST', tok: tq, body: { firstName: 'Quota', lastName: 'Test' } });
+    const v1 = (await api('/api/state', { tok: tq })).data.dataVersion;
+    await api('/api/profile', { method: 'POST', tok: tq, body: { firstName: 'Quota', lastName: 'Test' } });
+    const v1b = (await api('/api/state', { tok: tq })).data.dataVersion;
+    check('profile: a new name raises the version, the same name again does not', v1 === v0 + 1 && v1b === v1, J([v0, v1, v1b]));
+    const se = await api('/api/session', { method: 'PUT', tok: tq, body: { deviceId: dA, baseEpoch: 0, sessionVersion: 0, session: { q: 1 } } });
+    const v2 = (await api('/api/state', { tok: tq })).data.dataVersion;
+    check('session: saving the in-progress exam raises the version', se.status === 200 && v2 === v1 + 1, J([se.status, v1, v2]));
+    // delete-and-recount paths
+    const before = (await sql("SELECT stat_exams, stat_attempted, stat_correct, stat_time FROM users WHERE uid = 'quota1'"))[0];
+    await sql("INSERT OR IGNORE INTO attempts (uid, attempt_id, epoch, created_at, module, subject, correct, attempted, time_sec) SELECT uid, attempt_id, epoch, created_at, module, subject, correct, attempted, time_sec FROM attempts WHERE uid = 'quota1'");
+    const after = (await sql("SELECT stat_exams, stat_attempted, stat_correct, stat_time FROM users WHERE uid = 'quota1'"))[0];
+    check('trigger: re-inserting an existing exam (ignored) leaves every running total unchanged', J(before) === J(after) && before.stat_exams === 1, J([before, after]));
+    const wkRows = (await sql("SELECT COUNT(*) AS n FROM user_weeks WHERE uid = 'quota1'"))[0].n;
+    const dayRows = (await sql('SELECT SUM(exams) AS n FROM daily'))[0].n;
+    check('trigger: one exam made one daily rollup count and one (student, week) row', wkRows === 1 && dayRows >= 1, J([wkRows, dayRows]));
+    // an exam stored under an older epoch is not counted in the current totals
+    await sql("INSERT INTO attempts (uid, attempt_id, epoch, created_at, module, subject, correct, attempted, time_sec) VALUES ('quota1', 'old-epoch-x', 5, 1, 'CPM', 's', 3, 4, 5)");
+    const oe = (await sql("SELECT stat_exams, reset_epoch FROM users WHERE uid = 'quota1'"))[0];
+    check('trigger: an exam from another reset epoch does not enter the current totals', oe.stat_exams === 1 && oe.reset_epoch !== 5, J(oe));
+    await sql("DELETE FROM attempts WHERE attempt_id = 'old-epoch-x'");
+    const st1 = (await api('/api/state', { tok: tq })).data;
+    const rs = await api('/api/reset', { method: 'POST', tok: tq, body: { fromEpoch: st1.epoch } });
+    const st2 = (await api('/api/state', { tok: tq })).data;
+    check('reset: zeroes the running totals and raises the version; flags and the epoch rule are unchanged', rs.status === 200 && st2.stats.completedExams === 0 && st2.stats.totalAttempted === 0 && st2.dataVersion > st1.dataVersion && st2.epoch === st1.epoch + 1, J(st2.stats));
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: st2.epoch, deviceId: dA, attempts: [attempt(uuid())] } });
+    check('after a reset the totals count only the new epoch (1 exam)', sy.status === 200 && sy.data.stats.completedExams === 1, J(sy.data.stats));
+    // account deletion removes the person's rollup row too
+    const tdel = await token('quota-del', { authTime: Math.floor(Date.now() / 1000) - 5 });
+    await api('/api/sync', { method: 'POST', tok: tdel, body: { baseEpoch: 0, deviceId: dA, attempts: [attempt(uuid())] } });
+    check('delete account setup: the student has a (student, week) row', (await sql("SELECT COUNT(*) AS n FROM user_weeks WHERE uid = 'quota-del'"))[0].n === 1);
+    const dl = await api('/api/account', { method: 'POST', tok: tdel, body: { confirm: 'delete' } });
+    check('delete account: the (student, week) row is gone with the account (the daily rollup holds no identity)', dl.status === 200 && (await sql("SELECT COUNT(*) AS n FROM user_weeks WHERE uid = 'quota-del'"))[0].n === 0 && (await sql("SELECT COUNT(*) AS n FROM users WHERE uid = 'quota-del'"))[0].n === 0);
+    check('daily rollup rows carry no student id', !(await sql("SELECT name FROM pragma_table_info('daily')")).some((c) => /uid|email/i.test(c.name)));
+
+    // admin summary and the question statistics endpoint
+    const tAd = await token('admin1');
+    let sm = await api('/api/admin/summary?refresh=1', { tok: tAd });
+    check('admin summary: the config file is read (no problem reported) and the shape is the new one', sm.status === 200 && sm.data.configProblem === '' && sm.data.lowLoadMode === false && !('items' in sm.data), J([sm.data.configProblem, sm.data.lowLoadMode]));
+    check('admin summary: studying and activation come from the running columns (this test student studied)', sm.data.studyingMonth >= 1 && sm.data.examsTotal >= 1 && sm.data.examsPerDay.length >= 1 && sm.data.examsPerHourUtc.length >= 1 && sm.data.accuracy.length >= 1 && sm.data.examsPerModule.length >= 1);
+    check('admin summary: per-day, per-hour and per-module rows are in the old shape', typeof sm.data.examsPerDay[0].day === 'string' && /^\d{4}-\d\d-\d\d$/.test(sm.data.examsPerDay[0].day) && typeof sm.data.examsPerHourUtc[0].h === 'number' && typeof sm.data.examsPerModule[0].module === 'string' && typeof sm.data.accuracy[0].accuracyPct !== 'undefined');
+    sm = await api('/api/admin/summary?refresh=1', { tok: tAd });
+    check('admin summary: a second Refresh right away comes from the cache with refreshedTooSoon and a wait time', sm.data.cached === true && sm.data.refreshedTooSoon === true && sm.data.retryAfterSec > 0 && sm.data.retryAfterSec <= 600, J([sm.data.cached, sm.data.refreshedTooSoon, sm.data.retryAfterSec]));
+    sm = await api('/api/admin/summary', { tok: tAd });
+    check('admin summary: a plain call is cached and not marked too soon', sm.data.cached === true && sm.data.refreshedTooSoon === false);
+    let df = await api('/api/admin/difficulty', { tok: tAd });
+    check('difficulty: admin gets items and saved lists and the window it used', df.status === 200 && Array.isArray(df.data.items) && Array.isArray(df.data.saved) && df.data.window.newestExams === 3000 && df.data.cached === false, J(df.data).slice(0, 200));
+    df = await api('/api/admin/difficulty', { tok: tAd });
+    check('difficulty: the next call is cached', df.data.cached === true);
+    check('difficulty: refused without a token (401) and for a student (403)', (await api('/api/admin/difficulty')).status === 401 && (await api('/api/admin/difficulty', { tok: tq2 })).status === 403);
+    check('difficulty: only GET is allowed', (await api('/api/admin/difficulty', { method: 'POST', tok: tAd, body: {} })).status === 405);
+
+    // the server-side switch reader falls back safely (in-process, with a stand-in for the static files)
+    {
+      const cfgMod = await import(path.join(repo, 'functions/_lib/config.js') + '?t=' + Date.now());
+      const mk = (text, ok = true) => ({ ASSETS: { fetch: async () => (ok ? new Response(text, { status: 200 }) : new Response('nope', { status: 404 })) } });
+      const req = new Request('http://127.0.0.1/api/admin/summary');
+      const one = async (env) => { cfgMod._resetConfigMemo(); return cfgMod.loadServerConfig(env, req); };
+      let c = await one(mk('{"adminSummaryCacheMinutes": 5, "lowLoadMode": true, "difficultyMaxAttempts": 3000}'));
+      check('config: valid values are used (5 minutes, low-load on, 3,000 exams) with no problem', c.adminSummaryCacheMinutes === 5 && c.lowLoadMode === true && c.difficultyMaxAttempts === 3000 && c.problem === '', J(c));
+      c = await one(mk('{"adminSummaryCacheMinutes": 0, "adminRefreshGapMinutes": "ten", "lowLoadMode": "yes", "difficultyMaxAttempts": 99}'));
+      check('config: out-of-range or wrong-type values are ignored with the default and named in a problem text', c.adminSummaryCacheMinutes === 30 && c.adminRefreshGapMinutes === 10 && c.lowLoadMode === false && c.difficultyMaxAttempts === 3000 && /adminSummaryCacheMinutes/.test(c.problem) && /lowLoadMode/.test(c.problem), J(c));
+      c = await one(mk('{ this is not json'));
+      check('config: a broken file gives every default and says it could not be read', c.adminSummaryCacheMinutes === 30 && c.difficultyCacheMinutes === 60 && /Could not read/.test(c.problem), J(c));
+      c = await one(mk('', false));
+      check('config: a missing file gives every default and says it could not be read', c.adminRefreshGapMinutes === 10 && /Could not read/.test(c.problem), J(c));
+      c = await one({});
+      check('config: no static-files binding gives every default (never throws)', c.lowLoadMode === false && /Could not read/.test(c.problem), J(c));
+      const shipped = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
+      check('config: the shipped file has every new switch at its safe default', shipped.lowLoadMode === false && shipped.conditionalPull === true && shipped.pullGapSeconds === 60 && shipped.fullPullHours === 24 && shipped.adminSummaryCacheMinutes === 30 && shipped.adminRefreshGapMinutes === 10 && shipped.difficultyCacheMinutes === 60 && shipped.difficultyMaxAttempts === 3000 && shipped.cloudEnabled === false);
+    }
+  }
 
   // ===== production config has no test override =====
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === 'node_modules' || e.name === '.git' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   const files = walk(repo).map((f) => path.relative(repo, f));
   const refs = files.filter((f) => !f.endsWith('.md') && fs.readFileSync(path.join(repo, f), 'utf8').includes('TEST_JWKS'));   // handoff and guide texts may name it
-  check('repo: TEST_JWKS appears only in auth.js and the test files', refs.every((f) => ['functions/_lib/auth.js', 'backend-tests/run.mjs', 'backend-tests/run-frontend.mjs', 'backend-tests/fe/harness.mjs'].includes(f.replaceAll('\\', '/'))), J(refs));
+  check('repo: TEST_JWKS appears only in auth.js and the test files', refs.every((f) => ['functions/_lib/auth.js', 'backend-tests/run.mjs', 'backend-tests/run-frontend.mjs', 'backend-tests/fe/harness.mjs', 'backend-tests/quota.mjs'].includes(f.replaceAll('\\', '/'))), J(refs));
   check('repo: no wrangler.toml or .dev.vars committed', !files.some((f) => /(^|\/)(wrangler\.toml|\.dev\.vars)$/.test(f)));
   check('repo: .gitignore excludes .dev.vars and node_modules', /\.dev\.vars/.test(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')) && /node_modules/.test(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')));
   const authSrc = fs.readFileSync(path.join(repo, 'functions/_lib/auth.js'), 'utf8');

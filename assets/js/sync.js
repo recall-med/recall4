@@ -27,7 +27,13 @@
   var MAX_ENTRIES = 200;      // server limit per call
   var MAX_SCOPES = 40;
   var MAX_ATTEMPTS = 30;
-  var PULL_MIN_GAP_MS = 60 * 1000;
+  var PULL_MIN_GAP_MS = 60 * 1000;   // overridden by pullGapSeconds in config/sync-config.json
+  // Quota switches (config/sync-config.json; every one has a safe default if the file is old or unreadable).
+  var lowLoadMode = false;           // true: pulls are spaced 5 times further apart and the tab-return refresh waits 15 minutes
+  var conditionalPull = true;        // false: every pull asks for the full state (the old behaviour)
+  var FULL_PULL_MS = 24 * 3600 * 1000;   // a full pull at least this often as a self-check, even when the version never changes
+  function pullGapMs() { return PULL_MIN_GAP_MS * (lowLoadMode ? 5 : 1); }
+  function returnGapMs() { return (lowLoadMode ? 15 : 5) * 60 * 1000; }
   var REFRESHABLE = ['dashboard', 'module', 'subject', 'subsubject', 'wide-exam-start'];
 
   // ─── Small helpers ───────────────────────────────────────────────────────
@@ -351,6 +357,7 @@
     }
     var attempts = S.outbox.slice(0, MAX_ATTEMPTS);
     var body = { baseEpoch: S.baseEpoch, deviceId: deviceId() };
+    if (canSkipPull()) body.knownVersion = S.dataVersion;   // lets the server say this device is still up to date after its own write
     if (nEntries) body.scopes = scopes;
     if (attempts.length) body.attempts = attempts;
     if (S.settingsDirty) {
@@ -527,6 +534,7 @@
     setLocalStats(state.stats);
     ch = (await hydrateMissing()) || ch;
     S.lastPull = now();
+    if (Number.isInteger(state.dataVersion)) { S.dataVersion = state.dataVersion; S.lastFullPull = S.lastPull; }
     save();
     if (ch) refreshView();
   }
@@ -608,15 +616,31 @@
       S.baseEpoch = res.epoch;
       applyScopes(res.scopes);
       setLocalStats(res.stats);
+      // The server confirms nothing else changed the account since this device last pulled: our own write is the only
+      // difference, and we already hold it, so the next pull can be the cheap "unchanged" answer.
+      if (res.inSync === true && Number.isInteger(res.dataVersion)) S.dataVersion = res.dataVersion;
       S.lastSync = now(); save();
       if (rateLimited) { schedule(10 * 60 * 1000); break; }
     }
-    if (!hiding && (now() - S.lastPull > PULL_MIN_GAP_MS || reason === 'force')) await pull();
+    if (!hiding && (now() - S.lastPull > pullGapMs() || reason === 'force')) await pull();
     refreshView();
   }
 
-  async function pull() {
-    var res = await authed(function (force) { return api('/state', 'GET', undefined, { forceRefresh: force }); });
+  // True when this device may send the data version it holds (it did a full pull recently and the switch is on).
+  function canSkipPull() {
+    return conditionalPull && Number.isInteger(S.dataVersion) && S.lastFullPull > 0 && now() - S.lastFullPull < FULL_PULL_MS && !S.pendingReset;
+  }
+
+  async function pull(forceFull) {
+    var path = '/state' + (!forceFull && canSkipPull() ? '?v=' + S.dataVersion : '');
+    var res = await authed(function (force) { return api(path, 'GET', undefined, { forceRefresh: force }); });
+    if (res.unchanged === true) {
+      // Nothing changed since the last full pull: keep everything, only note the time (and the admin flag, which the server still reports).
+      if (res.epoch !== S.baseEpoch) return pull(true);   // should not happen (a reset raises the version); take the full state to be safe
+      if (typeof res.isAdmin === 'boolean') { S.isAdmin = res.isAdmin; setAdminFlag(res.isAdmin); }
+      S.lastPull = now(); save();
+      return res;
+    }
     // A device that has never pulled this account yet (just signed in) is empty anyway: no 'reset on another device' notice.
     if (res.epoch > S.baseEpoch && !S.pendingReset && S.lastPull > 0) { await adoptRemoteReset(res); return res; }
     await applyState(res);
@@ -1531,7 +1555,7 @@
       if (!document.hidden && isUnverified()) checkVerified(false);   // the link is often opened in another browser: look again when the tab comes back
       if (!tracking()) return;
       if (document.hidden) { if (pendingCount() && canSync()) syncNow('hide'); }
-      else if (now() - S.lastPull > 5 * 60 * 1000 && canSync()) syncNow('force');
+      else if (now() - S.lastPull > returnGapMs() && canSync()) syncNow('force');
     });
     window.addEventListener('pagehide', function () { if (tracking() && pendingCount() && canSync()) syncNow('hide'); });
   }
@@ -1555,6 +1579,10 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (c) {
         if (c && typeof c.customVerifyEmail === 'boolean') customVerifyEmail = c.customVerifyEmail;
+        if (c && typeof c.lowLoadMode === 'boolean') lowLoadMode = c.lowLoadMode;
+        if (c && typeof c.conditionalPull === 'boolean') conditionalPull = c.conditionalPull;
+        if (c && Number.isFinite(c.pullGapSeconds)) PULL_MIN_GAP_MS = Math.min(3600, Math.max(30, Math.floor(c.pullGapSeconds))) * 1000;
+        if (c && Number.isFinite(c.fullPullHours)) FULL_PULL_MS = Math.min(168, Math.max(1, c.fullPullHours)) * 3600 * 1000;
         if (c && typeof c.cloudEnabled === 'boolean') applyFlag(c.cloudEnabled);
       })
       .catch(function () { /* offline: keep the last known setting */ });

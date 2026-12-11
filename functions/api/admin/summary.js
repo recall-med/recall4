@@ -1,11 +1,13 @@
 // GET /api/admin/summary[?refresh=1]
-// Admin only: the user id must be listed in the ADMIN_UIDS environment variable
-// (comma-separated). Aggregates only; no emails, no per-user data. Cached 10 min.
+// Admin only (an owner in ADMIN_UIDS or users.is_admin). Aggregates only; the per-person list is /api/admin/students.
+// Cost: reads the small `daily` rollup, one pass over `users` and a few bounded lookups, so one uncached run reads
+// roughly (rollup rows in 30 days + accounts) rows and does NOT grow with the number of exams stored. The answer is cached
+// (default 30 min) and "Refresh" recomputes at most once per adminRefreshGapMinutes (config/sync-config.json).
+// The per-question answer statistics and saved counts moved to /api/admin/difficulty (loaded only when the Content tab opens).
 
 import { json, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
-
-const TTL_SEC = 600;
+import { loadServerConfig } from '../../_lib/config.js';
 
 export async function onRequest({ request, env, data }) {
   try {
@@ -13,47 +15,60 @@ export async function onRequest({ request, env, data }) {
     await requireAdmin(env, data);
 
     const url = new URL(request.url);
-    const cacheKey = new Request(url.origin + '/api/admin/summary?v=2');
+    const cfgFile = await loadServerConfig(env, request);
+    const ttlSec = cfgFile.adminSummaryCacheMinutes * 60 * (cfgFile.lowLoadMode ? 3 : 1);
+    const gapMs = cfgFile.adminRefreshGapMinutes * 60000 * (cfgFile.lowLoadMode ? 3 : 1);
+    const cacheKey = new Request(url.origin + '/api/admin/summary?v=3');
     const cache = typeof caches !== 'undefined' ? caches.default : null;
-    if (cache && url.searchParams.get('refresh') !== '1') {
+    if (cache) {
       const hit = await cache.match(cacheKey);
       if (hit) {
         const body = await hit.json();
-        return json({ ...body, cached: true });
+        const age = Date.now() - (body.generatedAt || 0);
+        const wantsNew = url.searchParams.get('refresh') === '1';
+        // A refresh inside the gap (or any request in low-load mode) is answered from the cache and says when a new one is allowed.
+        if (!wantsNew || age < gapMs || cfgFile.lowLoadMode) {
+          return json({ ...body, cached: true, refreshedTooSoon: wantsNew && age < gapMs, retryAfterSec: wantsNew ? Math.max(0, Math.ceil((gapMs - age) / 1000)) : 0 });
+        }
       }
     }
 
     const db = env.DB;
     const now = Date.now();
     const day = 86400000, W = 7 * day;
-    const since = now - 30 * day;
+    const sinceDay = Math.floor((now - 30 * day) / day);
     const q = (sql, ...args) => db.prepare(sql).bind(...args);
-    const [accounts, active, studying, perDay, perModule, accuracy, avg, perHour, totals, flagged, answers, signups, weekly, firsts] = await Promise.all([
-      q('SELECT COUNT(*) AS n FROM users').first(),
-      q('SELECT SUM(last_seen > ?) AS d1, SUM(last_seen > ?) AS d7, SUM(created_at > ?) AS new1, SUM(created_at > ?) AS new7 FROM users', now - day, now - 7 * day, now - day, now - 7 * day).first(),
-      q('SELECT COUNT(DISTINCT CASE WHEN created_at > ? THEN uid END) AS d1, COUNT(DISTINCT CASE WHEN created_at > ? THEN uid END) AS d7, COUNT(DISTINCT CASE WHEN created_at > ? THEN uid END) AS d30 FROM attempts', now - day, now - 7 * day, since).first(),
-      q("SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS exams FROM attempts WHERE created_at > ? GROUP BY day ORDER BY day", since).all(),
-      q('SELECT module, COUNT(*) AS exams FROM attempts WHERE created_at > ? GROUP BY module ORDER BY exams DESC', since).all(),
-      q('SELECT module, subject, COUNT(*) AS exams, SUM(attempted) AS attempted, SUM(correct) AS correct FROM attempts WHERE created_at > ? GROUP BY module, subject ORDER BY module, subject', since).all(),
-      q('SELECT AVG(time_sec) AS avg_sec, COUNT(*) AS exams FROM attempts WHERE created_at > ?', since).first(),
-      q("SELECT CAST(strftime('%H', created_at / 1000, 'unixepoch') AS INTEGER) AS h, COUNT(*) AS n FROM attempts WHERE created_at > ? GROUP BY h", since).all(),
-      q('SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM attempts) AS attempts, (SELECT COUNT(*) FROM scopes) AS scopes').first(),
-      // questions flagged by the most distinct students (removed flags are tombstones)
-      q("SELECT s.scope_key || '|' || j.key AS qk, COUNT(*) AS students FROM scopes s, json_each(s.flags) j WHERE COALESCE(json_extract(j.value, '$.removed'), 0) != 1 GROUP BY qk ORDER BY students DESC LIMIT 500").all(),
-      // how often each answer option was chosen per question (review is stored only for exams of up to 300 questions)
-      q("SELECT k.value AS qk, a.value AS ans, COUNT(*) AS n FROM attempts t, json_each(t.review, '$.keys') k, json_each(t.review, '$.answers') a WHERE t.review IS NOT NULL AND t.created_at > ? AND k.key = a.key GROUP BY qk, ans", now - 90 * day).all(),
-      q('SELECT uid, created_at FROM users WHERE created_at > ?', now - 8 * W).all(),
-      q('SELECT uid, CAST(created_at / 604800000 AS INTEGER) AS w FROM attempts WHERE created_at > ? GROUP BY uid, w', now - 9 * W).all(),
-      q('SELECT uid, MIN(created_at) AS f FROM attempts WHERE uid IN (SELECT uid FROM users WHERE created_at > ?) GROUP BY uid', now - 8 * W).all(),
+    const [people, rollup, allExams, scopeRows, signups, weekly] = await Promise.all([
+      // ONE pass over users (bounded by the number of accounts) answers accounts, activity, new sign-ups and who studied.
+      q('SELECT COUNT(*) AS n, SUM(last_seen > ?) AS d1, SUM(last_seen > ?) AS d7, SUM(created_at > ?) AS new1, SUM(created_at > ?) AS new7, ' +
+        'SUM(last_exam_at > ?) AS s1, SUM(last_exam_at > ?) AS s7, SUM(last_exam_at > ?) AS s30 FROM users',
+        now - day, now - 7 * day, now - day, now - 7 * day, now - day, now - 7 * day, now - 30 * day).first(),
+      // The last 30 days from the rollup (a few hundred rows), instead of eight scans of every exam ever stored.
+      q('SELECT day, hour, module, subject, exams, attempted, correct, time_sec FROM daily WHERE day >= ?', sinceDay).all(),
+      q('SELECT COALESCE(SUM(exams), 0) AS n FROM daily').first(),
+      // An upper bound that needs no scan: rows are numbered in the order they were written (deleted accounts leave gaps).
+      q('SELECT COALESCE(MAX(rowid), 0) AS n FROM scopes').first(),
+      q('SELECT uid, created_at, first_exam_at FROM users WHERE created_at > ?', now - 8 * W).all(),
+      q('SELECT w.uid AS uid, w.week AS w FROM user_weeks w WHERE w.uid IN (SELECT uid FROM users WHERE created_at > ?)', now - 8 * W).all(),
     ]);
 
-    // per-question answer histograms: only questions with at least 10 responses, busiest 600
-    const items = {};
-    for (const r of answers.results) {
-      const it = items[r.qk] || (items[r.qk] = { key: r.qk, n: 0, counts: {} });
-      it.n += r.n; it.counts[r.ans] = r.n;
+    // Everything the old eight queries produced, from the one rollup result.
+    const dayMap = new Map(), modMap = new Map(), subMap = new Map(), hourMap = new Map();
+    let exams30 = 0, timeSum = 0;
+    for (const r of rollup.results) {
+      exams30 += r.exams; timeSum += r.time_sec;
+      const dKey = new Date(r.day * day).toISOString().slice(0, 10);
+      dayMap.set(dKey, (dayMap.get(dKey) || 0) + r.exams);
+      modMap.set(r.module, (modMap.get(r.module) || 0) + r.exams);
+      const sKey = r.module + '\u0000' + r.subject;
+      const s = subMap.get(sKey) || { module: r.module, subject: r.subject, exams: 0, attempted: 0, correct: 0 };
+      s.exams += r.exams; s.attempted += r.attempted; s.correct += r.correct; subMap.set(sKey, s);
+      hourMap.set(r.hour, (hourMap.get(r.hour) || 0) + r.exams);
     }
-    const itemList = Object.values(items).filter((x) => x.n >= 10).sort((x, y) => y.n - x.n).slice(0, 600);
+    const perDay = [...dayMap.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([d, exams]) => ({ day: d, exams }));
+    const perModule = [...modMap.entries()].sort((x, y) => y[1] - x[1]).map(([module, exams]) => ({ module, exams }));
+    const accuracy = [...subMap.values()].sort((x, y) => (x.module + x.subject < y.module + y.subject ? -1 : 1));
+    const perHour = [...hourMap.entries()].sort((x, y) => x[0] - y[0]).map(([h, n]) => ({ h, n }));
 
     // weekly signup cohorts: how many came back to study in week 0..3 after signing up
     const curW = Math.floor(now / W);
@@ -71,7 +86,7 @@ export async function onRequest({ request, env, data }) {
       weekStart: c.weekStart, size: c.size, retained: c.retained.map((n, o) => (w + o <= curW ? n : null)),
     }));
     // activation: signed up -> first exam (only people old enough for the window being measured)
-    const first = new Map(firsts.results.map((r) => [r.uid, r.f]));
+    const first = new Map(signups.results.filter((r) => r.first_exam_at != null).map((r) => [r.uid, r.first_exam_at]));
     const act = { signups: signups.results.length, ever: 0, within24h: 0, within7d: 0, eligible24h: 0, eligible7d: 0, medianHours: null };
     const gaps = [];
     for (const u of signups.results) {
@@ -90,36 +105,36 @@ export async function onRequest({ request, env, data }) {
       ok: true,
       generatedAt: now,
       rangeDays: 30,
-      accounts: accounts.n,
-      newToday: active.new1 || 0,
-      newWeek: active.new7 || 0,
-      activeToday: active.d1 || 0,
-      activeWeek: active.d7 || 0,
-      studyingToday: studying.d1 || 0,
-      studyingWeek: studying.d7 || 0,
-      studyingMonth: studying.d30 || 0,
-      examsTotal: avg.exams,
-      avgTimeSec: avg.avg_sec === null ? 0 : Math.round(avg.avg_sec),
-      examsPerDay: perDay.results,
-      examsPerModule: perModule.results,
-      examsPerHourUtc: perHour.results,
-      accuracy: accuracy.results.map((r) => ({
+      accounts: people.n,
+      newToday: people.new1 || 0,
+      newWeek: people.new7 || 0,
+      activeToday: people.d1 || 0,
+      activeWeek: people.d7 || 0,
+      studyingToday: people.s1 || 0,
+      studyingWeek: people.s7 || 0,
+      studyingMonth: people.s30 || 0,
+      examsTotal: exams30,
+      avgTimeSec: exams30 ? Math.round(timeSum / exams30) : 0,
+      examsPerDay: perDay,
+      examsPerModule: perModule,
+      examsPerHourUtc: perHour,
+      accuracy: accuracy.map((r) => ({
         module: r.module, subject: r.subject, exams: r.exams, attempted: r.attempted, correct: r.correct,
         accuracyPct: r.attempted ? Math.round((r.correct / r.attempted) * 100) : null,
       })),
-      totals,
-      saved: flagged.results,
-      items: itemList,
+      totals: { users: people.n, attempts: allExams.n, scopes: scopeRows.n },
       cohorts: cohortRows,
       activation: act,
-      note: 'Approximate: counters come from client-submitted attempts.',
+      note: 'Approximate: counters come from client-submitted attempts. Totals keep exams of deleted accounts (no identity is kept); Topic rows is an upper bound.',
+      configProblem: cfgFile.problem,
+      lowLoadMode: cfgFile.lowLoadMode,
     };
     if (cache) {
       await cache.put(cacheKey, new Response(JSON.stringify(body), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + TTL_SEC },
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + ttlSec },
       }));
     }
-    return json({ ...body, cached: false });
+    return json({ ...body, cached: false, refreshedTooSoon: false, retryAfterSec: 0 });
   } catch (err) {
     return errorResponse(err);
   }

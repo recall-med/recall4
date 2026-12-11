@@ -10,11 +10,12 @@ Static front end on Cloudflare Pages (auto-deploy from `main`). Firebase Auth (S
 ## 2. Baseline (work from here)
 ```
 cd backend-tests && npm install
-node run.mjs                    # backend: expect 253 passed, 0 failed (212 before email verification, +16; 228 before the branded email, +25)
-node run-frontend.mjs           # front end, all parts: expect 467 passed, 0 failed (382 before email verification; 457 before the branded email)
-node run-frontend.mjs pages     # only the pages/styles part: expect 132 passed, about 25 s
+node run.mjs                    # backend: expect 294 passed, 0 failed (253 before the quota round, +41)
+node quota.mjs                  # quota meter on a seeded 183,000-exam database (about 90 s): expect 37 passed, 0 failed
+node run-frontend.mjs           # front end, all parts: expect 472 passed, 0 failed (467 before the quota round: sync 51 -> 56)
+node run-frontend.mjs pages     # only the pages/styles part: expect 158 passed, about 25 s
 ```
-**Front-end tests are five independent parts** (`backend-tests/fe/`): `harness.mjs` (shared setup) + `part-sync` 51, `part-import` 23, `part-account` 114 (was 55), `part-admin` 121, `part-pages` 158 (was 132). `run-frontend.mjs` is a small runner: parts side by side on 4+ cores (`FE_PARALLEL=1/0` forces), one after another otherwise; one summary line per part; non-zero exit on any failure. Each part boots its own local site + D1 on its own ports (`FE_PORT`, `FE_GH_PORT`; runner uses 8789 + 10 per part) and creates what it needs, so any part runs alone and in any order (`node fe/part-pages.mjs`). After a page or style change run `pages`; run the rest only when sync, account or admin code changed (storage.js / sync.js / exam.js changes count: run all). `run.mjs` allows `TEST_JWKS` in `fe/harness.mjs` too.
+**Front-end tests are five independent parts** (`backend-tests/fe/`): `harness.mjs` (shared setup) + `part-sync` 56 (was 51), `part-import` 23, `part-account` 114 (was 55), `part-admin` 121, `part-pages` 158 (was 132). `run-frontend.mjs` is a small runner: parts side by side on 4+ cores (`FE_PARALLEL=1/0` forces), one after another otherwise; one summary line per part; non-zero exit on any failure. Each part boots its own local site + D1 on its own ports (`FE_PORT`, `FE_GH_PORT`; runner uses 8789 + 10 per part) and creates what it needs, so any part runs alone and in any order (`node fe/part-pages.mjs`). After a page or style change run `pages`; run the rest only when sync, account or admin code changed (storage.js / sync.js / exam.js changes count: run all). `run.mjs` allows `TEST_JWKS` in `fe/harness.mjs` too.
 
 Timing (this sandbox has ONE core, so parts cannot overlap here): sync 33 s, import 72 s, account 193 s (was 115 to 128 s: the verification blocks wait on 4 s polling and a 5 s focus guard), admin 85 to 195 s, pages 21-30 s; about 8 minutes in total, every part well under the 300 s single-command limit (run the whole thing in the background, see below).
 
@@ -395,7 +396,8 @@ Planning only; nothing built. The same text is in plan section 19.
 8. Same precautions as the routing rounds: own round, own zip, morning deploy, never during an exam week.
 
 ## 16. Problem found 2026-12-01: free-quota optimisation (standing rules and findings)
-Planning only; nothing built. The same text is in plan section 20.
+**STATUS 2026-12-09: the round of this section is BUILT (items 1 to 8 below; see section 22).** The rules stay in force.
+Originally: planning only; nothing built. The same text is in plan section 20.
 
 **Owner rule (2026-12-01):** the project lives on free quotas, so everything must be optimised so it does not burn usage and cannot take the system down. This section holds the standing rules for every round and the quota risks found by reading the code.
 
@@ -556,3 +558,12 @@ Added 2026-12-01. The same text is in plan section 22.
 **Owner steps (see BACKEND_GUIDE 5j):** service account `recall-mailer` (role Firebase Authentication Admin) and a JSON key; Cloudflare secrets `FIREBASE_SERVICE_ACCOUNT`, `MAIL_PASSWORD`, `MAIL_USER`; redeploy; set `customVerifyEmail` to true; test with a fresh alias on Gmail, ZNU, Outlook, Yahoo; delete the downloaded JSON file.
 **Not verified [Certain, not run]:** real Google token and Identity Toolkit calls (the endpoint shape and the `Firebase Authentication Admin` role being enough are from memory, [Likely]), real Gmail SMTP login, real inboxes and spam placement, Gmail's daily limit. Password-reset emails stay Firebase's (a reset can be requested by anyone; needs abuse protection before moving).
 **Upload list:** `functions/api/_middleware.js`, `functions/api/send-verification.js`, `functions/_lib/mail.js`, `functions/_lib/googleauth.js`, `functions/_lib/verifymail.js`, `assets/js/sync.js`, `config/sync-config.json`, `backend-tests/run.mjs`, `backend-tests/fe/harness.mjs`, `backend-tests/fe/part-account.mjs`, `README.md`, `BACKEND_GUIDE.md`, `RECALL_HANDOFF_9.md`.
+
+## 22. Round log (2026-12-09, quota optimisation round)
+**Baseline measured first [Certain]:** backend 253/253; front end sync 51, import 23, account 114, admin 121, pages 158 (467). (Two background runs died silently partway; the parts were re-run one by one, as the trap above says.)
+**Built:** `users.data_version` bumped in the same batch as every accepted change; `GET /api/state?v=` answers `{unchanged:true}` (3 rows read); `/api/sync` accepts `knownVersion` and answers `dataVersion` and `inSync`; running totals on `users` kept by trigger `attempts_rollup` (also `last_exam_at`, `first_exam_at`, rollups `daily` and `user_weeks`, both WITHOUT ROWID); admin summary reads the rollup (about 11,400 rows instead of at least 1.49 million), cached 30 min, Refresh once per 10 min with `refreshedTooSoon`/`retryAfterSec` and a toast in `admin.html`; question statistics and saved counts moved to `GET /api/admin/difficulty` (loaded when the Content tab opens, cached 60 min, newest 3,000 exams as a row-number range); new `functions/_lib/config.js` reads `config/sync-config.json` for the admin routes only (bad values fall back with `configProblem`); client switches `lowLoadMode`, `conditionalPull`, `pullGapSeconds`, `fullPullHours`. Not touched: verification and email-sending code, the `/api/send-verification` middleware exemption and the middleware order.
+**Counts [Certain, measured]:** backend 294 (+41), quota meter 37 (new file `backend-tests/quota.mjs`), front end 472 (sync 56, +5).
+**Measured [Certain, local database]:** full pull 74 rows for 300 and for 3,000 exams (was about 380 and 3,100); unchanged pull 3; one exam + one topic sync 10 read / 8 written (was 4 written); admin summary about 11,400; statistics about 46,000 (cost is exams x questions per exam, because every question in a review counts as a row read).
+**Findings left for later [Certain]:** `GET /api/admin/students` still costs about 553,000 reads per call (per-student subqueries, no cache): next quota fix (needs lifetime totals columns on `users`). Writes are now the tighter limit (76% of the daily cap on a night when all 600 students do 15 exams, usage assumption [Guessing]); merging the exam and topic batches into one version bump would save one write per sync. D1 dashboard console and `CREATE TRIGGER` [Guessing].
+**Owner steps:** run `db/migrate-quota-round.sql` in the D1 console in 4 parts BEFORE uploading; then upload; then check `SELECT COUNT(*) FROM daily;`.
+**Not verified [Certain, not run]:** the migration in the real D1 console, the new routes on the live site, the real Workers CPU time of a sync (the test reports local wall time only), `env.ASSETS` config reading on Cloudflare (it works in the local runner; [Likely] on Pages).

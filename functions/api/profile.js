@@ -19,7 +19,7 @@ export async function onRequest({ request, env, data }) {
     const user = await touchUser(env.DB, data.uid, Date.now(), data.email);
     const same = (user.first_name || '') === n.firstName && (user.last_name || '') === n.lastName;
     if (!same) {
-      await env.DB.prepare('UPDATE users SET first_name = ?, last_name = ? WHERE uid = ?')
+      await env.DB.prepare('UPDATE users SET first_name = ?, last_name = ?, data_version = data_version + 1 WHERE uid = ?')
         .bind(n.firstName, n.lastName || null, data.uid).run();
     }
     return json({ ok: true, profile: { firstName: n.firstName, lastName: n.lastName } });

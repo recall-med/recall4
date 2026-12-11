@@ -609,4 +609,30 @@ try {
 
 
 
+  // -- input hardening: text is shown as text, never run
+  {
+    const D = await boot(); await sleep(1500); const w = D.w, doc = w.document;
+    const bad = '<img src=x onerror="window.__x=1">', bad2 = '"><script>window.__x=1</script>';
+    const box = doc.createElement('div'); doc.body.appendChild(box);
+    const clean = (el) => !el.querySelector('img, script') && !w.__x;
+    for (const [n, q] of [['img', bad], ['script', bad2]]) {
+      w.__box = box; await w.eval(`App._runSearch(${JSON.stringify(q)}, window.__box)`);
+      check(`escaping: a ${n} search query shows as plain text and runs nothing`, clean(box) && box.textContent.includes(q));
+    }
+    w.localStorage.setItem('dqb_incorrect', JSON.stringify([{ uid: `a"'<b>`, id: 1, question: 'zzq ' + bad, options: [bad, 'b'], answer: 1, userAnswer: 0, explanation: bad2, module: `m<i>'`, examType: 'x', subject: 's' + bad, subSubject: 't', subSubjectLabel: bad }]));
+    await w.eval(`App._runSearch('zzq', window.__box)`);
+    check('escaping: search result label and sub-line are plain text', clean(box) && box.textContent.includes(bad));
+    check('escaping: data-params survives apostrophes and markup', [...box.querySelectorAll('[data-params]')].every((e) => !!JSON.parse(e.dataset.params)));
+    w.eval(`App.navigate('review')`); await sleep(600);
+    const root = doc.getElementById('app') || doc.body;
+    check('escaping: a hostile stored question is shown as text on the Incorrect page', root.textContent.includes('zzq ' + bad) && !root.querySelector('img[src=x], script:not([src])') && !w.__x);
+    w.eval(`UI.toast(${JSON.stringify(bad)}, 'error')`);
+    const toast = [...doc.querySelectorAll('.toast')].pop();
+    check('escaping: error text in a toast is escaped', clean(toast) && toast.textContent.includes(bad));
+    box.innerHTML = w.eval(`UI.emptyState(${JSON.stringify(bad)}, ${JSON.stringify(bad2)}, '')`);
+    check('escaping: empty-state title and body are escaped', clean(box));
+    check('names: markup in a name is refused in the browser', w.RecallNames.clean('Ka<b>reem', '').ok === false && w.RecallNames.clean('Kareem', '<').ok === false);
+    w.close();
+  }
+
 } catch (e) { H.crash(e); } finally { await H.finish(); }

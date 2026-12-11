@@ -655,3 +655,5 @@ Planned:
 ## Licence
 
 MIT — free to use, modify, and distribute.
+
+**Text formatting:** question, option, explanation and title text is shown exactly as typed. HTML tags such as `<b>` or `<sub>` appear as text; use plain characters (for example H₂O).

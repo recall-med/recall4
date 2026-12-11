@@ -539,3 +539,6 @@ Refreshed 2026-12-04. The roadmap and designs live in `recall-updated-plan-v3.md
 | Env var set | `FIREBASE_PROJECT_ID=recall-med` |
 | Env var pending | `ADMIN_UIDS` |
 | Switch file | `config/sync-config.json` |
+
+## Input hardening (2026-12-11)
+Rule: any value that is not markup written in the code goes through `UI.esc` (or `textContent`) at the point where it enters HTML, including attribute values such as `data-params`. Helpers that take text (`toast`, `showLoading`, `emptyState`, page titles, `rvRow` meta and question, breadcrumbs) escape it themselves: pass them plain text, never HTML and never pre-escaped text. Question and config text therefore cannot use HTML formatting. The search query is never put in a URL. `sync.js` keeps its own identical helper (left untouched in this round); `admin.html` was not audited beyond its existing helper. Tests: the "escaping" block in `backend-tests/fe/part-pages.mjs` (pages part: 166).

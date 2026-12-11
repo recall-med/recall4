@@ -5,6 +5,11 @@
  */
 
 const UI = {
+  // The one HTML escaper: use it for every value that is not markup written in the code.
+  esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  },
+
 
   get root() { return document.getElementById('app'); },
 
@@ -30,7 +35,7 @@ const UI = {
     if (existing) existing.remove();
     const t = document.createElement('div');
     t.className = `toast toast--${type}`;
-    t.innerHTML = `<span class="toast__icon">${this.examIcon(type === 'success' ? 'check' : type === 'error' ? 'x' : 'info')}</span>${message}`;
+    t.innerHTML = `<span class="toast__icon">${this.examIcon(type === 'success' ? 'check' : type === 'error' ? 'x' : 'info')}</span>${UI.esc(message)}`;
     document.body.appendChild(t);
     requestAnimationFrame(() => t.classList.add('toast--visible'));
     setTimeout(() => { t.classList.remove('toast--visible'); setTimeout(() => t.remove(), 400); }, duration);
@@ -39,8 +44,8 @@ const UI = {
   breadcrumb(crumbs) {
     if (!crumbs || crumbs.length === 0) return '';
     const items = crumbs.map((c, i) => {
-      if (i === crumbs.length - 1) return `<span class="breadcrumb__current">${c.label}</span>`;
-      return `<a class="breadcrumb__link" data-nav="${c.nav}" data-params='${JSON.stringify(c.params || {})}'>${c.label}</a>`;
+      if (i === crumbs.length - 1) return `<span class="breadcrumb__current">${UI.esc(c.label)}</span>`;
+      return `<a class="breadcrumb__link" data-nav="${c.nav}" data-params='${UI.esc(JSON.stringify(c.params || {}))}'>${UI.esc(c.label)}</a>`;
     });
     return `<nav class="breadcrumb" aria-label="Breadcrumb">
       <span class="breadcrumb__home"><svg class="icon icon--sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
@@ -49,7 +54,7 @@ const UI = {
   },
 
   backBtn(nav, params = {}) {
-    return `<button class="btn btn--ghost btn--sm back-btn" data-nav="${nav}" data-params='${JSON.stringify(params)}'>
+    return `<button class="btn btn--ghost btn--sm back-btn" data-nav="${nav}" data-params='${UI.esc(JSON.stringify(params))}'>
       <svg class="icon icon--sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> Back
     </button>`;
   },
@@ -57,15 +62,15 @@ const UI = {
   loading(message = 'Loading…') {
     this.setContent(`<div class="loading-screen">
       <div class="spinner"></div>
-      <p class="loading-screen__text">${message}</p>
+      <p class="loading-screen__text">${UI.esc(message)}</p>
     </div>`);
   },
 
   emptyState(title, body, icon = this.examIcon('inbox', 'icon icon--xl')) {
     return `<div class="empty-state">
       <div class="empty-state__icon">${icon}</div>
-      <h3 class="empty-state__title">${title}</h3>
-      <p class="empty-state__body">${body}</p>
+      <h3 class="empty-state__title">${UI.esc(title)}</h3>
+      <p class="empty-state__body">${UI.esc(body)}</p>
     </div>`;
   },
 
@@ -123,7 +128,7 @@ const UI = {
         </span>
         <span class="resume-banner__text">
           <span class="resume-banner__title">Continue Exam</span>
-          <span class="resume-banner__subtitle"><span class="resume-banner__name">${mod?.title || saved.config.module} · ${setLabel}</span><span class="resume-banner__q"> · Q${currentQ}/${totalQ}</span></span>
+          <span class="resume-banner__subtitle"><span class="resume-banner__name">${UI.esc(mod?.title || saved.config.module)} · ${UI.esc(setLabel)}</span><span class="resume-banner__q"> · Q${currentQ}/${totalQ}</span></span>
         </span>
       </button>
       <button class="resume-banner__dismiss" id="resume-dismiss-btn" type="button" aria-label="Abandon exam">
@@ -172,12 +177,12 @@ const UI = {
 
     const modulesHTML = visibleMods.map(({ mod, act }, i) => {
       const mp = this._calcModuleProgress(mod, config, progressMap);
-      return `<div class="module-card${i === 0 ? ' module-card--hero' : ''}" data-nav="module" data-params='${JSON.stringify({ moduleId: mod.id })}' tabindex="0" role="button" aria-label="Open ${mod.title}">
+      return `<div class="module-card${i === 0 ? ' module-card--hero' : ''}" data-nav="module" data-params='${UI.esc(JSON.stringify({ moduleId: mod.id }))}' tabindex="0" role="button" aria-label="Open ${mod.title}">
         <div class="module-card__header">
           <span class="module-card__icon">${this.moduleIcon(mod.id)}</span>
           <div class="module-card__meta">
-            <div class="module-card__titlerow"><h3 class="module-card__title">${mod.title}</h3>${mod.ongoing ? '<span class="badge badge--ongoing">Ongoing</span>' : ''}${mod.hidden ? '<span class="badge badge--hidden" title="Only admins see this">Hidden</span>' : ''}</div>
-            <p class="module-card__subtitle">${mod.fullTitle}</p>
+            <div class="module-card__titlerow"><h3 class="module-card__title">${UI.esc(mod.title)}</h3>${mod.ongoing ? '<span class="badge badge--ongoing">Ongoing</span>' : ''}${mod.hidden ? '<span class="badge badge--hidden" title="Only admins see this">Hidden</span>' : ''}</div>
+            <p class="module-card__subtitle">${UI.esc(mod.fullTitle)}</p>
             <p class="module-card__activity">${act.ts ? `Studied ${this._timeAgo(act.ts)}` : 'Not started yet'}</p>
           </div>
         </div>
@@ -280,7 +285,7 @@ const UI = {
     const chevron  = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
     const incIcon  = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>';
     const flagIcon = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-    const action = (nav, icon, label, n) => `<button class="rail-action" data-nav="${nav}" data-params='${JSON.stringify(params)}' aria-label="Review ${label.toLowerCase()} questions (${n})">
+    const action = (nav, icon, label, n) => `<button class="rail-action" data-nav="${nav}" data-params='${UI.esc(JSON.stringify(params))}' aria-label="Review ${label.toLowerCase()} questions (${n})">
         <span class="rail-action__label">${icon}${label}</span>
         <span class="rail-action__end"><span class="rail-action__count${n ? '' : ' rail-action__count--zero'}">${n}</span>${chevron}</span>
       </button>`;
@@ -337,12 +342,12 @@ const UI = {
         const pct = subSubs.length ? Math.round((completed / subSubs.length) * 100) : 0;
 
         return `<div class="subject-card" data-nav="subject"
-          data-params='${JSON.stringify({ moduleId: mod.id, examType: et.id, subject: sub.id })}'
+          data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: et.id, subject: sub.id }))}'
           tabindex="0" role="button">
           <div class="subject-card__left">
             <span class="subject-card__icon">${this.subjectIcon(sub.id)}</span>
             <div class="subject-card__text">
-              <div class="subject-card__name">${sub.label}</div>
+              <div class="subject-card__name">${UI.esc(sub.label)}</div>
               <div class="subject-card__score">${subSubs.length > 0 ? `${completed}/${subSubs.length} topics` : 'No topics yet'}</div>
             </div>
           </div>
@@ -359,8 +364,8 @@ const UI = {
         return n > 0
           ? `<button class="btn btn--primary wide-exam-btn wide-exam-btn--variant"
               data-nav="subsubject"
-              data-params='${JSON.stringify({ moduleId: mod.id, examType: v.id, subject: 'exam', subSubject: 'exam' })}'>
-              Start ${v.label} <span class="badge badge--count">${n} Q</span>${arrow}
+              data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: v.id, subject: 'exam', subSubject: 'exam' }))}'>
+              Start ${UI.esc(v.label)} <span class="badge badge--count">${n} Q</span>${arrow}
             </button>`
           : '';
       }).join('');
@@ -373,8 +378,8 @@ const UI = {
       const fullExamBtn = etTotalQ > 0
         ? `<button class="btn btn--primary wide-exam-btn"
             data-nav="wide-exam-start"
-            data-params='${JSON.stringify({ moduleId: mod.id, examType: et.id, scope: 'examtype' })}'>
-            Start Full ${et.label} <span class="badge badge--count">${etTotalQ} Q</span>${arrow}
+            data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: et.id, scope: 'examtype' }))}'>
+            Start Full ${UI.esc(et.label)} <span class="badge badge--count">${etTotalQ} Q</span>${arrow}
           </button>`
         : '';
       const actionsHTML = (fullExamBtn || variantBtns) ? `<div class="wide-exam-actions">${fullExamBtn}${variantBtns}</div>` : '';
@@ -393,8 +398,8 @@ const UI = {
           <div class="exam-type-header__top">
             <div class="exam-type-header__row">
               <div class="exam-type-header__heading">
-                <h3 class="exam-type-header__title">${et.label}</h3>
-                <p class="exam-type-header__desc">${et.description}</p>
+                <h3 class="exam-type-header__title">${UI.esc(et.label)}</h3>
+                <p class="exam-type-header__desc">${UI.esc(et.description)}</p>
               </div>
               ${redlineBtn}
             </div>
@@ -415,8 +420,8 @@ const UI = {
       <header class="page__header">
         <span class="page__icon">${this.moduleIcon(mod.id)}</span>
         <div>
-          <h1 class="page__title">${mod.title}</h1>
-          <p class="page__subtitle">${mod.fullTitle}</p>
+          <h1 class="page__title">${UI.esc(mod.title)}</h1>
+          <p class="page__subtitle">${UI.esc(mod.fullTitle)}</p>
         </div>
       </header>
       ${this.scopeRail({ moduleId: mod.id, label: mod.title })}
@@ -443,7 +448,7 @@ const UI = {
       ? `<div class="topic-panel">
           <div class="topic-panel__primary">
             <button class="btn btn--primary btn--lg" id="start-subject-exam-btn">
-              Start Full ${sub.label} Exam <span class="badge badge--count">${totalSubjectQ} Q</span>${arrow}
+              Start Full ${UI.esc(sub.label)} Exam <span class="badge badge--count">${totalSubjectQ} Q</span>${arrow}
             </button>
           </div>
         </div>`
@@ -456,12 +461,12 @@ const UI = {
       const qCount = countMap ? (countMap[`${mod.id}|${examType}|${subjectId}|${ss.id}`] || 0) : 0;
 
       return `<div class="topic-row" data-nav="subsubject"
-        data-params='${JSON.stringify({ moduleId: mod.id, examType, subject: subjectId, subSubject: ss.id })}'
+        data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType, subject: subjectId, subSubject: ss.id }))}'
         tabindex="0" role="button">
         <div class="topic-row__left">
           <span class="topic-row__icon">${this.topicIcon()}</span>
           <div class="topic-row__text">
-            <div class="topic-row__name">${ss.label}${ss.hidden ? ' <span class="badge badge--hidden" title="Only admins see this">Hidden</span>' : ''}</div>
+            <div class="topic-row__name">${UI.esc(ss.label)}${ss.hidden ? ' <span class="badge badge--hidden" title="Only admins see this">Hidden</span>' : ''}</div>
             <div class="topic-row__meta">${this.topicMeta(qCount, ss.professor)}</div>
           </div>
         </div>
@@ -490,8 +495,8 @@ const UI = {
       <header class="page__header">
         <span class="page__icon">${this.subjectIcon(sub.id)}</span>
         <div>
-          <h1 class="page__title">${sub.label}</h1>
-          <p class="page__subtitle">${mod.title} · ${et.label} — Choose a topic</p>
+          <h1 class="page__title">${UI.esc(sub.label)}</h1>
+          <p class="page__subtitle">${UI.esc(mod.title)} · ${UI.esc(et.label)} — Choose a topic</p>
         </div>
       </header>
       ${this.scopeRail({ moduleId: mod.id, examType, subject: subjectId, label: sub.label })}
@@ -527,7 +532,7 @@ topicResume(saved, where = 'main') {
   // Stats of one topic, in this order: View last attempt (only when a stored attempt exists), Incorrect, Saved, Last score.
   // Used twice: in the rail (tablet and up) and under the exam card (phones); the stylesheet shows one of them.
   _viewLastRow(key, attempts) {
-    const attrs = attempts ? `data-attempts-key="${key}" data-back='${JSON.stringify(attempts)}'` : `data-results-key="${key}"`;
+    const attrs = attempts ? `data-attempts-key="${key}" data-back='${UI.esc(JSON.stringify(attempts))}'` : `data-results-key="${key}"`;
     return `<button type="button" class="tstat tstat--link" ${attrs} aria-label="View last attempt">
         <span class="tstat__label">${this.examIcon('chart', 'icon icon--sm')}View last attempt</span>
         <span class="tstat__end"><svg class="icon icon--sm tstat__go" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -580,7 +585,7 @@ topicResume(saved, where = 'main') {
     const examCard = `<section class="exam-card">
         <div class="exam-card__top">
           <div class="exam-card__body">
-            <p class="launch__eyebrow">${et.variantOf ? 'Exam' : 'Topic exam'}</p>
+            <p class="launch__eyebrow">${UI.esc(et.variantOf ? 'Exam' : 'Topic exam')}</p>
             <p class="launch__count"><span class="launch__num">${questionCount}</span><span class="launch__unit">${questionCount === 1 ? 'question' : 'questions'}</span></p>
           </div>
           ${ss.professor ? `<div class="exam-card__prof">${this.professorBadge(ss.professor)}</div>` : ''}
@@ -607,8 +612,8 @@ topicResume(saved, where = 'main') {
       <header class="page__header">
         <span class="page__icon">${this.subjectIcon(subjectId)}</span>
         <div>
-          <h1 class="page__title">${single ? et.label : ss.label}</h1>
-          <p class="page__subtitle">${single ? mod.title : `${mod.title} · ${sub.label} · ${et.label}`}</p>
+          <h1 class="page__title">${UI.esc(single ? et.label : ss.label)}</h1>
+          <p class="page__subtitle">${UI.esc(single ? mod.title : `${mod.title} · ${sub.label} · ${et.label}`)}</p>
           ${ss.hidden ? `<div class="page__badges"><span class="badge badge--hidden" title="Only admins see this">Hidden</span></div>` : ''}
         </div>
       </header>
@@ -653,7 +658,7 @@ topicResume(saved, where = 'main') {
     const tick = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
     const chev = '<svg class="icon icon--sm cx-head__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
     const topicRow = (sid, ss) => `<button type="button" class="cx-topic" role="checkbox" aria-checked="true" data-key="${sid}|${ss.id}" data-n="${qOf(sid, ss.id)}">
-        <span class="cx-topic__box">${tick}</span><span class="cx-topic__name">${ss.label}</span><span class="cx-topic__n">${qOf(sid, ss.id)}</span>
+        <span class="cx-topic__box">${tick}</span><span class="cx-topic__name">${UI.esc(ss.label)}</span><span class="cx-topic__n">${qOf(sid, ss.id)}</span>
       </button>`;
     let pickHTML;
     if (isSubjectScope) {
@@ -665,7 +670,7 @@ topicResume(saved, where = 'main') {
         if (list.length === 0) return '';
         const total = list.reduce((a, ss) => a + qOf(sj.id, ss.id), 0);
         return `<div class="cx-group" data-cx-group>
-          <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.subjectIcon(sj.id, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${sj.label}</span><span class="cx-head__meta">${list.length} ${list.length === 1 ? 'topic' : 'topics'}</span></span><span class="cx-head__n">${total}</span>${chev}</button>
+          <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.subjectIcon(sj.id, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${UI.esc(sj.label)}</span><span class="cx-head__meta">${list.length} ${list.length === 1 ? 'topic' : 'topics'}</span></span><span class="cx-head__n">${total}</span>${chev}</button>
           <div class="cx-body"><div class="cx-inner">${list.map(ss => topicRow(sj.id, ss)).join('')}</div></div>
         </div>`;
       }).join('');
@@ -712,8 +717,8 @@ topicResume(saved, where = 'main') {
       <header class="page__header">
         <span class="page__icon">${icon}</span>
         <div>
-          <h1 class="page__title">${title}</h1>
-          <p class="page__subtitle">${subtitle}</p>
+          <h1 class="page__title">${UI.esc(title)}</h1>
+          <p class="page__subtitle">${UI.esc(subtitle)}</p>
         </div>
       </header>
       <aside class="dashboard__rail"><h2 class="section__title">Stats</h2>${stats}</aside>
@@ -802,9 +807,9 @@ topicResume(saved, where = 'main') {
   // 'static' (inside an opened review row: always shown, nothing to tap).
   examCaseCard(cs, mode) {
     const facts = cs.facts.length
-      ? `<dl class="case-card__facts">${cs.facts.map(f => `<div><dt>${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>` : '';
-    const text = `${cs.body.map(l => `<p>${l}</p>`).join('')}${facts}`;
-    const tag  = `<span class="case-card__tag">Case ${cs.num}</span><span class="case-card__title">${cs.title}</span>`;
+      ? `<dl class="case-card__facts">${cs.facts.map(f => `<div><dt>${UI.esc(f.label)}</dt><dd>${UI.esc(f.value)}</dd></div>`).join('')}</dl>` : '';
+    const text = `${cs.body.map(l => `<p>${UI.esc(l)}</p>`).join('')}${facts}`;
+    const tag  = `<span class="case-card__tag">Case ${cs.num}</span><span class="case-card__title">${UI.esc(cs.title)}</span>`;
     if (mode === 'static') return `<div class="case-card case-card--static"><div class="case-card__head">${tag}</div><div class="case-card__pad">${text}</div></div>`;
     const open = mode === 'open';
     const chev = '<svg class="icon icon--sm case-card__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
@@ -821,8 +826,8 @@ topicResume(saved, where = 'main') {
         ${this.examIcon(correct ? 'check' : 'x')}
         <span>${correct ? 'Correct' : `Incorrect — correct answer: <strong>${this.examLetter(correctIndex)}</strong>`}</span>
       </div>
-      ${topic ? `<div class="explanation-box__topic">${topic}</div>` : ''}
-      <p class="explanation-box__text">${explanation}</p>
+      ${topic ? `<div class="explanation-box__topic">${UI.esc(topic)}</div>` : ''}
+      <p class="explanation-box__text">${UI.esc(explanation)}</p>
     </div>`;
   },
 
@@ -830,7 +835,7 @@ topicResume(saved, where = 'main') {
   // words nor their length give the topic away) with an eye glyph and a dashed edge: quiet, but clearly pressable. Pressing
   // it (App._revealTopic) swaps in the real name, which sharpens out of the blur while the pill grows to fit.
   topicVeil(label, open = false) {
-    const safe = String(label).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safe = this.esc(label);
     return `<button type="button" class="topic-veil${open ? ' is-open' : ''}" data-topic="${safe}" aria-expanded="${open}" aria-label="${open ? `Topic: ${safe}` : 'Show topic'}"${open ? '' : ' title="Tap to show the topic"'}>${this.examIcon('eye', 'icon topic-veil__eye')}<span class="topic-veil__text">${open ? safe : 'Reveal topic'}</span></button>`;
   },
 
@@ -851,21 +856,21 @@ topicResume(saved, where = 'main') {
 
     if (isWide) {
       if (engine.config.scope === 'custom') {
-        sidebarTitle = engine.config.title || 'Custom exam';
+        sidebarTitle = this.esc(engine.config.title || 'Custom exam');
         sidebarSub   = `${engine.config.topicCount || 'Several'} topics`;
       } else if (engine.config.scope === 'subject') {
         const sub = config.subjects.find(s => s.id === engine.config.subject);
-        sidebarTitle = `${this.subjectIcon(sub?.id, 'module-icon module-icon--inline')}${sub?.label}`;
+        sidebarTitle = `${this.subjectIcon(sub?.id, 'module-icon module-icon--inline')}${this.esc(sub?.label)}`;
         sidebarSub   = `${modObj?.shortTitle} · ${et?.label} · All Topics`;
       } else {
-        sidebarTitle = `${this.moduleIcon(modObj?.id, 'module-icon module-icon--inline')}${modObj?.shortTitle}`;
+        sidebarTitle = `${this.moduleIcon(modObj?.id, 'module-icon module-icon--inline')}${this.esc(modObj?.shortTitle)}`;
         sidebarSub   = `${et?.label} · All Subjects`;
       }
     } else {
       const sub   = config.subjects.find(s => s.id === engine.config.subject);
       const subSubs = (modObj?.subSubjects?.[engine.config.examType]?.[engine.config.subject]) || [];
       const ss    = subSubs.find(s => s.id === engine.config.subSubject) || { label: engine.config.subSubject };
-      sidebarTitle = ss.label;
+      sidebarTitle = this.esc(ss.label);
       sidebarSub   = `${sub?.label} · ${et?.label}`;
     }
 
@@ -892,7 +897,7 @@ topicResume(saved, where = 'main') {
       }
       return `<button class="${cls}" data-option="${i}" ${isAnswered ? 'disabled' : ''}>
         <span class="option__letter">${this.examLetter(i)}</span>
-        <span class="option__text">${opt}</span>
+        <span class="option__text">${UI.esc(opt)}</span>
         ${status ? `<span class="option__status">${this.examIcon(status)}</span>` : ''}
       </button>`;
     }).join('');
@@ -925,7 +930,7 @@ topicResume(saved, where = 'main') {
       <aside class="exam-sidebar">
         <div class="exam-sidebar__header">
           <div class="exam-sidebar__title">${sidebarTitle}</div>
-          <div class="exam-sidebar__sub">${sidebarSub}</div>
+          <div class="exam-sidebar__sub">${UI.esc(sidebarSub)}</div>
         </div>
         <div class="exam-progress-info">${this.examProgressInfo(progress)}</div>
         ${this.progressBar(progressPct)}
@@ -948,7 +953,7 @@ topicResume(saved, where = 'main') {
             <span class="question-card__number">Question ${idx + 1} <span class="question-card__of">/ ${total}</span></span>
             ${topicLabel ? this.topicVeil(topicLabel, !!(shownTopics && shownTopics.has(idx))) : ''}
           </div>
-          ${caseHTML}<p class="question-card__text${cs ? ' question-card__text--case' : ''}">${cs ? cs.stem : q.question}</p>
+          ${caseHTML}<p class="question-card__text${cs ? ' question-card__text--case' : ''}">${UI.esc(cs ? cs.stem : q.question)}</p>
         </div>
         <div class="options-list">${optionsHTML}</div>
         ${explanationHTML}
@@ -1009,12 +1014,12 @@ topicResume(saved, where = 'main') {
       saved:   '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     };
     const star = '<svg class="icon rv__saved" viewBox="0 0 24 24" aria-label="Saved"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-    return `<div class="rv rv--${state}"${uid ? ` data-uid="${uid}"` : ''}${attrs ? ` ${attrs}` : ''}>
+    return `<div class="rv rv--${state}"${uid ? ` data-uid="${UI.esc(uid)}"` : ''}${attrs ? ` ${attrs}` : ''}>
       <button type="button" class="rv__head" aria-expanded="false">
         <span class="rv__mark">${marks[state]}</span>
         <span class="rv__main">
-          <span class="rv__meta"><span class="rv__meta-text">${meta}</span>${saved ? star : ''}</span>
-          <span class="rv__q">${question}</span>
+          <span class="rv__meta"><span class="rv__meta-text">${UI.esc(meta)}</span>${saved ? star : ''}</span>
+          <span class="rv__q">${UI.esc(question)}</span>
         </span>
         <svg class="icon icon--sm rv__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
@@ -1023,7 +1028,7 @@ topicResume(saved, where = 'main') {
   },
 
   _explanationBlock(text, correctText) {
-    return this.isRedundantExplanation(text, correctText) ? '' : `<p class="rv__expl">${text}</p>`;
+    return this.isRedundantExplanation(text, correctText) ? '' : `<p class="rv__expl">${UI.esc(text)}</p>`;
   },
 
   renderResults(results, config, opts = {}) {
@@ -1108,13 +1113,13 @@ topicResume(saved, where = 'main') {
       // Every choice, marked like the Incorrect page: the right one green, a wrong pick red
       const opts = pq.options.map((opt, oi) => {
         const cls = oi === pq.answer ? ' rv-opt--ok' : (pq.answered && oi === pq.userAnswer) ? ' rv-opt--bad' : '';
-        return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${L(oi)}</span><span class="rv-opt__text">${opt}</span></li>`;
+        return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${L(oi)}</span><span class="rv-opt__text">${UI.esc(opt)}</span></li>`;
       }).join('');
       const note = pq.answered ? '' : '<p class="rv-skipnote">Not answered</p>';
       const saveBtn = pq.id === undefined ? '' : `<button type="button" class="btn btn--ghost btn--sm res-save${isSaved ? ' is-saved' : ''}" data-save-q="${i}" aria-pressed="${isSaved}">${star}<span class="res-save__text">${isSaved ? 'Saved' : 'Save'}</span></button>`;
       return this.rvRow({
         state,
-        attrs:    `data-state="${state}" data-saved="${isSaved ? 1 : 0}" data-topic="${topicKey(pq)}"`,
+        attrs:    `data-state="${state}" data-saved="${isSaved ? 1 : 0}" data-topic="${UI.esc(topicKey(pq))}"`,
         meta:     `Q${i + 1}${(isWide && pq._subSubjectLabel) ? ` · ${pq._subSubjectLabel}` : ''}`,
         saved:    isSaved,
         question: pq.question,
@@ -1134,7 +1139,7 @@ topicResume(saved, where = 'main') {
       const list = [...map.values()].sort((a, b) => (a.ok / a.n) - (b.ok / b.n) || b.n - a.n);
       if (list.length >= 2) {
         const trow = t => { const pct = Math.round((t.ok / t.n) * 100); return `<button type="button" class="res-topic" data-topic="${t.key}" aria-pressed="false">
-            <span class="res-topic__name">${t.label}</span><span class="res-topic__score">${t.ok}/${t.n}</span><span class="res-topic__pct">${pct}%</span>${this.progressBar(pct)}
+            <span class="res-topic__name">${UI.esc(t.label)}</span><span class="res-topic__score">${t.ok}/${t.n}</span><span class="res-topic__pct">${pct}%</span>${this.progressBar(pct)}
           </button>`; };
         const first = list.slice(0, 5), rest = list.slice(5);
         topicsHTML = `<div class="page-label page-label--wide">By topic</div>
@@ -1159,11 +1164,11 @@ topicResume(saved, where = 'main') {
     const practiceNote = (rc.retryOf && rc.scope !== 'custom') ? ' · Incorrect retry' : (results.updated ? ' · Updated after retry' : '');
     const title = opts.stored ? (opts.backTo ? 'Attempt' : 'Last attempt') : (results.score === 100 ? 'Excellent' : 'Exam complete');
     const retryAll = `<button class="btn ${results.incorrect > 0 ? 'btn--ghost' : 'btn--primary'} btn--lg res-retry res-retry--all" id="retry-all-btn"
-          data-module="${rc.module}"
-          data-exam-type="${rc.examType}"
-          data-subject="${rc.subject || ''}"
-          data-sub-subject="${rc.subSubject || ''}"
-          data-scope="${rc.scope || ''}">${this.examIcon('retry')}Retry exam</button>`;
+          data-module="${UI.esc(rc.module)}"
+          data-exam-type="${UI.esc(rc.examType)}"
+          data-subject="${UI.esc(rc.subject || '')}"
+          data-sub-subject="${UI.esc(rc.subSubject || '')}"
+          data-scope="${UI.esc(rc.scope || '')}">${this.examIcon('retry')}Retry exam</button>`;
     const retryBad = results.incorrect > 0
       ? `<button class="btn btn--primary btn--lg res-retry res-retry--bad" id="retry-incorrect-btn">Retry incorrect<span class="res-retry__n">${results.incorrect}</span></button>` : '';
 
@@ -1175,7 +1180,7 @@ topicResume(saved, where = 'main') {
         ${this.resultRing(results)}
         <div class="res-hero__text">
           <h1 class="res-hero__title">${title}</h1>
-          <p class="res-hero__sub">${titleLabel} · ${subtitleLabel}${practiceNote}${when ? ` · ${when}` : ''}</p>
+          <p class="res-hero__sub">${UI.esc(titleLabel)} · ${UI.esc(subtitleLabel)}${practiceNote}${when ? ` · ${when}` : ''}</p>
           ${delta}
         </div>
         <div class="res-stats">
@@ -1210,12 +1215,12 @@ topicResume(saved, where = 'main') {
     const et    = config.examTypes.find(e => e.id === q.examType);
     const opts  = q.options.map((opt, i) => {
       const cls = i === q.answer ? ' rv-opt--ok' : (!saved && i === q.userAnswer) ? ' rv-opt--bad' : '';
-      return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${this.examLetter(i)}</span><span class="rv-opt__text">${opt}</span></li>`;
+      return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${this.examLetter(i)}</span><span class="rv-opt__text">${UI.esc(opt)}</span></li>`;
     }).join('');
     const body = `<ul class="rv-opts">${opts}</ul>${this._explanationBlock(q.explanation, q.options[q.answer])}
       <div class="rv__foot">
         <span class="rv__foot-text">${et ? et.label : ''}</span>
-        <button class="btn btn--ghost btn--sm" data-remove-uid="${q.uid}">${saved ? 'Remove from saved' : `${this.examIcon('check')} Mark as mastered`}</button>
+        <button class="btn btn--ghost btn--sm" data-remove-uid="${UI.esc(q.uid)}">${saved ? 'Remove from saved' : `${this.examIcon('check')} Mark as mastered`}</button>
       </div>`;
     return this.rvRow({ state: saved ? 'saved' : 'wrong', meta: this._reviewMeta(q, config), question: q.question, body, uid: q.uid });
   },
@@ -1233,7 +1238,7 @@ topicResume(saved, where = 'main') {
         g.list.push(q); groups.set(k, g);
       });
       return [...groups.values()].sort((a, b) => String(a.label).localeCompare(String(b.label)))
-        .map(g => `<div class="rv-group"><span class="rv-group__name">${g.label}</span><span class="rv-group__n">${g.list.length}</span></div>${g.list.sort(byNew).map(q => this.reviewItem(kind, q, config)).join('')}`).join('');
+        .map(g => `<div class="rv-group"><span class="rv-group__name">${UI.esc(g.label)}</span><span class="rv-group__n">${g.list.length}</span></div>${g.list.sort(byNew).map(q => this.reviewItem(kind, q, config)).join('')}`).join('');
     }
     const sorted = [...items].sort(sort === 'oldest' ? (a, b) => -byNew(a, b) : byNew);
     return sorted.map(q => this.reviewItem(kind, q, config)).join('');
@@ -1276,11 +1281,11 @@ topicResume(saved, where = 'main') {
         </label>
         <select id="rv-module" class="select" aria-label="Module">
           <option value="">All modules</option>
-          ${config.modules.map(m => `<option value="${m.id}">${m.title}</option>`).join('')}
+          ${config.modules.map(m => `<option value="${m.id}">${UI.esc(m.title)}</option>`).join('')}
         </select>
         <select id="rv-subject" class="select" aria-label="Subject">
           <option value="">All subjects</option>
-          ${config.subjects.map(s => `<option value="${s.id}">${s.label}</option>`).join('')}
+          ${config.subjects.map(s => `<option value="${s.id}">${UI.esc(s.label)}</option>`).join('')}
         </select>
       </div>`;
 
@@ -1291,7 +1296,7 @@ topicResume(saved, where = 'main') {
       <header class="page__header" style="--mod-color:var(${saved ? '--saved' : '--danger'})">
         <span class="page__icon">${icon}</span>
         <div>
-          <h1 class="page__title">${title}</h1>
+          <h1 class="page__title">${UI.esc(title)}</h1>
           <p class="page__subtitle">${saved ? 'Questions you saved to come back to' : 'Questions you got wrong, until you mark them mastered'}</p>
         </div>
       </header>
@@ -1336,12 +1341,12 @@ topicResume(saved, where = 'main') {
     const rows = list.map(r => {
       const names = [];
       (r.perQuestion || []).forEach(p => { const n = p._subSubjectLabel || r.config.subSubjectLabel; if (n && !names.includes(n)) names.push(n); });
-      const shown = names.slice(0, 3).map(n => `<span class="att__chip">${n}</span>`).join('');
+      const shown = names.slice(0, 3).map(n => `<span class="att__chip">${UI.esc(n)}</span>`).join('');
       const more  = names.length > 3 ? `<span class="att__more">+${names.length - 3} more</span>` : '';
       const tone  = r.score >= 70 ? 'ok' : r.score >= 50 ? 'mid' : 'bad';
       const tag   = r.config.scope === 'custom' ? (r.config.title || 'Custom exam') : (r.config.partial ? 'Some topics' : 'All topics');
-      return `<button type="button" class="att" data-results-key="${r._key}" data-back-to='${JSON.stringify({ nav: 'attempts', params: opts.self })}'>
-        <span class="att__top"><span class="att__date">${when(r.completedAt)}</span><span class="att__tag">${tag}</span></span>
+      return `<button type="button" class="att" data-results-key="${UI.esc(r._key)}" data-back-to='${UI.esc(JSON.stringify({ nav: 'attempts', params: opts.self }))}'>
+        <span class="att__top"><span class="att__date">${when(r.completedAt)}</span><span class="att__tag">${UI.esc(tag)}</span></span>
         <span class="att__meta">${r.correct} correct · ${r.incorrect} incorrect · ${r.unanswered} skipped · ${r.total} Q</span>
         <span class="att__topics">${shown}${more}</span>
         <span class="att__side"><span class="att__score att__score--${tone}">${r.score}%</span>${chev}</span>
@@ -1386,16 +1391,16 @@ topicResume(saved, where = 'main') {
         const et  = config.examTypes.find(x => x.id === sj.examType);
         const n   = sum(sj.topics); mTotal += n;
         const rows = [...sj.topics.entries()].map(([key, t]) => `<button type="button" class="cx-topic" role="checkbox" aria-checked="false" data-key="${key}" data-n="${t.n}">
-            <span class="cx-topic__box">${tick}</span><span class="cx-topic__name">${t.label}</span><span class="cx-topic__n">${t.n}</span>
+            <span class="cx-topic__box">${tick}</span><span class="cx-topic__name">${UI.esc(t.label)}</span><span class="cx-topic__n">${t.n}</span>
           </button>`).join('');
         return `<div class="cx-group cx-group--sub" data-cx-group>
-          <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.subjectIcon(sj.subject, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${sub ? sub.label : sj.subject}</span>${et ? `<span class="cx-head__meta">${et.label}</span>` : ''}</span><span class="cx-head__n">${n}</span>${chev}</button>
+          <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.subjectIcon(sj.subject, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${UI.esc(sub ? sub.label : sj.subject)}</span>${et ? `<span class="cx-head__meta">${UI.esc(et.label)}</span>` : ''}</span><span class="cx-head__n">${n}</span>${chev}</button>
           <div class="cx-body"><div class="cx-inner">${rows}</div></div>
         </div>`;
       }).join('');
       total += mTotal;
       return `<div class="cx-group" data-cx-group>
-        <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.moduleIcon(mid, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${mod ? mod.title : mid}</span></span><span class="cx-head__n">${mTotal}</span>${chev}</button>
+        <button type="button" class="cx-head" aria-expanded="false"><span class="cx-head__icon">${this.moduleIcon(mid, 'module-icon')}</span><span class="cx-head__text"><span class="cx-head__name">${UI.esc(mod ? mod.title : mid)}</span></span><span class="cx-head__n">${mTotal}</span>${chev}</button>
         <div class="cx-body"><div class="cx-inner">${subHTML}</div></div>
       </div>`;
     }).join('');
@@ -1436,7 +1441,7 @@ topicResume(saved, where = 'main') {
     const label = sel.getAttribute('aria-label') || '';
     const wrap = document.createElement('div');
     wrap.className = `csel${sel.id === 'rv-sort' ? ' csel--sort' : ''}`;
-    wrap.innerHTML = `<button type="button" class="csel__btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}"><span class="csel__val"></span><svg class="icon icon--sm csel__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+    wrap.innerHTML = `<button type="button" class="csel__btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${UI.esc(label)}"><span class="csel__val"></span><svg class="icon icon--sm csel__chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
       <div class="csel__scrim"></div>
       <div class="csel__menu" role="listbox" aria-label="${label}"><p class="csel__title">${label}</p></div>`;
     sel.parentNode.insertBefore(wrap, sel);
@@ -1447,7 +1452,7 @@ topicResume(saved, where = 'main') {
     [...sel.options].forEach(o => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'csel__opt'; b.setAttribute('role', 'option'); b.dataset.value = o.value;
-      b.innerHTML = `<span>${o.textContent}</span>${tick}`;
+      b.innerHTML = `<span>${UI.esc(o.textContent)}</span>${tick}`;
       menu.appendChild(b);
     });
     const sync = () => {
@@ -1543,16 +1548,15 @@ topicResume(saved, where = 'main') {
   // no badge; if the row is too narrow the end of the line, the professor, is cut with an ellipsis). Without a professor
   // there is room, so the count keeps its full words: "14 Questions".
   topicMeta(count, professor) {
-    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const n = Number(count) || 0;
     if (!professor) return `<span class="topic-row__line">${n} Question${n === 1 ? '' : 's'}</span>`;
-    return `<span class="topic-row__line" title="Questions by ${esc(professor)}">${n} ${n === 1 ? 'Q' : 'Qs'} · ${esc(professor)}</span>`;
+    return `<span class="topic-row__line" title="Questions by ${this.esc(professor)}">${n} ${n === 1 ? 'Q' : 'Qs'} · ${this.esc(professor)}</span>`;
   },
 
   // Professor badge — returns '' when no professor is set on the topic
   professorBadge(name) {
     if (!name) return '';
-    const safe = String(name).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safe = this.esc(name);
     return `<span class="badge badge--prof" title="Questions by ${safe}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="badge--prof__text">${safe}</span></span>`;
   },
 

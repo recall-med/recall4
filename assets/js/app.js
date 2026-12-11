@@ -25,7 +25,7 @@ const App = {
       UI.setContent(`<div class="error-screen">
         <h2>Configuration Error</h2>
         <p>Could not load <code>config/modules.json</code>. Check the file exists and is valid JSON.</p>
-        <pre>${e.message}</pre>
+        <pre>${UI.esc(e.message)}</pre>
       </div>`);
       return;
     }
@@ -153,7 +153,7 @@ const App = {
     UI.setContent(`<div class="error-screen">
       <h2>This page could not be displayed</h2>
       <p>Try reloading. If it keeps happening, some site files may be out of date, so reload again after the next update finishes publishing.</p>
-      <pre>${msg}</pre>
+      <pre>${UI.esc(msg)}</pre>
       <button class="btn btn--primary" onclick="location.reload()">Reload</button>
     </div>`, 'swap');
   },
@@ -1015,15 +1015,15 @@ const App = {
     });
 
     if (found.length === 0) {
-      container.innerHTML = `<p class="search-hint">No results for "<strong>${query}</strong>".</p>`;
+      container.innerHTML = `<p class="search-hint">No results for "<strong>${UI.esc(query)}</strong>".</p>`;
       return;
     }
     container.innerHTML = found.slice(0, 30).map(r => `
-      <div class="search-result-item" data-nav="${r.nav}" data-params='${JSON.stringify(r.params)}'>
+      <div class="search-result-item" data-nav="${r.nav}" data-params='${UI.esc(JSON.stringify(r.params))}'>
         <span class="search-result-item__type">${r.type}</span>
         <div>
-          <div class="search-result-item__label">${r.label}</div>
-          <div class="search-result-item__sub">${r.sub}</div>
+          <div class="search-result-item__label">${UI.esc(r.label)}</div>
+          <div class="search-result-item__sub">${UI.esc(r.sub)}</div>
         </div>
       </div>`).join('');
   },

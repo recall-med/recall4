@@ -576,3 +576,8 @@ Added 2026-12-01. The same text is in plan section 22.
 **Counts [Certain]:** backend 305, quota meter 44, front end 484 (sync 56, import 23, account 114, admin 133, pages 158).
 **Owner steps:** run `db/migrate-quota-followup.sql` in the D1 console (4 parts, part 3 the trigger on its own), THEN upload. **Not verified:** the migration in the real console, Workers CPU, a real phone.
 **Trap learned:** background test runs started in one tool call can be killed once that call returns; run each part inside one call that waits for it (the parts take 1 to 5 minutes).
+
+## 24. Round log (2026-12-11, input hardening)
+**Built (section 15 items 1 to 3):** shared `UI.esc`; search query and results, question, option, explanation, case, title, label and `data-*` values escaped in `ui.js` and `app.js`; 8 tests in `fe/part-pages.mjs` (158 -> 166). No server, D1, sync.js, verification, email or middleware change. Quota cost: none.
+**Plan check:** the owner's older plan v3 was used by earlier chats by accident; sections 15, 16 and 18 here match full plan sections 19, 20 and 22 apart from header notes, and the verification points checked in code match full plan section 5.
+**Not done:** `admin.html` full audit; moving `sync.js` to `UI.esc`; section 15 items 5 to 7. Ops and watchdog rounds are still unbuilt although the plan orders them before this one. Not verified on a real phone.

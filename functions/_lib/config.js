@@ -8,11 +8,16 @@ export const DEFAULTS = {
   adminRefreshGapMinutes: 10,      // the Refresh button recomputes at most this often
   difficultyCacheMinutes: 60,      // question statistics (answers and saved counts) are kept this long
   difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
+  adminStudentsCacheMinutes: 2,   // the Students list is kept this long (and dropped when an admin removes or promotes someone)
 };
 const RANGE = {
   adminSummaryCacheMinutes: [1, 1440], adminRefreshGapMinutes: [1, 1440],
-  difficultyCacheMinutes: [5, 1440], difficultyMaxAttempts: [500, 50000],
+  difficultyCacheMinutes: [5, 1440], difficultyMaxAttempts: [500, 50000], adminStudentsCacheMinutes: [1, 60],
 };
+
+// Where the admin Students list is cached; student.js drops it after any action.
+export const studentsCacheKey = (origin) => new Request(origin + '/api/admin/students?v=2');
+export async function dropStudentsCache(origin) { try { if (typeof caches !== 'undefined') await caches.default.delete(studentsCacheKey(origin)); } catch (e) { /* a missing cache only means the next list is built fresh */ } }
 
 let memo = null;   // { at, value }: kept 60 seconds inside one running instance
 export function _resetConfigMemo() { memo = null; }

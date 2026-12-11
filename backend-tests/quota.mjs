@@ -113,7 +113,14 @@ try {
 
   // ----- 2. the real migration file, applied to the old database -----
   const mig = d1(['--file', path.join(repo, 'db/migrate-quota-round.sql')]);
-  check('migration: db/migrate-quota-round.sql runs from top to bottom on the old database (including the trigger)', mig.status === 0, (mig.stdout + mig.stderr).slice(-500));
+  check('migration 1: db/migrate-quota-round.sql runs from top to bottom on the old database (including the trigger)', mig.status === 0, (mig.stdout + mig.stderr).slice(-500));
+  const mig2 = d1(['--file', path.join(repo, 'db/migrate-quota-followup.sql')]);
+  check('migration 2: db/migrate-quota-followup.sql (lifetime columns, trigger replaced, totals rebuilt) runs on top of it', mig2.status === 0, (mig2.stdout + mig2.stderr).slice(-500));
+  const life0 = (await sql("SELECT all_exams, all_attempted, all_correct FROM users WHERE uid = 'u7'"))[0];
+  const lifeRaw = (await sql("SELECT COUNT(*) AS n, SUM(attempted) AS a, SUM(correct) AS c FROM attempts WHERE uid = 'u7'"))[0];
+  check('migration 2: lifetime totals equal the stored exams for a student', life0.all_exams === lifeRaw.n && life0.all_attempted === lifeRaw.a && life0.all_correct === lifeRaw.c && life0.all_exams === 300, J([life0, lifeRaw]));
+  const mig2b = d1(['--file', path.join(repo, 'db/migrate-quota-followup.sql')]);
+  check('migration 2 is safe to run twice (only the "duplicate column" lines fail; the totals come out the same)', (await sql("SELECT all_exams FROM users WHERE uid = 'u7'"))[0].all_exams === 300 && (await sql("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name = 'attempts_rollup'"))[0].n === 1, (mig2b.stdout + mig2b.stderr).slice(-200));
   const u7 = (await sql("SELECT stat_exams, stat_attempted, stat_correct, stat_time, last_exam_at, first_exam_at, data_version FROM users WHERE uid = 'u7'"))[0];
   const u7raw = (await sql("SELECT COUNT(*) AS n, SUM(attempted) AS a, SUM(correct) AS c, SUM(time_sec) AS t, MAX(created_at) AS mx, MIN(created_at) AS mn FROM attempts WHERE uid = 'u7'"))[0];
   check('migration: running totals equal the real sums for a student (300 exams)', u7.stat_exams === 300 && u7.stat_exams === u7raw.n && u7.stat_attempted === u7raw.a && u7.stat_correct === u7raw.c && u7.stat_time === u7raw.t && u7.last_exam_at === u7raw.mx && u7.first_exam_at === u7raw.mn && u7.data_version === 0, J([u7, u7raw]));
@@ -157,19 +164,26 @@ try {
   r = await api('/api/sync', { method: 'POST', tok: t7, body: { baseEpoch: 0, deviceId: 'device-aaaa-1111', knownVersion: ver, attempts: [att('q-one-0001')], scopes: { [sc]: { progress: progress(2) } } } });
   console.log(`INFO normal sync (1 exam + 1 topic): ${r.reads} rows read, ${r.writes} written, ${r.calls} calls, ${r.statements} statements`);
   check('sync accepts the exam and the totals follow without a scan (301 exams)', r.status === 200 && r.data.acceptedAttempts.length === 1 && r.data.stats.completedExams === 301, J(r.data));
+  const writesNormal = r.writes;
   check('sync tells a device that was up to date that it still is (inSync) and gives the new version', r.data.inSync === true && r.data.dataVersion > ver, J([r.data.inSync, r.data.dataVersion, ver]));
-  check('sync budget: at most 30 rows read and 14 written for one exam plus one topic', r.reads <= 30 && r.writes <= 14, J([r.reads, r.writes]));
+  check('sync budget: at most 30 rows read and 6 written for one exam plus one topic (was 8)', r.reads <= 30 && r.writes <= 6, J([r.reads, r.writes]));
   check('sync budget: at most 12 database calls (round trips) for a normal sync', r.calls <= 12, String(r.calls));
   const unchanged2 = await api('/api/state?v=' + r.data.dataVersion, { tok: t7 });
   check('after its own sync the device can ask for "unchanged" and gets it', unchanged2.data.unchanged === true);
   const dup = await api('/api/sync', { method: 'POST', tok: t7, body: { baseEpoch: 0, deviceId: 'device-aaaa-1111', attempts: [att('q-one-0001')] } });
   check('the same exam sent again is not counted twice', dup.status === 200 && dup.data.stats.completedExams === 301, J(dup.data && dup.data.stats));
   await sql(`INSERT OR IGNORE INTO attempts (uid, attempt_id, epoch, created_at, module, subject, correct, attempted, time_sec) VALUES ('u7', 'q-one-0001', 0, 1, 'CPM', 's', 1, 1, 1)`);
-  const afterIgnore = (await sql("SELECT stat_exams FROM users WHERE uid = 'u7'"))[0];
-  check('trigger level: an ignored duplicate insert changes no total', afterIgnore.stat_exams === 301, J(afterIgnore));
+  const afterIgnore = (await sql("SELECT stat_exams, all_exams FROM users WHERE uid = 'u7'"))[0];
+  check('trigger level: an ignored duplicate insert changes no total (epoch or lifetime)', afterIgnore.stat_exams === 301 && afterIgnore.all_exams === 301, J(afterIgnore));
   // a device that was NOT up to date is told so
   const stale = await api('/api/sync', { method: 'POST', tok: t7, body: { baseEpoch: 0, deviceId: 'device-bbbb-2222', knownVersion: ver, scopes: { [sc]: { progress: progress(3) } } } });
   check('sync from a device that missed a change: inSync is false (it must do a full pull)', stale.status === 200 && stale.data.inSync === false, J(stale.data.inSync));
+  const only = await api('/api/sync', { method: 'POST', tok: t7, body: { baseEpoch: 0, deviceId: 'device-aaaa-1111', attempts: [att('q-only-0001')] } });
+  console.log(`INFO exam only: ${only.reads} rows read, ${only.writes} written; `);
+  check('sync budget: an exam alone writes at most 5 rows (exam row and its two indexes, the user row, the daily rollup)', only.status === 200 && only.writes <= 5, J([only.reads, only.writes]));
+  const topicOnly = await api('/api/sync', { method: 'POST', tok: t7, body: { baseEpoch: 0, deviceId: 'device-aaaa-1111', scopes: { [sc]: { progress: progress(9) } } } });
+  console.log(`INFO topic only: ${topicOnly.reads} rows read, ${topicOnly.writes} written`);
+  check('sync budget: a topic change alone writes at most 2 rows (the topic row and one version bump)', topicOnly.status === 200 && topicOnly.writes <= 2, J([topicOnly.reads, topicOnly.writes]));
 
   // the biggest realistic request
   const big = { baseEpoch: 0, deviceId: 'device-cccc-3333', attempts: Array.from({ length: 30 }, (_, i) => ({ ...att('big-' + String(i).padStart(4, '0')), review: { keys: Array.from({ length: 100 }, (_, q) => sc + '|' + (q + 1)), answers: Array.from({ length: 100 }, () => 1) } })), scopes: {}, settings: { data: { theme: 'dark' }, updatedAt: NOW } };
@@ -179,7 +193,7 @@ try {
   const ms = performance.now() - t0;
   console.log(`INFO biggest realistic sync (30 exams of 100 questions + 40 topics + settings): ${bg.reads} rows read, ${bg.writes} written, ${bg.calls} calls, ${bg.statements} statements, ${ms.toFixed(0)} ms wall on this sandbox (NOT Workers CPU)`);
   check('biggest sync is accepted in full (30 exams, 40 topics)', bg.status === 200 && bg.data.acceptedAttempts.length === 30, J(bg.data).slice(0, 200));
-  check('biggest sync budget: at most 400 rows read, 300 written and 12 calls', bg.reads <= 400 && bg.writes <= 300 && bg.calls <= 12, J([bg.reads, bg.writes, bg.calls]));
+  check('biggest sync budget: at most 400 rows read, 195 written and 12 calls (was 195 written in 9 calls)', bg.reads <= 400 && bg.writes <= 195 && bg.calls <= 9, J([bg.reads, bg.writes, bg.calls]));
 
   // reset zeroes the totals and moves the version
   const t9 = await token('u9');
@@ -214,8 +228,12 @@ try {
     for (const [name, q, args] of JSON.parse(fs.readFileSync(process.env.QUOTA_DEBUG, 'utf8'))) { const x = await api('/api/dbg', { method: 'POST', tok: tA, body: { q, args } }); console.log('DEBUG', name, x.reads, x.status); }
   }
   const st = await api('/api/admin/students', { tok: tA });
-  console.log(`INFO (not changed in this round) admin students list: ${st.reads} rows read per call`);
-  check('FINDING recorded: the students list still counts exams per student with subqueries (printed above, see BACKEND_GUIDE 5k)', st.status === 200);
+  console.log(`INFO admin students list, uncached, 602 accounts (was about 553,000): ${st.reads} rows read`);
+  check('students budget: one uncached call reads at most 2,500 rows (one pass over the accounts; was about 553,000)', st.status === 200 && st.data.cached === false && st.data.students.length === 602 && st.reads > 0 && st.reads <= 2500, J([st.status, st.reads]));
+  const s7 = st.data.students.find((x) => x.uid === 'u7');
+  check('students: the totals shown equal the stored exams (u7 and the heavy student)', s7.exams === 302 && st.data.students.find((x) => x.uid === 'heavy').exams === 3000, J(s7));
+  const st2 = await api('/api/admin/students', { tok: tA });
+  check('students: the next call is served from the cache and reads nothing', st2.data.cached === true && st2.reads === 0, J([st2.data.cached, st2.reads]));
 } finally {
   if (server) server.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 500));

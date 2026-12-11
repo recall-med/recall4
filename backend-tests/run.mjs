@@ -845,15 +845,15 @@ try {
     const a1 = attempt(uuid());
     const p2 = prog(2, 1760000000000);   // one fixed topic entry, so sending it twice changes nothing the second time
     let sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 0, attempts: [a1], scopes: { [SCOPE]: { progress: prog(1, Date.now()) } } } });
-    check('sync: one exam plus one topic raises the version by exactly two (one bump per batch) and inSync is true', sy.status === 200 && sy.data.dataVersion === 2 && sy.data.inSync === true && sy.data.stats.completedExams === 1 && sy.data.stats.totalAttempted === 10 && sy.data.stats.totalCorrect === 7, J(sy.data).slice(0, 250));
+    check('sync: one exam plus one topic share ONE batch and raise the version by exactly one (the trigger carries it) and inSync is true', sy.status === 200 && sy.data.dataVersion === 1 && sy.data.inSync === true && sy.data.stats.completedExams === 1 && sy.data.stats.totalAttempted === 10 && sy.data.stats.totalCorrect === 7, J(sy.data).slice(0, 250));
     x = await api('/api/state?v=0', { tok: tq });
-    check('pull: after a change the old version gets the full state with the exam in it', x.data.unchanged !== true && x.data.dataVersion === 2 && x.data.attempts.length === 1 && x.data.stats.completedExams === 1);
-    x = await api('/api/state?v=2', { tok: tq });
+    check('pull: after a change the old version gets the full state with the exam in it', x.data.unchanged !== true && x.data.dataVersion === 1 && x.data.attempts.length === 1 && x.data.stats.completedExams === 1);
+    x = await api('/api/state?v=1', { tok: tq });
     check('pull: the version from the sync answer is accepted as up to date', x.data.unchanged === true);
     sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dB, knownVersion: 0, scopes: { [SCOPE]: { progress: p2 } } } });
-    check('sync: a device holding an old version is told inSync:false', sy.status === 200 && sy.data.inSync === false && sy.data.dataVersion === 3, J([sy.data.inSync, sy.data.dataVersion]));
-    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 3, scopes: { [SCOPE]: { progress: p2 } } } });
-    check('sync: sending something that changes nothing leaves the version alone (still in sync, no write)', sy.status === 200 && sy.data.dataVersion === 3 && sy.data.inSync === true, J([sy.data.dataVersion, sy.data.inSync]));
+    check('sync: a device holding an old version is told inSync:false', sy.status === 200 && sy.data.inSync === false && sy.data.dataVersion === 2, J([sy.data.inSync, sy.data.dataVersion]));
+    sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 2, scopes: { [SCOPE]: { progress: p2 } } } });
+    check('sync: sending something that changes nothing leaves the version alone (still in sync, no write)', sy.status === 200 && sy.data.dataVersion === 2 && sy.data.inSync === true, J([sy.data.dataVersion, sy.data.inSync]));
     sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA } });
     check('sync: a request without knownVersion (an older app) works and is never inSync', sy.status === 200 && sy.data.inSync === false && typeof sy.data.dataVersion === 'number');
     sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 'x' } });
@@ -912,6 +912,42 @@ try {
     check('difficulty: refused without a token (401) and for a student (403)', (await api('/api/admin/difficulty')).status === 401 && (await api('/api/admin/difficulty', { tok: tq2 })).status === 403);
     check('difficulty: only GET is allowed', (await api('/api/admin/difficulty', { method: 'POST', tok: tAd, body: {} })).status === 405);
 
+    // follow-up round: attempts-only and duplicate syncs, lifetime totals, the cheap cached Students list
+    {
+      const tF = await token('quota-f');
+      const f0 = (await api('/api/state', { tok: tF })).data;
+      const two = [attempt(uuid()), attempt(uuid())];
+      let sf = await api('/api/sync', { method: 'POST', tok: tF, body: { baseEpoch: 0, deviceId: dA, knownVersion: f0.dataVersion, attempts: two } });
+      check('sync: two exams and nothing else raise the version by two (the trigger, one bump per stored exam) and stay inSync', sf.status === 200 && sf.data.dataVersion === f0.dataVersion + 2 && sf.data.inSync === true && sf.data.stats.completedExams === 2, J([sf.data.dataVersion, sf.data.inSync, sf.data.stats]));
+      const vf = sf.data.dataVersion;
+      sf = await api('/api/sync', { method: 'POST', tok: tF, body: { baseEpoch: 0, deviceId: dA, knownVersion: vf, attempts: [two[0]], scopes: { [SCOPE]: { progress: prog(4, 1760000000000) } } } });
+      check('sync: an exam that is already stored plus a topic change: counted once, the topic carries one explicit bump, inSync stays true', sf.status === 200 && sf.data.stats.completedExams === 2 && sf.data.acceptedAttempts.length === 1 && sf.data.dataVersion === vf + 1 && sf.data.inSync === true, J([sf.data.stats, sf.data.dataVersion, vf, sf.data.inSync]));
+      sf = await api('/api/sync', { method: 'POST', tok: tF, body: { baseEpoch: 0, deviceId: dA, knownVersion: vf + 1, attempts: [attempt(uuid())], scopes: { [SCOPE]: { progress: prog(5, 1760000000001) } } } });
+      check('sync: a new exam plus a topic change is ONE batch and ONE version step', sf.status === 200 && sf.data.dataVersion === vf + 2 && sf.data.stats.completedExams === 3 && sf.data.inSync === true, J([sf.data.dataVersion, vf, sf.data.stats]));
+      const life = (await sql("SELECT all_exams, all_attempted, all_correct, stat_exams FROM users WHERE uid = 'quota-f'"))[0];
+      check('trigger: lifetime totals equal the stored exams (3)', life.all_exams === 3 && life.all_attempted === 30 && life.all_correct === 21 && life.stat_exams === 3, J(life));
+      const rF = (await api('/api/state', { tok: tF })).data;
+      await api('/api/reset', { method: 'POST', tok: tF, body: { fromEpoch: rF.epoch } });
+      const life2 = (await sql("SELECT all_exams, stat_exams FROM users WHERE uid = 'quota-f'"))[0];
+      check('reset: the epoch totals go to zero, the lifetime totals (what the Students list shows) stay', life2.stat_exams === 0 && life2.all_exams === 3, J(life2));
+
+      let ls = await api('/api/admin/students', { tok: tAd });
+      const row = (x) => x.data.students.find((r) => r.uid === 'quota-f');
+      check('students: lifetime exams, attempted and correct come from the user row and match the stored exams', ls.status === 200 && ls.data.cached === false && row(ls) && row(ls).exams === 3 && row(ls).attempted === 30 && row(ls).correct === 21 && row(ls).last_exam > 0, J(row(ls)));
+      ls = await api('/api/admin/students', { tok: tAd });
+      check('students: the second call comes from the cache', ls.data.cached === true && ls.data.students.length >= 3);
+      await api('/api/admin/student', { method: 'POST', tok: tAd, body: { uid: 'quota-f', action: 'make_admin' } });
+      ls = await api('/api/admin/students', { tok: tAd });
+      check('students: an admin action drops the cache, so the list shows it at once', ls.data.cached === false && row(ls).is_admin === 1, J([ls.data.cached, row(ls) && row(ls).is_admin]));
+      await api('/api/admin/student', { method: 'POST', tok: tAd, body: { uid: 'quota-f', action: 'remove_admin' } });
+      await api('/api/admin/student', { method: 'POST', tok: tAd, body: { uid: 'quota-f', action: 'remove' } });
+      const gone = (await sql("SELECT all_exams, stat_exams, first_exam_at FROM users WHERE uid = 'quota-f'"))[0];
+      check('admin remove: lifetime and epoch totals and first/last exam are cleared with the exams', gone.all_exams === 0 && gone.stat_exams === 0 && gone.first_exam_at === null, J(gone));
+      check('students: only GET, only admins', (await api('/api/admin/students', { method: 'POST', tok: tAd, body: {} })).status === 405 && (await api('/api/admin/students', { tok: tq2 })).status === 403);
+      const sm2 = await api('/api/admin/summary', { tok: tAd });
+      check('admin summary: says when the next refresh is allowed (server time), for the Refresh countdown', typeof sm2.data.serverNow === 'number' && typeof sm2.data.nextRefreshAt === 'number' && sm2.data.nextRefreshAt - sm2.data.generatedAt === 600000 && Math.abs(sm2.data.serverNow - Date.now()) < 60000, J([sm2.data.serverNow, sm2.data.nextRefreshAt, sm2.data.generatedAt]));
+    }
+
     // the server-side switch reader falls back safely (in-process, with a stand-in for the static files)
     {
       const cfgMod = await import(path.join(repo, 'functions/_lib/config.js') + '?t=' + Date.now());
@@ -929,7 +965,7 @@ try {
       c = await one({});
       check('config: no static-files binding gives every default (never throws)', c.lowLoadMode === false && /Could not read/.test(c.problem), J(c));
       const shipped = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
-      check('config: the shipped file has every new switch at its safe default', shipped.lowLoadMode === false && shipped.conditionalPull === true && shipped.pullGapSeconds === 60 && shipped.fullPullHours === 24 && shipped.adminSummaryCacheMinutes === 30 && shipped.adminRefreshGapMinutes === 10 && shipped.difficultyCacheMinutes === 60 && shipped.difficultyMaxAttempts === 3000 && shipped.cloudEnabled === false);
+      check('config: the shipped file has every new switch at its safe default', shipped.lowLoadMode === false && shipped.conditionalPull === true && shipped.pullGapSeconds === 60 && shipped.fullPullHours === 24 && shipped.adminSummaryCacheMinutes === 30 && shipped.adminRefreshGapMinutes === 10 && shipped.difficultyCacheMinutes === 60 && shipped.difficultyMaxAttempts === 3000 && shipped.adminStudentsCacheMinutes === 2 && shipped.cloudEnabled === false);
     }
   }
 

@@ -67,13 +67,14 @@ backend-tests/fe/part-*.mjs     the parts: sync, import, account, admin, pages (
 
 ```
 users(uid PK, reset_epoch, session_version, created_at, last_seen, settings, session, first_name, last_name, email, blocked, is_admin,
-      data_version, stat_exams, stat_attempted, stat_correct, stat_time, last_exam_at, first_exam_at)   -- last 7: quota round (5k)
+      data_version, stat_exams, stat_attempted, stat_correct, stat_time, last_exam_at, first_exam_at,
+      all_exams, all_attempted, all_correct)   -- last 10: quota round and follow-up (5k)
 scopes(uid, scope_key, progress, incorrect, flags, version, PK(uid, scope_key))
 attempts(uid, attempt_id, epoch, created_at, client_ts, module, exam_type, subject, sub_subject,
          scope, score, correct, total, attempted, time_sec, review, PK(uid, attempt_id))
 daily(day, hour, module, subject, exams, attempted, correct, time_sec, PK(day, hour, module, subject)) WITHOUT ROWID   -- admin rollup, no identity
 user_weeks(uid, week, PK(uid, week)) WITHOUT ROWID                                                                 -- admin retention rollup
-TRIGGER attempts_rollup AFTER INSERT ON attempts  -- keeps users.stat_*, last/first_exam_at, daily and user_weeks in step (5k)
+TRIGGER attempts_rollup AFTER INSERT ON attempts  -- ONE users-row write per stored exam: data_version, stat_*, all_*, last/first_exam_at; plus daily and user_weeks (5k)
 ```
 
 - `scope_key` = `MODULE|examType|subject|subSubject`, four parts, each `[A-Za-z0-9_-]{1,40}`.
@@ -99,13 +100,13 @@ All JSON. Everything except health needs `Authorization: Bearer <Firebase ID tok
 | --- | --- |
 | `GET /api/health` | `{ok:true}`. `?db=1` also checks the database binding. Public. |
 | `GET /api/state[?v=<dataVersion>]` | Epoch, settings, session, scopes, derived stats, last 30 attempts, `dataVersion`. With `?v=` equal to the account's current version the answer is `{ok, unchanged:true, isAdmin, epoch, dataVersion, serverTime}` (about 3 rows read). A wrong, stale or malformed `v` just gets the full state |
-| `POST /api/sync` | Body `{baseEpoch, deviceId, knownVersion?, scopes?, attempts?, settings?}`. Returns merged scopes, stats, accepted and rejected attempt ids, `dataVersion` and `inSync` (true only when the sent `knownVersion` was current at the start and nothing else changed the account meanwhile, so the device may skip a full pull) |
+| `POST /api/sync` | Body `{baseEpoch, deviceId, knownVersion?, scopes?, attempts?, settings?}`. Exams and topic rows are written in ONE batch. Returns merged scopes, stats, accepted and rejected attempt ids, `dataVersion` and `inSync` (true only when the sent `knownVersion` was current at the start and nothing else changed the account meanwhile, so the device may skip a full pull) |
 | `POST /api/reset` | Body `{fromEpoch}` |
 | `GET/PUT /api/session` | In-progress exam transfer with explicit takeover. Server tested, **no front end yet** |
 | `POST /api/send-verification` | No body. Callable with an UNVERIFIED token (the only such route). Emails the token's own address a verification link from the project Gmail; `{ok:true}`, `{ok:true, alreadyVerified:true}`, or `503 custom_email_unavailable` / `429 too_soon` / `502 email_failed` (the app then uses Firebase's email). Section 5j. |
 | `POST /api/profile` | Body `{firstName, lastName?}`. Letters, spaces, hyphen, apostrophe, period; 1 to 30 characters each; a small blocklist (`functions/_lib/names.js`) answers 400 `bad_name`. `/api/state` returns `profile` (or `null`). |
 | `POST /api/account` | Body `{confirm:"delete"}`. Needs a sign-in no older than 10 minutes (otherwise 403 `recent_login_required`). Deletes attempts, scopes and the user row in one atomic batch. Repeating it is harmless |
-| `GET /api/admin/summary[?refresh=1]` | Admin only (uid listed in `ADMIN_UIDS`). Aggregates only, read from the `daily` rollup, cached 30 minutes (`adminSummaryCacheMinutes`); `refresh=1` recomputes at most every 10 minutes (`adminRefreshGapMinutes`), otherwise answers from the cache with `refreshedTooSoon:true` and `retryAfterSec`. Front end: `admin.html` |
+| `GET /api/admin/summary[?refresh=1]` | Admin only (uid listed in `ADMIN_UIDS`). Aggregates only, read from the `daily` rollup, cached 30 minutes (`adminSummaryCacheMinutes`); `refresh=1` recomputes at most every 10 minutes (`adminRefreshGapMinutes`), otherwise answers from the cache with `refreshedTooSoon:true` and `retryAfterSec`. Always carries `generatedAt`, `serverNow` and `nextRefreshAt` (the "Updated N min ago" label and the Refresh countdown use them). Front end: `admin.html` |
 | `GET /api/admin/difficulty[?refresh=1]` | Admin only. `{items, saved}`: per-question answer counts (newest `difficultyMaxAttempts` exams, last 90 days) and questions saved by most students. Loaded only when the Content tab opens; cached `difficultyCacheMinutes` (60) and a refresh cannot shorten that |
 | `GET /api/admin/students` | Admin only. One row per account: name, email, joined, last exam, exams, accuracy, blocked, `is_admin`, `owner`; also `me.owner`. |
 | `POST /api/admin/student` | Admin only. `{uid, action: "remove" / "unblock" / "make_admin" / "remove_admin"}`. `make_admin` and `remove_admin` are **owner only** (owners are the uids in `ADMIN_UIDS`; their rights cannot be changed in the app). An admin account cannot be removed until its admin rights are taken away. Remove deletes the person's cloud data and blocks the account (`users.blocked = 1`): every API call then answers 403 `account_blocked`, and it cannot delete its own row to start over. An administrator cannot be removed. The Firebase login is not touched. |
@@ -278,6 +279,7 @@ Goal: keep the app inside the free D1 limits (5 million rows read and 100,000 ro
 | `pullGapSeconds` | `60` | shortest time between automatic pulls (30 to 3600) |
 | `fullPullHours` | `24` | a full pull is done at least this often (1 to 168) |
 | `adminSummaryCacheMinutes` / `adminRefreshGapMinutes` | `30` / `10` | admin summary cache and Refresh gap |
+| `adminStudentsCacheMinutes` | `2` | the Students list is kept this long (dropped at once by an admin action or an account deletion) |
 | `difficultyCacheMinutes` / `difficultyMaxAttempts` | `60` / `3000` | question statistics cache and how many newest exams they read |
 
 The device switches take effect when a student next opens the app (the file is read at start); the admin ones within a minute.
@@ -299,7 +301,34 @@ The device switches take effect when a student next opens the app (the file is r
 
 **Expected cost per student per day** (usage assumptions are **[Guessing]**, the per-route numbers above are **[Certain]** for the local database): a normal day (5 exams, 12 pulls of which 1 full) about 160 reads and 43 writes; a heavy exam night (15 exams, 25 pulls of which 3 full) about 440 reads and 126 writes. For 600 students: normal day 94,000 reads (2% of 5 million) and 26,000 writes (26% of 100,000); a night when every student does 15 exams 263,000 reads (5%) and 76,000 writes (**76%**). The admin dashboard adds about 11,400 reads per uncached refresh.
 
-**Findings, not changed in this round.** (1) `GET /api/admin/students` still counts exams per student with subqueries: about 553,000 reads per call on the test data, no cache. Fix next (read the totals from `users`, needs lifetime totals columns). (2) Two version bumps per sync with both exams and topics could become one if the two batches were merged. (3) Totals on the dashboard keep the exams of deleted accounts (they hold no identity); "Topic rows" is an upper bound that does not shrink after deletions.
+**Findings of the first round.** (1) and (2) are fixed in 5k-2 (Students list reads about 1,200 rows; one batch, one version step). (3) Totals on the dashboard keep the exams of deleted accounts (they hold no identity); "Topic rows" is an upper bound that does not shrink after deletions.
+
+### 5k-2. Follow-up (2026-12-11): admin flash, cheaper Students list, fewer writes
+
+**Run in the D1 console BEFORE uploading** (saved as `db/migrate-quota-followup.sql`; needs the 5k migration already run; a fresh database needs only `db/schema.sql`): part 1 three `ALTER TABLE` lines (lifetime totals `all_exams`, `all_attempted`, `all_correct`), part 2 `DROP TRIGGER IF EXISTS attempts_rollup;`, part 3 the new trigger as one statement on its own (CREATE to END;), part 4 the totals rebuild. Do it when nobody is submitting an exam; the old code keeps working with the new trigger (it bumps the version twice, so devices just do full pulls until the upload). Check with `SELECT all_exams FROM users LIMIT 3;` and `SELECT name FROM sqlite_master WHERE type='trigger';`.
+
+1. **The flashing admin page [Certain, reproduced with `backend-tests/fe/probe-return.mjs`].** There is no timer in `admin.html`. Coming back to the tab after more than 15 seconds on Content called `show(true)`, which threw away the configuration and the question cache, re-read GitHub, downloaded every question file again, and drew the page inside the fade-and-rise entrance animation, even when nothing had changed. In production that was 1 API request (a GitHub read through `/api/admin/config`, 0 database rows) plus 53 question files (about 396 KB, each fetched with a changing `?v=` so never cached) per return; 3 returns in a minute meant 3 flashes. That the owner's "every 30 seconds" is tab or window switching is **[Likely]** (the page has no periodic trigger), not proven.
+   Now: a tab return updates only the label; on Content, at most every 5 minutes, one quiet configuration check runs and the page is redrawn only if GitHub really differs. Opening another page after a minute re-reads the configuration (one request) but keeps the downloaded question files; the Refresh button reloads them. A redraw of the page you are on has no entrance animation, and is skipped completely when the content is identical (focus, typed text and scroll stay). A manual Refresh keeps the menu and the page and only redraws what changed. No hidden polling: the only timer is a text-only ticker for the label and countdown (every 30 s, every second during a cooldown, stopped while the tab is hidden), and the test asserts that an idle page makes no request.
+2. **"Updated N min ago" and the Refresh countdown.** The label sits next to Refresh (hidden on phones; the same text is in the button's title and spoken label). During the 10-minute wait the button shows `m:ss`, stays focusable and is marked `aria-disabled`; clicking it then reloads the site content (GitHub) and says when the dashboard numbers can be refreshed again, without asking the server for a recount.
+3. **Students list.** `GET /api/admin/students` reads the lifetime totals from the `users` row (one pass over the accounts) instead of four subqueries per student, and is cached 2 minutes (`adminStudentsCacheMinutes`). `remove`, `unblock`, `make_admin`, `remove_admin` and an account deletion drop the cache, so the list never shows an action as undone. The numbers shown are lifetime (all reset epochs) exactly as before.
+4. **Fewer writes per sync.** The exam rows and the topic rows now go in ONE batch. The trigger's single `users` update carries the version bump with the totals (epoch and lifetime), so an exam needs no separate bump; a topic-only sync carries one explicit bump. If exams were sent but none was really inserted (a concurrent request stored them first) while a topic changed, one corrective bump follows the commit (rare; this branch is not covered by a test). `daily` costs one write per exam, which is the minimum for an exact per-day rollup; `user_weeks` costs 0 when the row exists (ignored insert), 1 for a student's first exam of a week. With N exams in one sync the trigger writes the `users` row N times (one per stored exam), which is what keeps a repeated exam from ever being counted twice.
+
+**Measured (same 183,000-exam test database)**
+
+| Route | Before this follow-up | After |
+| --- | --- | --- |
+| Sync, 1 exam + 1 topic | 8 rows written, 10 read, 8 calls | **6 written**, 8 read, 7 calls |
+| Sync, exam only | 6 written [Likely, derived: 8 minus the topic row and its bump] | **5 written** |
+| Sync, topic only | 2 written | 2 written |
+| Biggest sync (30 exams, 40 topics, settings) | 195 written | 193 written |
+| `GET /api/admin/students`, uncached | about 552,700 reads | **about 1,200 reads**, 0 when cached |
+| Admin summary, uncached | about 11,400 reads | about 12,000 reads (not changed in this follow-up; the small difference is the test data) |
+
+**Writes per stored exam (with its topic update): 8 before, 6 now.** The exam row and its two indexes 3, the user row 1, the daily rollup 1, the topic row 1.
+
+**Expected cost per student per day** (usage assumptions **[Guessing]**, per-route numbers **[Certain]** for the local database): normal day (5 exams, 12 pulls of which 1 full) about 150 reads and 33 writes; heavy exam night (15 exams, 25 pulls of which 3 full) about 410 reads and 96 writes. For 600 students: normal day 88,000 reads (1.8% of 5 million) and 19,800 writes (**20%** of 100,000); a night when every student does 15 exams 245,000 reads (5%) and 57,600 writes (**58%**, down from 76%). Admin: one summary recount about 12,000 reads, one Students list about 1,200 reads.
+
+**Still not verified [Certain, not run]:** the migration in the real D1 console, the real Workers CPU time, the admin page on a real phone (the layout rule that hides the label under 36rem is untested on a device), and `env.ASSETS` config reading on Cloudflare.
 
 ## 6. Recipes for adding features
 
@@ -346,13 +375,14 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 294 passed, 0 failed
-node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 37 passed, 0 failed
-node run-frontend.mjs   # front end in jsdom, all parts: expect 472 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
+node run.mjs            # backend: expect 305 passed, 0 failed
+node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 44 passed, 0 failed
+node fe/probe-return.mjs   # prints what a tab return costs (API calls, file downloads, re-renders); ADMIN_HTML=path tries another admin.html
+node run-frontend.mjs   # front end in jsdom, all parts: expect 484 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
 ```
 
-Front-end parts (`backend-tests/fe/`): `sync` 56, `import` 23, `account` 114, `admin` 121, `pages` 158. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
+Front-end parts (`backend-tests/fe/`): `sync` 56, `import` 23, `account` 114, `admin` 133, `pages` 158. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
 
 ```
 ```
@@ -383,7 +413,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 294 of 294, quota meter 37 of 37, front end 472 of 472 in five parts (jsdom). Quota optimisation round (5k): built and tested in the sandbox, needs the SQL in 5k before the upload.
+Test status: backend 305 of 305, quota meter 44 of 44, front end 484 of 484 in five parts (jsdom). Quota optimisation round (5k) and its follow-up (5k-2): committed and live after the SQL; the follow-up needs the 5k-2 SQL before its upload.
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).

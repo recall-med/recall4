@@ -21,7 +21,12 @@ body.rc-body { background: var(--bg); color: var(--text); font-family: var(--fon
 .rc-main { min-width: 0; padding: 1.1rem 1.5rem 4rem; width: 100%; max-width: calc(var(--max-width) + 3rem); margin: 0 auto; box-sizing: border-box; }
 .rc-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; min-height: 2.75rem; }
 .rc-head .breadcrumb { margin: 0; flex-wrap: wrap; }
-.rc-tools { display: flex; gap: .4rem; flex: none; }
+.rc-tools { display: flex; align-items: center; gap: .4rem; flex: none; }
+.rc-upd { font: 400 .8125rem var(--font-body); color: var(--text-3); white-space: nowrap; margin-right: .25rem; }
+.rc-rf--wait { width: auto; padding: 0 .65rem; gap: .4rem; cursor: default; color: var(--text-3); }
+.rc-rf--wait:hover { background: var(--surface); border-color: var(--border-strong); color: var(--text-3); }
+.rc-rf__t { font: 600 .8125rem var(--font-body); font-variant-numeric: tabular-nums; }
+@media (max-width: 36rem) { .rc-upd { display: none; } }   /* on a phone the same text is in the button's title and its spoken label */
 .rc-wide { max-width: none; }
 .rc-gap { height: 1.25rem; }
 

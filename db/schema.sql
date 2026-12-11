@@ -20,7 +20,11 @@ CREATE TABLE users (
   stat_correct INTEGER NOT NULL DEFAULT 0,
   stat_time INTEGER NOT NULL DEFAULT 0,
   last_exam_at INTEGER,
-  first_exam_at INTEGER
+  first_exam_at INTEGER,
+  -- Lifetime totals (all reset epochs, what the admin Students list shows); never zeroed by a reset, zeroed when an admin removes the student.
+  all_exams INTEGER NOT NULL DEFAULT 0,
+  all_attempted INTEGER NOT NULL DEFAULT 0,
+  all_correct INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE scopes (
@@ -67,13 +71,18 @@ CREATE TABLE user_weeks (
 ) WITHOUT ROWID;
 
 -- Fires only for rows that were really inserted, so a repeated (ignored) attempt is never counted twice.
+-- ONE users-row write per inserted exam carries the version bump, the epoch totals, the lifetime totals and first/last exam.
 CREATE TRIGGER attempts_rollup AFTER INSERT ON attempts
 BEGIN
   UPDATE users SET
+    data_version = data_version + 1,
     stat_exams = stat_exams + (reset_epoch = NEW.epoch),
     stat_attempted = stat_attempted + (reset_epoch = NEW.epoch) * COALESCE(NEW.attempted, 0),
     stat_correct = stat_correct + (reset_epoch = NEW.epoch) * COALESCE(NEW.correct, 0),
     stat_time = stat_time + (reset_epoch = NEW.epoch) * COALESCE(NEW.time_sec, 0),
+    all_exams = all_exams + 1,
+    all_attempted = all_attempted + COALESCE(NEW.attempted, 0),
+    all_correct = all_correct + COALESCE(NEW.correct, 0),
     last_exam_at = MAX(COALESCE(last_exam_at, 0), NEW.created_at),
     first_exam_at = COALESCE(first_exam_at, NEW.created_at)
   WHERE uid = NEW.uid;

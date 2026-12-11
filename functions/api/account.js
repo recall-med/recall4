@@ -5,6 +5,7 @@
 // and the sign-in must be recent (within 10 minutes).
 
 import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
+import { dropStudentsCache } from '../_lib/config.js';
 
 export async function onRequest({ request, env, data }) {
   try {
@@ -26,6 +27,7 @@ export async function onRequest({ request, env, data }) {
       env.DB.prepare('DELETE FROM user_weeks WHERE uid = ?').bind(uid),   // the only per-person rollup row; the daily rollup holds no identity
       env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(uid),
     ]);
+    await dropStudentsCache(new URL(request.url).origin);
     return json({ ok: true, deleted: true });
   } catch (err) {
     return errorResponse(err);

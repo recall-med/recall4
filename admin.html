@@ -121,14 +121,37 @@ async function adminFetch(url, opts) {
   let res = await call(false); if (res.status === 401) res = await call(true);
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
+// "Updated N min ago" and the Refresh countdown: text only, no requests. One light timer runs while this tab is visible
+// (every second during a cooldown, otherwise every 30 seconds) and stops when the tab is hidden.
+let skew = 0, stampTimer = 0;   // skew: server clock minus this device's clock
+const waitMs = () => (data && data.nextRefreshAt ? data.nextRefreshAt - (Date.now() + skew) : 0);
+const clock = (ms) => { const t = Math.max(1, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function ago() {
+  if (!data || !data.generatedAt) return '';
+  const m = Math.floor((Date.now() + skew - data.generatedAt) / 60000);
+  return m < 1 ? 'Updated just now' : m < 60 ? 'Updated ' + m + ' min ago' : 'Updated ' + Math.floor(m / 60) + ' h ago';
+}
+function stamp() {
+  clearTimeout(stampTimer);
+  const u = $('upd'), b = $('rf'), t = $('rft'); if (!u || !b || !t) return;
+  const w = waitMs(), a = ago();
+  u.textContent = a;
+  b.classList.toggle('rc-rf--wait', w > 0); t.hidden = w <= 0; t.textContent = w > 0 ? clock(w) : '';
+  if (w > 0) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+  b.title = w > 0 ? 'Next refresh possible in ' + clock(w) + (a ? '. ' + a : '') : 'Refresh data' + (a ? '. ' + a : '');
+  b.setAttribute('aria-label', w > 0 ? 'Refresh data, available in ' + clock(w) : 'Refresh data');
+  if (!document.hidden) stampTimer = setTimeout(stamp, w > 0 ? 1000 : 30000);
+}
 async function load(refresh) {
   if (loading) return; loading = true;
   try {
     const r = await adminFetch('/api/admin/summary' + (refresh ? '?refresh=1' : ''));
     if (r.status === 403) { root.innerHTML = '<div class="rc-msg">This account is not an administrator.<br><button class="btn btn--ghost" id="so" style="margin-top:12px">Sign out</button></div>'; $('so').onclick = () => window.__prov.signOut(); return; }
     if (!r.body || !r.body.ok) throw new Error('bad');
+    skew = (r.body.serverNow || Date.now()) - Date.now();
     data = r.body; if (refresh && r.body.refreshedTooSoon) toast('Already up to date. The next refresh is possible in ' + Math.max(1, Math.ceil((r.body.retryAfterSec || 60) / 60)) + ' min.'); if (refresh) { baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
-    const back = restore(myUid); renderShell(); renderBar(); if (back && !refresh) toast('Restored ' + plural(back, 'unsaved change') + ' from this browser.'); show();
+    if (refresh && $('pane')) { stamp(); show(true); }   // a manual Refresh keeps the page, the menu and the scroll position; only changed content is redrawn
+    else { const back = restore(myUid); renderShell(); renderBar(); if (back) toast('Restored ' + plural(back, 'unsaved change') + ' from this browser.'); show(); }
   } catch (e) {
     root.innerHTML = '<div class="rc-msg">Could not load the dashboard. Check your connection.<br><button class="btn btn--ghost" id="rt" style="margin-top:12px">Try again</button></div>';
     $('rt').onclick = () => load(true);
@@ -316,7 +339,26 @@ async function discardDraft() {
   draft.ops = []; changed(); if ($('pane')) show(true); toast('Unsaved changes discarded.'); return true;
 }
 window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && myUid && !saving && parseRoute().sec === 'content' && Date.now() - baseAt > 15000) show(true); });
+// Coming back to this tab: update the "Updated ... ago" label, and (on Content, at most every 5 minutes) check quietly whether GitHub changed.
+// Nothing is re-rendered, flashed or re-downloaded unless the site configuration really is different; no timer polls the server.
+let lastSilent = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  stamp();
+  if (data && baseCfg && myUid && !saving && parseRoute().sec === 'content' && Date.now() - Math.max(baseAt, lastSilent) > 300000) silentCfgCheck();
+});
+async function silentCfgCheck() {
+  lastSilent = Date.now();
+  let r = null; try { r = await adminFetch('/api/admin/config'); } catch (e) { return; }   // offline or an error: keep what is shown
+  if (!r || r.status !== 200 || !r.body || !r.body.ok || !baseCfg) return;
+  const nb = fixCfg(r.body.config), nf = Array.isArray(r.body.files) ? new Set(r.body.files) : null;
+  const sig = (c, f) => JSON.stringify([c.modules, f ? [...f].sort() : null]);
+  const same = sig(nb, nf) === sig(baseCfg, repoFiles);
+  baseAt = Date.now();
+  if (same) return;   // nothing changed on GitHub: the page stays exactly as it is
+  baseCfg = nb; repoFiles = nf; cfgErr = ''; pruneOps(); recompute();
+  if ($('pane') && !saving) show(true);
+}
 window.addEventListener('storage', (e) => {   // the same admin in another tab changed the draft
   if (e.key !== DKEY || !myUid || !data) return;
   restore(myUid); renderBar(); if ($('pane')) show(true);
@@ -367,23 +409,39 @@ function renderShell() {
     Object.entries(SECTIONS).map(([k, v]) => '<a href="#' + k + '" data-sec="' + k + '">' + ic(k) + '<span>' + v + '</span></a>').join('') + '</nav></aside>' +
     '<main class="rc-main"><div class="rc-head"><div class="rc-crumbs" id="crumbs"></div><div class="rc-tools">' +
     '<a class="icon-btn" href="./" title="Back to Recall" aria-label="Back to Recall">' + ic('app') + '</a>' +
-    '<button class="icon-btn" id="rf" type="button" title="Refresh data" aria-label="Refresh data">' + ic('refresh') + '</button>' +
+    '<span class="rc-upd" id="upd"></span>' +
+    '<button class="icon-btn rc-rf" id="rf" type="button" title="Refresh data" aria-label="Refresh data">' + ic('refresh') + '<span class="rc-rf__t" id="rft" hidden></span></button>' +
     '<button class="icon-btn" id="so" type="button" title="Sign out" aria-label="Sign out">' + ic('logout') + '</button></div></div><div id="pane"><div class="rc-msg">Loading…</div></div></main></div>';
-  $('rf').onclick = () => load(true);
+  $('rf').onclick = () => {
+    const w = waitMs();
+    if (w <= 0) { load(true); return; }
+    // The dashboard numbers are limited to one recount per 10 minutes, but the site content (read from GitHub) can always be reloaded.
+    baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]);
+    if ($('pane')) show(true);
+    toast('Content reloaded. The dashboard numbers can be refreshed again in ' + clock(w) + '.');
+  };
+  stamp();
   $('so').onclick = async () => { if (dirty() && !(await confirmDialog({ title: 'Sign out with unsaved changes?', message: 'You have ' + plural(draft.ops.length, 'unsaved change') + '. They stay in this browser and come back when you sign in again with this account.', ok: 'Sign out', danger: true }))) return; window.__prov.signOut(); };
 }
 window.addEventListener('hashchange', () => { if (data && $('pane')) show(); });
+let lastKey = '', lastHtml = '';
 async function show(keep) {
   const my = ++renderId, { sec, parts } = parseRoute(), y = window.scrollY;
-  // Keep in step with GitHub: after 15 seconds the configuration and the file list are read again, so a topic deleted or added there appears here
-  if (sec === 'content' && baseCfg && !saving && Date.now() - baseAt > 15000) { baseCfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
+  // Keep in step with GitHub: when you open another page after a minute, the configuration and the file list are read again (one request),
+  // so a topic deleted or added there appears here. The downloaded question files are kept; Refresh reloads them.
+  if (sec === 'content' && baseCfg && !saving && Date.now() - baseAt > 60000) baseCfg = null;
   document.querySelectorAll('#nav a').forEach((a) => { if (a.dataset.sec === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const pane = $('pane'); if (!pane) return;
   if (!keep) pane.innerHTML = '<div class="rc-msg">Loading…</div>'; crumbs([[SECTIONS[sec]]]);
   let html = '';
   try { html = await VIEWS[sec](parts); } catch (e) { html = '<div class="rc-msg">' + esc(e && e.message ? e.message : 'Something went wrong.') + '</div>'; }
   if (my !== renderId || !$('pane')) return;
-  $('pane').innerHTML = '<div class="page-enter">' + html + '</div>'; window.scrollTo(0, keep ? y : 0);
+  const rkey = sec + '/' + parts.join('/');
+  // Same page, same content: leave the screen exactly as it is (no flash, focus and typed text stay).
+  if (keep && rkey === lastKey && html === lastHtml) return;
+  lastKey = rkey; lastHtml = html;
+  // A refresh of the page you are on does not fade or rise in again; only moving to another page does.
+  $('pane').innerHTML = '<div' + (keep ? '' : ' class="page-enter"') + '>' + html + '</div>'; window.scrollTo(0, keep ? y : 0);
   if (sec === 'content') afterContent();
 }
 function crumbs(items) { $('crumbs').innerHTML = '<nav class="breadcrumb" aria-label="Breadcrumb">' + items.map((c, i) => (i === items.length - 1 ? '<span class="breadcrumb__current">' + esc(c[0]) + '</span>' : '<a class="breadcrumb__link" href="' + c[1] + '">' + esc(c[0]) + '</a><span class="breadcrumb__sep">' + chevSvg + '</span>')).join('') + '</nav>'; }

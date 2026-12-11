@@ -2,8 +2,10 @@
 // Body: { baseEpoch, deviceId, scopes?, attempts?, settings? }
 // Merges the device's changes into the account and returns the merged result.
 // Safe to retry: attempts are INSERT OR IGNORE, merges are idempotent.
-// Every batch that changes something also raises users.data_version by one (same batch, so it is atomic); the response says
-// whether this device's known version was current, so it can skip a full pull afterwards (see inSync below).
+// The exam rows and the topic rows go in ONE batch. Every change raises users.data_version in the same batch (atomic): an inserted
+// exam raises it through the attempts_rollup trigger, which already writes the user row for the totals (no extra write); a batch with
+// only topic changes carries one explicit bump. The response says whether this device's known version was current, so it can skip
+// a full pull afterwards (see inSync below).
 
 import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
 import { touchUser, readCounters, buildState, parseJson } from '../_lib/db.js';
@@ -75,7 +77,7 @@ function parseBody(body, now) {
 const BUMP = 'UPDATE users SET data_version = data_version + 1 WHERE uid = ?';
 
 // Writes merged scope rows with compare-and-set; returns the keys that lost a race.
-async function writeScopes(db, uid, epoch, scopes, keys, now) {
+async function writeScopes(db, uid, epoch, scopes, keys, extra) {
   const rows = new Map();
   if (keys.length) {
     const ph = keys.map(() => '?').join(',');
@@ -114,14 +116,26 @@ async function writeScopes(db, uid, epoch, scopes, keys, now) {
     }
     meta.push(key);
   }
+  // `extra` = the exam inserts, written first in the same batch. Their trigger raises the version; with no exam rows a topic
+  // change carries its own bump.
   const lost = [];
-  let bumped = 0;
-  if (stmts.length) {
-    const results = await db.batch([...stmts, db.prepare(BUMP).bind(uid)]);
-    bumped = 1;
-    results.slice(0, stmts.length).forEach((r, idx) => { if (!r.meta || r.meta.changes === 0) lost.push(meta[idx]); });
+  let bumped = 0, inserted = 0;
+  const needBump = stmts.length > 0 && extra.length === 0;
+  const batch = [...extra, ...stmts, ...(needBump ? [db.prepare(BUMP).bind(uid)] : [])];
+  if (batch.length) {
+    const results = await db.batch(batch);
+    if (needBump) bumped = 1;
+    // one statement = one exam; its changes figure may include the trigger's own writes, so only "more than 0" is trusted
+    results.slice(0, extra.length).forEach((r) => { if (r.meta && r.meta.changes > 0) inserted++; });
+    results.slice(extra.length, extra.length + stmts.length).forEach((r, idx) => { if (!r.meta || r.meta.changes === 0) lost.push(meta[idx]); });
+    // Exams were sent but none was really inserted (a concurrent request stored them first) while a topic changed: the
+    // version must still move after this commit, so devices that pulled earlier ask again.
+    if (extra.length && !inserted && stmts.length > lost.length) {
+      await db.prepare(BUMP).bind(uid).run();
+      bumped = 1;
+    }
   }
-  return { lost, merged, bumped };
+  return { lost, merged, bumped, inserted };
 }
 
 export async function onRequest({ request, env, data }) {
@@ -155,6 +169,7 @@ export async function onRequest({ request, env, data }) {
     // ---- attempts (idempotent, rate-limited) ----
     const accepted = [];
     const rejected = [];
+    const insertStmts = [];   // written together with the topic rows below
     if (!stale && req.attempts.length) {
       const ids = req.attempts.map((a) => a.attemptId);
       const ph = ids.map(() => '?').join(',');
@@ -174,16 +189,15 @@ export async function onRequest({ request, env, data }) {
           if (budget > 0) { toInsert.push(a); budget--; }
           else rejected.push({ attemptId: a.attemptId, reason: 'rate_limited' });
         }
-        if (toInsert.length) {
-          await db.batch([...toInsert.map((a) => db.prepare(
+        for (const a of toInsert) {
+          insertStmts.push(db.prepare(
             'INSERT OR IGNORE INTO attempts (uid, attempt_id, epoch, created_at, client_ts, module, exam_type, ' +
             'subject, sub_subject, scope, score, correct, total, attempted, time_sec, review) ' +
             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
           ).bind(uid, a.attemptId, epoch, now, a.clientTs, a.module, a.examType, a.subject, a.subSubject,
             a.scope, a.score, a.correct, a.total, a.attempted, a.timeSec,
-            a.review ? JSON.stringify(a.review) : null)), db.prepare(BUMP).bind(uid)]);
-          bumps++;
-          for (const a of toInsert) accepted.push(a.attemptId);
+            a.review ? JSON.stringify(a.review) : null));
+          accepted.push(a.attemptId);
         }
       }
     } else if (stale && req.attempts.length) {
@@ -193,10 +207,10 @@ export async function onRequest({ request, env, data }) {
     // ---- scopes (compare-and-set, up to 5 rounds with jittered backoff) ----
     let pending = Object.keys(scopes);
     const mergedAll = {};
-    for (let round = 0; round < 5 && pending.length; round++) {
+    for (let round = 0; round < 5 && (pending.length || (round === 0 && insertStmts.length)); round++) {
       if (round > 0) await new Promise((r) => setTimeout(r, 15 + Math.random() * 60 * round)); // jittered backoff
-      const { lost, merged, bumped } = await writeScopes(db, uid, epoch, scopes, pending, now);
-      bumps += bumped;
+      const { lost, merged, bumped, inserted } = await writeScopes(db, uid, epoch, scopes, pending, round === 0 ? insertStmts : []);
+      bumps += bumped + inserted;   // every inserted exam raised the version once, through the trigger
       for (const k of pending) if (!lost.includes(k)) mergedAll[k] = merged[k];
       pending = lost;
     }

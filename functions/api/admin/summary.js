@@ -28,7 +28,8 @@ export async function onRequest({ request, env, data }) {
         const wantsNew = url.searchParams.get('refresh') === '1';
         // A refresh inside the gap (or any request in low-load mode) is answered from the cache and says when a new one is allowed.
         if (!wantsNew || age < gapMs || cfgFile.lowLoadMode) {
-          return json({ ...body, cached: true, refreshedTooSoon: wantsNew && age < gapMs, retryAfterSec: wantsNew ? Math.max(0, Math.ceil((gapMs - age) / 1000)) : 0 });
+          const nextRefreshAt = (body.generatedAt || 0) + (cfgFile.lowLoadMode ? ttlSec * 1000 : gapMs);
+          return json({ ...body, cached: true, refreshedTooSoon: wantsNew && age < gapMs, retryAfterSec: wantsNew ? Math.max(0, Math.ceil((gapMs - age) / 1000)) : 0, serverNow: Date.now(), nextRefreshAt });
         }
       }
     }
@@ -134,7 +135,7 @@ export async function onRequest({ request, env, data }) {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + ttlSec },
       }));
     }
-    return json({ ...body, cached: false, refreshedTooSoon: false, retryAfterSec: 0 });
+    return json({ ...body, cached: false, refreshedTooSoon: false, retryAfterSec: 0, serverNow: Date.now(), nextRefreshAt: body.generatedAt + (cfgFile.lowLoadMode ? ttlSec * 1000 : gapMs) });
   } catch (err) {
     return errorResponse(err);
   }

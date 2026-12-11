@@ -409,6 +409,45 @@ try {
     check('popups: the account window now plays a closing animation too (is-closing before display none)', (() => { const m = S4.w.document.getElementById('account-modal'); S4.w.RecallLayers.show(m); S4.w.RecallLayers.hide(m); return m.classList.contains('is-closing') && m.style.display !== 'none'; })());
     await sleep(400);
     await sleep(500); await sleep(500); S4.close();
+
+    // ---- Coming back to the tab: no flash, no hidden polling, "Updated ... ago" and the Refresh countdown (follow-up round) ----
+    {
+      const R = await page('admin1', '#content');
+      await sleep(3500);
+      const rlog = [], of = R.fetch; R.fetch = (u, i) => { rlog.push(String(u)); return of(u, i); };
+      let renders = 0, animated = 0;
+      new R.MutationObserver((ml) => ml.forEach((m) => m.addedNodes.forEach((n) => { renders++; if (n.classList && n.classList.contains('page-enter')) animated++; }))).observe(R.document.getElementById('pane'), { childList: true });
+      R.eval('window.__off = 0; (function () { var n = Date.now; Date.now = function () { return n() + window.__off; }; })();');
+      const back = async (sec) => { R.__off += sec * 1000; rlog.length = 0; renders = 0; animated = 0; R.document.dispatchEvent(new R.Event('visibilitychange')); await sleep(1800); };
+      // the label and the countdown
+      const upd = R.document.getElementById('upd').textContent, rf = R.document.getElementById('rf'), rft = R.document.getElementById('rft');
+      check('header: an "Updated ..." label sits next to Refresh', /^Updated (just now|\d+ min ago|\d+ h ago)$/.test(upd), upd);
+      check('Refresh button: during the 10-minute wait it shows a countdown (m:ss), says so for screen readers, and stays focusable', !rft.hidden && /^\d{1,2}:\d\d$/.test(rft.textContent) && rf.getAttribute('aria-disabled') === 'true' && /available in/.test(rf.getAttribute('aria-label')) && !rf.disabled, J([rft.hidden, rft.textContent, rf.getAttribute('aria-label')]));
+      const t1 = rft.textContent; await sleep(2200);
+      check('the countdown moves on by itself (text only)', R.document.getElementById('rft').textContent !== t1 || t1 === '0:01', t1 + ' -> ' + R.document.getElementById('rft').textContent);
+      rlog.length = 0; rf.click(); await sleep(600);
+      check('clicking Refresh during the wait recounts nothing on the server (no summary request), reloads the site content, and says when the numbers can be refreshed', rlog.filter((u) => u.includes('/api/admin/summary')).length === 0 && /Content reloaded\. The dashboard numbers can be refreshed again in \d+:\d\d/.test(R.document.querySelector('.rc-toasts').textContent), J([rlog, R.document.querySelector('.rc-toasts').textContent]));
+      check('tab return: the source has no setInterval (nothing polls the server)', !/setInterval/.test(html));
+      await back(20);
+      check('tab return after 20 s on Content: no request at all, no re-render, no animation (it used to re-download every question file and fade in again)', rlog.length === 0 && renders === 0 && animated === 0, J([rlog, renders, animated]));
+      await back(20); await back(20);
+      check('three quick returns in a row still cost nothing and redraw nothing', rlog.length === 0 && renders === 0);
+      await back(400);
+      check('tab return after 6 minutes: ONE quiet configuration check, nothing downloaded again, and since GitHub did not change nothing is redrawn', rlog.filter((u) => u.includes('/api/admin/config')).length === 1 && rlog.length === 1 && renders === 0 && animated === 0, J([rlog, renders, animated]));
+      R.localStorage.setItem('rc_admin_draft_v1', R.localStorage.getItem('rc_admin_draft_v1') || '');
+      rlog.length = 0; renders = 0;
+      R.dispatchEvent(new R.StorageEvent('storage', { key: 'rc_admin_draft_v1' })); await sleep(1500);
+      check('a refresh of the page you are on with identical content leaves the screen untouched (no re-render)', renders === 0, String(renders));
+      await sleep(3000);
+      check('idle for several seconds: still no request', rlog.filter((u) => u.includes('/api/')).length === 0, J(rlog));
+      R.__off += 11 * 60 * 1000; await sleep(1500);
+      check('after the wait the countdown is gone and Refresh is plain again', R.document.getElementById('rft').hidden && !R.document.getElementById('rf').hasAttribute('aria-disabled'), R.document.getElementById('rf').outerHTML.slice(0, 200));
+      const y0 = R.document.getElementById('nav').querySelectorAll('a').length; rlog.length = 0; renders = 0; animated = 0;
+      R.document.getElementById('rf').click(); await sleep(2500);
+      check('Refresh after the wait asks the server once (refresh=1), keeps the menu and the page, and plays no entrance animation', rlog.filter((u) => u.includes('/api/admin/summary?refresh=1')).length === 1 && R.document.querySelectorAll('#nav a').length === y0 && animated === 0 && /#content/.test(R.location.hash), J([rlog.filter((u) => u.includes('/api/')), animated, R.location.hash]));
+      R.close();
+    }
+
   }
 
 

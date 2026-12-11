@@ -6,6 +6,7 @@
 // unblock: lets the account sync again (its data stays deleted).
 import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin, isOwner } from '../../_lib/admin.js';
+import { dropStudentsCache } from '../../_lib/config.js';
 
 export async function onRequest({ request, env, data }) {
   try {
@@ -23,6 +24,7 @@ export async function onRequest({ request, env, data }) {
       if (isOwner(env, uid)) throw new HttpError(400, 'owner_fixed', 'An owner stays an admin');
       if (body.action === 'make_admin' && row.blocked) throw new HttpError(400, 'blocked', 'Unblock this account first');
       await env.DB.prepare('UPDATE users SET is_admin = ? WHERE uid = ?').bind(body.action === 'make_admin' ? 1 : 0, uid).run();
+      await dropStudentsCache(new URL(request.url).origin);
       return json({ ok: true, action: body.action });
     }
     if (body.action === 'remove' && (isOwner(env, uid) || row.is_admin)) throw new HttpError(400, 'cannot_remove_admin', 'Remove admin rights first, then remove the account');
@@ -31,11 +33,12 @@ export async function onRequest({ request, env, data }) {
         env.DB.prepare('DELETE FROM attempts WHERE uid = ?').bind(uid),
         env.DB.prepare('DELETE FROM scopes WHERE uid = ?').bind(uid),
         env.DB.prepare('DELETE FROM user_weeks WHERE uid = ?').bind(uid),
-        env.DB.prepare("UPDATE users SET blocked = 1, settings = '{}', session = NULL, reset_epoch = reset_epoch + 1, session_version = session_version + 1, data_version = data_version + 1, stat_exams = 0, stat_attempted = 0, stat_correct = 0, stat_time = 0, last_exam_at = NULL, first_exam_at = NULL WHERE uid = ?").bind(uid),
+        env.DB.prepare("UPDATE users SET blocked = 1, settings = '{}', session = NULL, reset_epoch = reset_epoch + 1, session_version = session_version + 1, data_version = data_version + 1, stat_exams = 0, stat_attempted = 0, stat_correct = 0, stat_time = 0, all_exams = 0, all_attempted = 0, all_correct = 0, last_exam_at = NULL, first_exam_at = NULL WHERE uid = ?").bind(uid),
       ]);
     } else {
       await env.DB.prepare('UPDATE users SET blocked = 0 WHERE uid = ?').bind(uid).run();
     }
+    await dropStudentsCache(new URL(request.url).origin);
     return json({ ok: true, action: body.action });
   } catch (err) {
     return errorResponse(err);

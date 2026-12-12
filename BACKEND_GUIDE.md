@@ -230,7 +230,7 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 
 ## 5i. Branded email links page (2026-12-07)
 
-**What:** `auth-action.html` is the page Firebase's emailed links open once the template's **Customize action URL** is set to `https://recall-med.pages.dev/auth-action`. Firebase adds `?mode=verifyEmail|resetPassword|recoverEmail&oobCode=...`; the page applies the code itself and never signs anyone in. It uses the app's own stylesheets (`styles.css`, `account.css`) plus `assets/css/auth-action.css`, the Recall logo (`assets/images/brand.png`, `brand-dark.png`, cropped and resized from the owner's `branding_with_name.png`), English with an Arabic line under each message, light and dark (same `dqb_theme` choice as the app), 44 px buttons, no emoji.
+**What:** `auth-action.html` is the page Firebase's emailed links open once the template's **Customize action URL** is set to `https://recall-med.pages.dev/auth-action`. Firebase adds `?mode=verifyEmail|resetPassword|recoverEmail&oobCode=...`; the page applies the code itself and never signs anyone in. It uses the app's own stylesheets (`styles.css`, `account.css`) plus `assets/css/auth-action.css`, the Recall logo (`assets/images/brand.png`, `brand-dark.png`, cropped and resized from the owner's `branding_with_name.png`), English only (Arabic removed 2026-12-11 at the owner's request), light and dark (same `dqb_theme` choice as the app), 44 px buttons, no emoji.
 
 **States:** busy; verified; link expired or used (points to Open Recall and Resend email); no connection (Try again, never a false "expired"); reset form (checks the code first, shows the address, 6 character minimum, both fields must match, Firebase's own refusals shown; success "Password updated"); email-change undo; no or unknown parameters (explains the page). Strings are written with `textContent` only (an address from the server cannot become markup); the code is never written into the page; `continueUrl` is used only when it points to this same site.
 
@@ -242,7 +242,7 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 
 ## 5j. Branded verification email from our own Gmail (2026-12-08)
 
-**What:** instead of Firebase's plain email, the verification email is sent from the project Gmail (`recall.znu@gmail.com`) in Recall's look: dark card, the Recall logo, one big button, English and Arabic. The button opens our own `auth-action.html` page (section 5i) with Firebase's one-time code, so Firebase's console setting for a custom action URL (blocked) is not needed. **Ships OFF.**
+**What:** instead of Firebase's plain email, the verification email is sent from the project Gmail (now `recall.vaults@gmail.com`; the first account, `recall.znu@gmail.com`, got stuck on a Google security hold) in Recall's look: a clean light card, a live-text Recall wordmark that links to the app (no image), one big button, English only (redesigned 2026-12-11). The button opens our own `auth-action.html` page (section 5i) with Firebase's one-time code, so Firebase's console setting for a custom action URL (blocked) is not needed. **Ships OFF.**
 
 **Flow:** the app (sign-up, or Resend) calls `POST /api/send-verification` with the person's own token (the one route an unverified token may call, see `_middleware.js`). The server asks Firebase for a verification link through the Identity Toolkit REST API (service-account access token, WebCrypto RS256, `functions/_lib/googleauth.js`), takes the `oobCode`, builds `https://recall-med.pages.dev/auth-action?mode=verifyEmail&oobCode=...`, and sends the message over SMTP to `smtp.gmail.com:465` with TLS (`functions/_lib/mail.js`, Cloudflare `cloudflare:sockets`, no npm package; loaded only when a mail is sent). Wording: `functions/_lib/verifymail.js`.
 
@@ -251,7 +251,7 @@ Pages rebuilt from scratch (old markup and ~300 lines of CSS removed; nothing of
 **Secrets (owner only, Cloudflare dashboard, encrypted; never in the repo, a chat or a zip):**
 - `FIREBASE_SERVICE_ACCOUNT` = the whole JSON text of a key for a dedicated service account (suggested name `recall-mailer`, role Firebase Authentication Admin).
 - `MAIL_PASSWORD` = the 16-character Google App password of the Gmail account (no spaces).
-- `MAIL_USER` = `recall.znu@gmail.com`.
+- `MAIL_USER` = `recall.vaults@gmail.com` (the sending Gmail account).
 (`FIREBASE_PROJECT_ID` already exists.) Changes apply to the next deployment. **If a key is ever exposed:** Google Cloud console, IAM & Admin, Service Accounts, `recall-mailer`, Keys, delete the key, create a new one, update the Cloudflare secret. A leaked key could sign in as any user, so treat it like a password; delete the downloaded JSON file after pasting it.
 
 **Switching on and off:** on = edit `config/sync-config.json`, `"customVerifyEmail": true` (needs the three secrets); off = set it to `false`, or remove a secret (the route then answers 503 and the app uses Firebase's email).
@@ -330,6 +330,14 @@ The device switches take effect when a student next opens the app (the file is r
 
 **Still not verified [Certain, not run]:** the migration in the real D1 console, the real Workers CPU time, the admin page on a real phone (the layout rule that hides the label under 36rem is untested on a device), and `env.ASSETS` config reading on Cloudflare.
 
+**Update 2026-12-11 (owner feedback on the first real email, which landed in spam, showed a broken logo in the Gmail app, and used Arabic the owner did not like):**
+- **Look:** a clean light card; the brand is live text ("Recall" in a serif face, a divider, "BY KAREEM FAROUK") and a link to the app, so there is no image to drag, download or have blocked (the Gmail app showed a broken picture because an external image was not loaded). Dark colours for mail apps that honour `prefers-color-scheme`; Gmail darkens light emails by itself. English only. No hidden preheader text.
+- **Spam hygiene:** text parts are quoted-printable instead of base64 (base64 text is a small spam signal); the SMTP greeting uses a real host name (`EHLO recall-med.pages.dev`); `Auto-Submitted: auto-generated`; the link is shorter (no `lang`). Not controllable from here: a brand-new Gmail sender has no reputation, and the link domain `pages.dev` is shared with many throw-away sites. Expect the first emails to some inboxes to land in spam until people mark them Not spam. [Likely]
+- **Resend:** the first email is ours; a Resend means it may not have arrived, so Firebase's own email goes out instead (a different, Google-trusted sender). `verifyAlreadySent()` in `sync.js`; to go back to always-ours, pass `false` in `sendVerify()`.
+- **Timeouts:** Google calls abort after 8 s, each SMTP step after 8 s, and the app falls back to Firebase's email after 20 s.
+- **Arabic:** only inside the verify window: a small pill button (globe icon, "العربية" / "English") under the title translates the title, text, buttons and messages; the choice is remembered in `dqb_verify_lang`; the e-mail address stays left to right; the Account (banner) view, the sign-in view and error messages stay English.
+- **Risks to watch:** Google may put the sending account on a security hold again when a data-centre address logs in over SMTP (what happened to the first account) [Likely]; then the route answers 502 and the app falls back to Firebase's email, so nobody is stuck. If emails from Recall stop arriving, open the Gmail account and look for a security alert.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -375,11 +383,11 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 305 passed, 0 failed
+node run.mjs            # backend: expect 309 passed, 0 failed
 node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 44 passed, 0 failed
 node fe/probe-return.mjs   # prints what a tab return costs (API calls, file downloads, re-renders); ADMIN_HTML=path tries another admin.html
-node run-frontend.mjs   # front end in jsdom, all parts: expect 484 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
-node run-frontend.mjs pages   # only the part about pages and styles: expect 132 passed, about 20 seconds
+node run-frontend.mjs   # front end in jsdom, all parts: expect 504 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
+node run-frontend.mjs pages   # only the part about pages and styles: expect 167 passed, about 25 seconds
 ```
 
 Front-end parts (`backend-tests/fe/`): `sync` 56, `import` 23, `account` 114, `admin` 133, `pages` 158. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
@@ -413,7 +421,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 305 of 305, quota meter 44 of 44, front end 484 of 484 in five parts (jsdom). Quota optimisation round (5k) and its follow-up (5k-2): committed and live after the SQL; the follow-up needs the 5k-2 SQL before its upload.
+Test status: backend 309 of 309, quota meter 44 of 44, front end 504 of 504 in five parts (jsdom). Quota optimisation round (5k) and its follow-up (5k-2): committed and live after the SQL; the follow-up needs the 5k-2 SQL before its upload.
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).

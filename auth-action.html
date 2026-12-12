@@ -38,12 +38,10 @@
   <section class="aa-card" id="card" aria-live="polite" aria-busy="true">
     <div class="aa-badge aa-badge--busy" id="badge" aria-hidden="true"></div>
     <h1 class="aa-title" id="title">One moment</h1>
-    <p class="aa-title-ar" id="title-ar" lang="ar" dir="rtl">لحظة من فضلك</p>
     <p class="aa-text" id="text"></p>
-    <p class="aa-text aa-text--ar" id="text-ar" lang="ar" dir="rtl"></p>
     <form class="aa-form" id="form" hidden novalidate>
-      <label class="acct-field"><span>New password · كلمة المرور الجديدة</span><input class="acct-input" id="pw1" name="pw1" type="password" autocomplete="new-password" required></label>
-      <label class="acct-field"><span>Repeat it · أعد كتابتها</span><input class="acct-input" id="pw2" name="pw2" type="password" autocomplete="new-password" required></label>
+      <label class="acct-field"><span>New password</span><input class="acct-input" id="pw1" name="pw1" type="password" autocomplete="new-password" required></label>
+      <label class="acct-field"><span>Repeat it</span><input class="acct-input" id="pw2" name="pw2" type="password" autocomplete="new-password" required></label>
       <p class="acct-error" id="err" role="alert" aria-live="polite"></p>
       <button class="btn btn--primary acct-submit" id="save" type="submit">Save password</button>
     </form>
@@ -78,9 +76,9 @@ function render(o) {
   card.setAttribute('aria-busy', o.kind === 'busy' ? 'true' : 'false');
   badge.className = 'aa-badge aa-badge--' + o.kind;
   badge.innerHTML = ICON[o.kind] || '';
-  $('title').textContent = o.title; $('title-ar').textContent = o.titleAr || '';
-  $('text').textContent = o.text || ''; $('text-ar').textContent = o.textAr || '';
-  $('text').hidden = !o.text; $('text-ar').hidden = !o.textAr; $('title-ar').hidden = !o.titleAr;
+  $('title').textContent = o.title;
+  $('text').textContent = o.text || '';
+  $('text').hidden = !o.text;
   $('form').hidden = !o.form;
   $('actions').hidden = !(o.open || o.retry);
   $('open').hidden = !o.open;
@@ -89,15 +87,15 @@ function render(o) {
   if (o.form) setTimeout(() => $('pw1').focus(), 50);
 }
 const T = {
-  busy:    { kind: 'busy', title: 'One moment', titleAr: 'لحظة من فضلك' },
-  noLink:  { kind: 'warn', title: 'This page opens from the email links', titleAr: 'تُفتح هذه الصفحة من روابط البريد', text: 'Use the link in the email Recall sent you. You can also open Recall and ask for a new email from your account.', textAr: 'استخدم الرابط الموجود في البريد الذي أرسله لك Recall، أو افتح Recall واطلب بريدًا جديدًا من حسابك.', open: true },
-  badLink: { kind: 'warn', title: 'This link can\u2019t be used', titleAr: 'لا يمكن استخدام هذا الرابط', text: 'It may have expired or already been used. If you already verified your email, just open Recall. Otherwise sign in to Recall and press Resend email.', textAr: 'ربما انتهت صلاحيته أو استُخدم من قبل. إذا كنت قد أكدت بريدك فافتح Recall، وإلا فسجّل الدخول واضغط على إعادة إرسال البريد.', open: true },
-  badReset:{ kind: 'warn', title: 'This link can\u2019t be used', titleAr: 'لا يمكن استخدام هذا الرابط', text: 'It may have expired or already been used. Open Recall, choose Forgot password and ask for a new email.', textAr: 'ربما انتهت صلاحيته أو استُخدم من قبل. افتح Recall واختر نسيت كلمة المرور واطلب بريدًا جديدًا.', open: true },
-  offline: { kind: 'warn', title: 'No connection', titleAr: 'لا يوجد اتصال', text: 'Check your internet connection and try again.', textAr: 'تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.', retry: true },
-  verified:{ kind: 'ok', title: 'Email verified', titleAr: 'تم تأكيد بريدك الإلكتروني', text: 'Your account is ready. Open Recall and cloud sync will start by itself.', textAr: 'حسابك جاهز. افتح Recall وستبدأ المزامنة السحابية تلقائيًا.', open: true },
-  recovered:{ kind: 'ok', title: 'Email address restored', titleAr: 'تمت استعادة البريد الإلكتروني', text: 'Your sign-in email was changed back. If you did not ask for the change, reset your password in Recall.', textAr: 'أُعيد بريد تسجيل الدخول إلى ما كان عليه. إذا لم تطلب التغيير فأعد تعيين كلمة المرور من Recall.', open: true },
-  resetDone:{ kind: 'ok', title: 'Password updated', titleAr: 'تم تحديث كلمة المرور', text: 'Sign in to Recall with your new password.', textAr: 'سجّل الدخول إلى Recall بكلمة المرور الجديدة.', open: true, openLabel: 'Open Recall' },
-  loadFail:{ kind: 'warn', title: 'Could not load', titleAr: 'تعذر التحميل', text: 'Check your connection and try again.', textAr: 'تحقق من اتصالك ثم حاول مرة أخرى.', retry: true }
+  busy:    { kind: 'busy', title: 'One moment' },
+  noLink:  { kind: 'warn', title: 'This page opens from the email links', text: 'Use the link in the email Recall sent you. You can also open Recall and ask for a new email from your account.', open: true },
+  badLink: { kind: 'warn', title: 'This link can\u2019t be used', text: 'It may have expired or already been used. If you already verified your email, just open Recall. Otherwise sign in to Recall and press Resend email.', open: true },
+  badReset:{ kind: 'warn', title: 'This link can\u2019t be used', text: 'It may have expired or already been used. Open Recall, choose Forgot password and ask for a new email.', open: true },
+  offline: { kind: 'warn', title: 'No connection', text: 'Check your internet connection and try again.', retry: true },
+  verified:{ kind: 'ok', title: 'Email verified', text: 'Your account is ready. Open Recall and cloud sync will start by itself.', open: true },
+  recovered:{ kind: 'ok', title: 'Email address restored', text: 'Your sign-in email was changed back. If you did not ask for the change, reset your password in Recall.', open: true },
+  resetDone:{ kind: 'ok', title: 'Password updated', text: 'Sign in to Recall with your new password.', open: true, openLabel: 'Open Recall' },
+  loadFail:{ kind: 'warn', title: 'Could not load', text: 'Check your connection and try again.', retry: true }
 };
 const isNet = (e) => !!(e && (e.code === 'auth/network-request-failed' || e.code === 'auth/too-many-requests'));
 
@@ -118,7 +116,7 @@ async function run() {
     else if (mode === 'recoverEmail') { await p.recoverEmailCode(code); render(T.recovered); }
     else {
       resetEmail = await p.checkResetCode(code);
-      render({ kind: 'lock', title: 'Choose a new password', titleAr: 'اختر كلمة مرور جديدة', text: resetEmail ? 'For ' + resetEmail : '', form: true });
+      render({ kind: 'lock', title: 'Choose a new password', text: resetEmail ? 'For ' + resetEmail : '', form: true });
     }
   } catch (e) {
     if (isNet(e)) render(T.offline);
@@ -131,8 +129,8 @@ $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const a = $('pw1').value, b = $('pw2').value, err = $('err'), btn = $('save');
   err.textContent = '';
-  if (a.length < 6) { err.textContent = 'Use a password with at least 6 characters. · استخدم 6 أحرف على الأقل.'; return; }
-  if (a !== b) { err.textContent = 'The two passwords do not match. · كلمتا المرور غير متطابقتين.'; return; }
+  if (a.length < 6) { err.textContent = 'Use a password with at least 6 characters.'; return; }
+  if (a !== b) { err.textContent = 'The two passwords do not match.'; return; }
   btn.disabled = true;
   try {
     await (await getProvider()).confirmReset(code, a);
@@ -140,8 +138,8 @@ $('form').addEventListener('submit', async (ev) => {
     render(T.resetDone);
   } catch (e) {
     btn.disabled = false;
-    if (e && e.code === 'auth/weak-password') err.textContent = 'Use a password with at least 6 characters. · استخدم 6 أحرف على الأقل.';
-    else if (isNet(e)) err.textContent = 'No connection. Check your internet and try again. · لا يوجد اتصال.';
+    if (e && e.code === 'auth/weak-password') err.textContent = 'Use a password with at least 6 characters.';
+    else if (isNet(e)) err.textContent = 'No connection. Check your internet and try again.';
     else render(T.badReset);
   }
 });

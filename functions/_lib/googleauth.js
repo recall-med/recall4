@@ -45,7 +45,8 @@ export async function getAccessToken(env, request) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + encodeURIComponent(await signJwt(sa, url))
+    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + encodeURIComponent(await signJwt(sa, url)),
+    signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) throw new Error('token_' + res.status);
   const j = await res.json();
@@ -61,7 +62,8 @@ export async function createVerifyCode(env, request, email) {
   const res = await fetch(`${endpoints(env, request).idtk}/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/accounts:sendOobCode`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true })
+    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true }),
+    signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) throw new Error('idtk_' + res.status);
   const j = await res.json();

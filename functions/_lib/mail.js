@@ -27,9 +27,23 @@ function toB64(bytes) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-const wrap76 = (b64) => b64.replace(/(.{76})/g, '$1\r\n').replace(/\r\n$/, '');
 const noBreaks = (s) => !/[\r\n]/.test(String(s));
 const addrOk = (a) => typeof a === 'string' && a.length <= 254 && /^[^\s<>"',;:()\\]+@[^\s<>"',;:()\\]+\.[^\s<>"',;:()\\]+$/.test(a);
+// Quoted-printable for the text parts (plain ASCII text stays readable and is not flagged as "base64 text" by spam filters).
+function qpLine(line) {
+  const bytes = enc.encode(line);
+  let out = '', cur = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    const plain = (b >= 33 && b <= 126 && b !== 61) || ((b === 32 || b === 9) && i !== bytes.length - 1);   // a space or tab at the end of a line must be encoded
+    const tok = plain ? String.fromCharCode(b) : '=' + b.toString(16).toUpperCase().padStart(2, '0');
+    if (cur.length + tok.length > 75) { out += cur + '=\r\n'; cur = ''; }
+    cur += tok;
+  }
+  return out + cur;
+}
+export const qpEncode = (str) => str.replace(/\r\n?/g, '\n').split('\n').map(qpLine).join('\r\n');
+
 function mimeHeader(s) { return /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + toB64(enc.encode(s)) + '?='; }
 
 // The complete message (CRLF lines): plain-text and HTML alternatives, both base64 UTF-8.
@@ -37,13 +51,14 @@ export function buildMessage({ from, fromName, to, subject, text, html, date, id
   if (!addrOk(from) || !addrOk(to)) throw new Error('bad_address');
   if (![fromName, subject].every(noBreaks)) throw new Error('bad_header');
   const boundary = '=_recall_' + id;
-  const part = (type, body) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(toB64(enc.encode(body)))}\r\n`;
+  const part = (type, body) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${qpEncode(body)}\r\n`;
   return [
     `From: ${mimeHeader(fromName || '')} <${from}>`,
     `To: <${to}>`,
     `Subject: ${mimeHeader(subject)}`,
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: <${id}@${from.split('@')[1]}>`,
+    'Auto-Submitted: auto-generated',
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
@@ -54,7 +69,7 @@ export function buildMessage({ from, fromName, to, subject, text, html, date, id
 }
 
 // One SMTP conversation. `connect` is injectable so the protocol can be tested without a network.
-export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, timeoutMs = 10000 }) {
+export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, ehlo = 'recall-med.pages.dev', timeoutMs = 8000 }) {
   const id = crypto.randomUUID().replace(/-/g, '');
   const message = buildMessage({ from, fromName, to, subject, text, html, date: new Date(), id });
   const socket = connect({ hostname: host, port }, { secureTransport: tls ? 'on' : 'off', allowHalfOpen: false });
@@ -79,7 +94,7 @@ export async function sendMail({ connect, host, port, tls, user, pass, from, fro
   }
   try {
     await expect([220]);
-    await expect([250], 'EHLO recall');
+    await expect([250], 'EHLO ' + ehlo);   // a real host name, not a bare word
     await expect([235], 'AUTH PLAIN ' + toB64(enc.encode('\0' + user + '\0' + pass)), true);
     await expect([250], `MAIL FROM:<${from}>`);
     await expect([250, 251], `RCPT TO:<${to}>`);

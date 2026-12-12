@@ -26,9 +26,7 @@
 @media (prefers-reduced-motion: reduce) { .aa-badge--busy { animation-duration: 2.4s; } }
 
 .aa-title { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.65rem; line-height: 1.2; color: var(--text); padding: 0; }
-.aa-title-ar { margin-top: .3rem; font-size: 1.05rem; font-weight: 600; color: var(--text-2); font-family: var(--font-body), 'Segoe UI', Tahoma, system-ui, sans-serif; }
 .aa-text { margin: 1rem 0 0; font-size: .92rem; line-height: 1.6; color: var(--text-2); overflow-wrap: anywhere; }
-.aa-text--ar { margin-top: .5rem; color: var(--text-3); font-family: var(--font-body), 'Segoe UI', Tahoma, system-ui, sans-serif; }
 .aa-form { margin-top: 1.25rem; text-align: left; }
 .aa-actions { margin-top: 1.5rem; display: flex; flex-direction: column; gap: .6rem; }
 .aa-actions .btn { min-height: 2.75rem; text-decoration: none; justify-content: center; }

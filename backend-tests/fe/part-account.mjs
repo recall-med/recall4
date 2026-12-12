@@ -464,7 +464,7 @@ try {
     E.w.localStorage.setItem('dqb_verify_sent', J({ e: 'e2@example.com', t: Date.now() - 61000 })); doc(E).getElementById('account-close').click(); await sleep(350);
     await (async () => { const b = hdr(E).acct; b.click(); await sleep(150); })();
     doc(E).getElementById('acct-resend-btn').click(); await sleep(300);
-    check('branded email: Resend uses the route too (second request, still no Firebase email)', apiCalls(E).length === 2 && !E.verifySent && /Email sent/.test(doc(E).getElementById('acct-verify-hint').textContent));
+    check('branded email: a Resend means the first email may not have arrived, so Firebase\'s own email goes out (a different sender), and the route is not called a second time', apiCalls(E).length === 1 && E.verifySent === 1 && /Email sent/.test(doc(E).getElementById('acct-verify-hint').textContent));
     E.close();
 
     E = await boot({ syncConfig: { customVerifyEmail: true } });   // the real local backend: its mail secrets are not set, so it answers 503
@@ -492,6 +492,47 @@ try {
     await E.signIn('uidE7', 'e7@example.com', 'password', false); await sleep(400);
     check('branded email: nothing is sent just by signing in unverified (only Send and Resend call the route)', apiCalls(E).length === 0 && !E.verifySent);
     E.close();
+  }
+
+  // ===== Verify window: a small English / Arabic button (that window only) =====
+  {
+    const doc = (d) => d.w.document;
+    const view = (d) => doc(d).getElementById('account-view');
+    const title = (d) => doc(d).getElementById('account-title');
+    const AR_TITLE = '\u062a\u0623\u0643\u064a\u062f \u0628\u0631\u064a\u062f\u0643 \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a';
+    const AR_CHECK = '\u0644\u0642\u062f \u0623\u0643\u062f\u062a \u0628\u0631\u064a\u062f\u064a';
+    const AR_WORD = '\u0627\u0644\u0639\u0631\u0628\u064a\u0629';
+    const btn = (d) => view(d).querySelector('[data-acct=verify-lang]');
+
+    let L = await boot();
+    await L.signIn('uidL1', 'l1@example.com', 'password', false); await sleep(400);
+    check('language: the verify window shows English by default and a small button offering Arabic', title(L).textContent === 'Verify your email' && !!btn(L) && btn(L).textContent.trim() === AR_WORD && !title(L).getAttribute('dir'));
+    check('language: the button is a quiet pill with an icon (no emoji), at least 44 px tall by CSS, and sits inside the window', !!btn(L).querySelector('svg') && /acct-lang/.test(btn(L).className) && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(view(L).textContent));
+    btn(L).click(); await sleep(100);
+    check('language: Arabic mode translates the title, text and buttons and the text blocks turn right-to-left', title(L).textContent === AR_TITLE && title(L).getAttribute('dir') === 'rtl' && view(L).querySelector('.acct-sub').getAttribute('dir') === 'rtl' && view(L).querySelector('[data-acct=verify-check]').textContent === AR_CHECK && !/Resend email|Sign out|I have verified/.test(view(L).textContent));
+    check('language: the e-mail address stays left-to-right inside the Arabic sentence and is not altered', view(L).querySelector('.acct-sub bdi').getAttribute('dir') === 'ltr' && view(L).querySelector('.acct-sub bdi').textContent === 'l1@example.com');
+    check('language: the button now offers English, and the choice is remembered on this device', btn(L).textContent.trim() === 'English' && L.w.localStorage.getItem('dqb_verify_lang') === 'ar');
+    doc(L).querySelector('[data-acct=verify-check]').click(); await sleep(250);
+    check('language: messages appear in Arabic too ("not verified yet")', /\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062a\u0623\u0643\u064a\u062f/.test(doc(L).getElementById('acct-verify-hint').textContent) && doc(L).getElementById('acct-verify-hint').getAttribute('dir') === 'rtl');
+    doc(L).getElementById('acct-resend-btn').click(); await sleep(300);
+    check('language: the Resend countdown is in Arabic', /\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \(\d+ \u062b\)/.test(doc(L).getElementById('acct-resend-btn').textContent), doc(L).getElementById('acct-resend-btn').textContent);
+    doc(L).getElementById('account-close').click(); await sleep(350);
+    hdr(L).acct.click(); await sleep(150);
+    check('language: the Account window (banner view) is NOT translated, even with Arabic chosen', /Verify your account to enable cloud sync/.test(view(L).textContent) && !btn(L) && !/[\u0600-\u06FF]/.test(view(L).textContent));
+    doc(L).getElementById('account-close').click(); await sleep(350);
+    L.close();
+
+    L = await boot({ storage: { dqb_verify_lang: 'ar' } });
+    await L.signIn('uidL2', 'l2@example.com', 'password', false); await sleep(400);
+    check('language: a remembered Arabic choice is used the next time the window opens', title(L).textContent === AR_TITLE);
+    btn(L).click(); await sleep(100);
+    check('language: the English button switches back and everything returns to English', title(L).textContent === 'Verify your email' && !title(L).getAttribute('dir') && view(L).querySelector('[data-acct=verify-check]').textContent === 'I have verified' && L.w.localStorage.getItem('dqb_verify_lang') === 'en');
+    L.close();
+
+    L = await boot();
+    hdr(L).signin.click(); await sleep(80);
+    check('language: the sign-in window has no language button (it belongs to the verify window only)', !btn(L));
+    L.close();
   }
 
 

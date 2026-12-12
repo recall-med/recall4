@@ -140,7 +140,11 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null } 
         const url = new URL(input, BASE).href;
         const isApi = url.includes('/api/');
         // config/sync-config.json can be replaced per test (syncConfig option), e.g. { customVerifyEmail: true }
-        if (syncConfig && /config\/sync-config\.json/.test(url)) return new Response(JSON.stringify({ cloudEnabled: false, ...syncConfig }), { status: 200, headers: { 'content-type': 'application/json' } });
+        // The real config file with customVerifyEmail pinned to false (the owner switches it on for real; the tests must not depend on that), plus any per-test values.
+        if (/config\/sync-config\.json/.test(url)) {
+          let base = {}; try { base = await (await fetch(url, init)).json(); } catch (e) { /* use defaults */ }
+          return new Response(JSON.stringify({ ...base, customVerifyEmail: false, ...(syncConfig || {}) }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
         const rec = isApi ? { url: url.replace(BASE, ''), method: init.method || 'GET' } : null;
         if (rec) calls.push(rec);
         // dev.net.verifyRoute: answer /api/send-verification locally ('ok' | 'toosoon' | 'fail'); unset = the real local backend

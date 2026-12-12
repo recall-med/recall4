@@ -118,6 +118,19 @@
   // Email verification: an email/password account that has not verified its address studies as a guest (no sync, no /api calls).
   var VERIFY_SENT_KEY = 'dqb_verify_sent', VERIFY_POPUP_KEY = 'dqb_verify_popup';
   var VERIFY_COOLDOWN_MS = 60000, VERIFY_POLL_MS = 4000, VERIFY_POLL_MAX_MS = 10 * 60 * 1000, VERIFY_FOCUS_GAP_MS = 5000;
+  // The verify window can be read in Arabic (a small button in that window only; the choice is remembered on this device).
+  var VERIFY_LANG_KEY = 'dqb_verify_lang';
+  var VT = {
+    en: { title: 'Verify your email', sub: 'We sent a link to {e}. Open it, then come back here. It can take a few minutes, and it may land in spam.',
+      note: 'You can keep studying meanwhile. Your progress stays on this device, and cloud sync starts once you verify.',
+      check: 'I have verified', resend: 'Resend email', resendWait: 'Resend email ({n}s)', signout: 'Sign out',
+      sent: 'Email sent. Check your inbox and your spam folder.', notYet: 'Not verified yet. Open the link in the email, then try again.', other: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629' },
+    ar: { title: '\u062a\u0623\u0643\u064a\u062f \u0628\u0631\u064a\u062f\u0643 \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a', sub: '\u0623\u0631\u0633\u0644\u0646\u0627 \u0631\u0627\u0628\u0637\u064b\u0627 \u0625\u0644\u0649 {e}. \u0627\u0641\u062a\u062d\u0647 \u062b\u0645 \u0639\u064f\u062f \u0625\u0644\u0649 \u0647\u0646\u0627. \u0642\u062f \u064a\u0633\u062a\u063a\u0631\u0642 \u0648\u0635\u0648\u0644\u0647 \u0628\u0636\u0639 \u062f\u0642\u0627\u0626\u0642\u060c \u0648\u0642\u062f \u064a\u0635\u0644 \u0625\u0644\u0649 \u0645\u062c\u0644\u062f \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u063a\u064a\u0631 \u0627\u0644\u0645\u0631\u063a\u0648\u0628 \u0641\u064a\u0647\u0627.', note: '\u064a\u0645\u0643\u0646\u0643 \u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0645\u0630\u0627\u0643\u0631\u0629 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0623\u062b\u0646\u0627\u0621. \u064a\u0628\u0642\u0649 \u062a\u0642\u062f\u0645\u0643 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632\u060c \u0648\u062a\u0628\u062f\u0623 \u0627\u0644\u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0633\u062d\u0627\u0628\u064a\u0629 \u0628\u0639\u062f \u0627\u0644\u062a\u0623\u0643\u064a\u062f.', check: '\u0644\u0642\u062f \u0623\u0643\u062f\u062a \u0628\u0631\u064a\u062f\u064a', resend: '\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0628\u0631\u064a\u062f', resendWait: '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644 ({n} \u062b)', signout: '\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c',
+      sent: '\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0628\u0631\u064a\u062f. \u062a\u062d\u0642\u0642 \u0645\u0646 \u0635\u0646\u062f\u0648\u0642 \u0627\u0644\u0648\u0627\u0631\u062f \u0648\u0645\u0646 \u0645\u062c\u0644\u062f \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u063a\u064a\u0631 \u0627\u0644\u0645\u0631\u063a\u0648\u0628 \u0641\u064a\u0647\u0627.', notYet: '\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062a\u0623\u0643\u064a\u062f \u0628\u0639\u062f. \u0627\u0641\u062a\u062d \u0627\u0644\u0631\u0627\u0628\u0637 \u0641\u064a \u0627\u0644\u0628\u0631\u064a\u062f \u062b\u0645 \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.', other: 'English' }
+  };
+  function verifyLang() { return view === 'verify-email' && lsGet(VERIFY_LANG_KEY) === 'ar' ? 'ar' : 'en'; }   // only inside the verify window
+  function vt(key) { return VT[verifyLang()][key]; }
+  var ICON_GLOBE = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg>';
   var customVerifyEmail = false;   // from config/sync-config.json: send the verification email from Recall's own Gmail (falls back to Firebase's email on any problem)
   var verifyPoll = null, verifyPollStart = 0, verifyChecking = false, verifyRetried = false, verifyLastCheck = 0, verifyCdTimer = null;
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -901,7 +914,7 @@
     verifyChecking = false;
     if (manual) setBusyUi(false);
     if (ok) { await becameVerified(); return true; }
-    if (manual && !failed) verifyHint('Not verified yet. Open the link in the email, then try again.');
+    if (manual && !failed) verifyHint(vt('notYet'));
     return false;
   }
 
@@ -936,7 +949,7 @@
   }
   function stopVerifyPoll() { if (verifyPoll) { clearInterval(verifyPoll); verifyPoll = null; } }
 
-  function verifyHint(msg) { var el = $('acct-verify-hint'); if (el) el.textContent = msg || ''; }
+  function verifyHint(msg) { var el = $('acct-verify-hint'); if (el) { el.textContent = msg || ''; el.setAttribute('dir', verifyLang() === 'ar' ? 'rtl' : 'ltr'); } }
   function verifyCooldownLeft() {
     var r = parseJson(lsGet(VERIFY_SENT_KEY), null);
     var email = String((user && user.email) || '').toLowerCase();
@@ -944,22 +957,29 @@
     var left = VERIFY_COOLDOWN_MS - (now() - r.t);
     return left > 0 ? Math.ceil(left / 1000) : 0;
   }
+  function verifyAlreadySent() {
+    var r = parseJson(lsGet(VERIFY_SENT_KEY), null);
+    return !!(r && r.e === String((user && user.email) || '').toLowerCase());
+  }
   function markVerifySent(email) { lsSet(VERIFY_SENT_KEY, JSON.stringify({ e: String(email || '').toLowerCase(), t: now() })); }
   function applyVerifyCooldownUi() {
     var btn = $('acct-resend-btn');
     var left = btn ? verifyCooldownLeft() : 0;
     if (btn) {
       btn.disabled = !!busy || left > 0;
-      btn.textContent = left > 0 ? 'Resend email (' + left + 's)' : 'Resend email';
+      btn.textContent = left > 0 ? vt('resendWait').replace('{n}', left) : vt('resend');
     }
     if (left > 0 && btn && !verifyCdTimer) verifyCdTimer = setInterval(applyVerifyCooldownUi, 1000);
     if ((left <= 0 || !btn || !modalOpen()) && verifyCdTimer) { clearInterval(verifyCdTimer); verifyCdTimer = null; }
   }
   // One verification email, from our own server when switched on, otherwise (or if anything goes wrong) from Firebase.
   // A "too soon" answer means one was just sent: no second email from the fallback.
-  async function sendVerificationEmail() {
-    if (customVerifyEmail && provider.getToken) {
-      try { await api('/send-verification', 'POST'); return 'custom'; }
+  async function sendVerificationEmail(preferFirebase) {
+    if (customVerifyEmail && !preferFirebase && provider.getToken) {
+      try {
+        await Promise.race([api('/send-verification', 'POST'), new Promise(function (_, rej) { setTimeout(function () { rej(new SyncError('timeout', 0)); }, 20000); })]);
+        return 'custom';
+      }
       catch (e) { if (e && e.code === 'too_soon') return 'custom'; /* any other problem: Firebase's own email */ }
     }
     await provider.sendVerification();
@@ -969,10 +989,10 @@
     if (!provider || !isUnverified() || busy || verifyCooldownLeft() > 0) return;
     setFormError(''); verifyHint(''); setBusyUi(true);
     try {
-      await sendVerificationEmail();
+      await sendVerificationEmail(verifyAlreadySent());   // the first email is ours; a Resend means it may not have arrived, so Firebase's own email goes out instead (a different sender)
       markVerifySent(user && user.email);
       setBusyUi(false);
-      verifyHint('Email sent. Check your inbox and your spam folder.');
+      verifyHint(vt('sent'));
     } catch (e) { setBusyUi(false); setFormError(authMessage(e)); }
     applyVerifyCooldownUi();
   }
@@ -1282,14 +1302,17 @@
         '<p class="acct-sub">If an account exists for that address, a reset link is on its way. It can take a few minutes, and it may land in spam.</p>' +
         '<div class="acct-actions"><button class="btn btn--primary" type="button" data-acct="to-signin">Back to sign in</button></div>';
     } else if (view === 'verify-email') {
-      h = '<h2 class="acct-title" id="account-title">Verify your email</h2>' +
-        '<p class="acct-sub">We sent a link to <strong>' + esc((user && user.email) || '') + '</strong>. Open it, then come back here. It can take a few minutes, and it may land in spam.</p>' +
-        '<p class="acct-note">You can keep studying meanwhile. Your progress stays on this device, and cloud sync starts once you verify.</p>' +
-        '<p class="acct-hint" id="acct-verify-hint" role="status" aria-live="polite"></p>' +
+      var vd = verifyLang() === 'ar' ? ' dir="rtl" lang="ar"' : '';
+      var vemail = '<strong><bdi dir="ltr">' + esc((user && user.email) || '') + '</bdi></strong>';
+      h = '<h2 class="acct-title" id="account-title"' + vd + '>' + vt('title') + '</h2>' +
+        '<div class="acct-langrow"' + vd + '><button class="acct-lang" type="button" data-acct="verify-lang"' + (verifyLang() === 'ar' ? ' lang="en"' : ' lang="ar"') + '>' + ICON_GLOBE + '<span>' + VT[verifyLang()].other + '</span></button></div>' +
+        '<p class="acct-sub"' + vd + '>' + vt('sub').replace('{e}', vemail) + '</p>' +
+        '<p class="acct-note"' + vd + '>' + vt('note') + '</p>' +
+        '<p class="acct-hint" id="acct-verify-hint" role="status" aria-live="polite"' + vd + '></p>' +
         '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
-        '<div class="acct-actions acct-actions--tall"><button class="btn btn--primary" type="button" data-acct="verify-check">I have verified</button></div>' +
-        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost" type="button" id="acct-resend-btn" data-acct="verify-resend">Resend email</button>' +
-        '<button class="btn btn--ghost acct-signout" type="button" data-acct="signout">Sign out</button></div>';
+        '<div class="acct-actions acct-actions--tall"><button class="btn btn--primary" type="button" data-acct="verify-check">' + vt('check') + '</button></div>' +
+        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost" type="button" id="acct-resend-btn" data-acct="verify-resend">' + vt('resend') + '</button>' +
+        '<button class="btn btn--ghost acct-signout" type="button" data-acct="signout">' + vt('signout') + '</button></div>';
     } else if (view === 'confirm-delete') {
       var dpid = (S.profile && S.profile.providerId) || (user && user.providerId) || '';
       var dg = dpid === 'google.com' && !isUnverified();
@@ -1529,6 +1552,7 @@
       lastManualSync = now(); lsSet(MANUAL_SYNC_KEY, String(lastManualSync)); applyCooldownUi();
       setStatus('syncing'); syncNow('force');
     }
+    else if (a === 'verify-lang') { lsSet(VERIFY_LANG_KEY, verifyLang() === 'ar' ? 'en' : 'ar'); renderAccount(); }
     else if (a === 'verify-check') checkVerified(true);
     else if (a === 'verify-resend') sendVerify();
     else if (a === 'signout') doSignOut(false);

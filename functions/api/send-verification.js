@@ -31,7 +31,7 @@ export async function onRequest({ request, env, data }) {
     try {
       const origin = isLocalHost(request) ? new URL(request.url).origin : SITE;
       const code = await createVerifyCode(env, request, data.email);
-      const link = `${origin}/auth-action?mode=verifyEmail&oobCode=${encodeURIComponent(code)}&lang=en`;
+      const link = `${origin}/auth-action?mode=verifyEmail&oobCode=${encodeURIComponent(code)}`;
       const t = smtpTarget(env, request);
       await sendMail({
         connect: await cloudflareConnect(), host: t.host, port: t.port, tls: t.tls,

@@ -204,3 +204,17 @@
   background: var(--accent-text); box-shadow: 0 0 0 2px var(--bg);
   pointer-events: none;
 }
+
+/* Verify window: a small language button (English / Arabic), quiet and in line with the other ghost controls */
+.acct-langrow { display: flex; margin: 0.55rem 0 0.7rem; }
+.acct-lang {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .3rem .95rem;
+  border: 1.5px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-2);
+  font-family: inherit; font-size: .82rem; font-weight: 500; line-height: 1; cursor: pointer;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.acct-lang .icon { width: 1rem; height: 1rem; flex-shrink: 0; }
+.acct-lang:hover { border-color: var(--primary-light); color: var(--text); background: var(--primary-50); }
+.acct-lang:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+.acct-title[dir="rtl"] { text-align: right; }   /* keeps its right padding: the close button stays top right */
+.acct-sub[dir="rtl"], .acct-note[dir="rtl"], .acct-hint[dir="rtl"] { text-align: right; }

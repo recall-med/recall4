@@ -149,11 +149,11 @@ const smtpServer = net.createServer((sock) => {
     for (;;) {
       if (mode === 'data') {
         const i = buf.indexOf('\r\n.\r\n'); if (i < 0) return;
-        cur.data = buf.slice(0, i); buf = buf.slice(i + 5); smtp.messages.push(cur); cur = { rcpt: [], from: null, data: '' }; mode = 'cmd'; sock.write('250 queued\r\n'); continue;
+        /* like a real server, undo dot-stuffing */ cur.data = buf.slice(0, i).replace(/\r\n\.\./g, '\r\n.'); buf = buf.slice(i + 5); smtp.messages.push(cur); cur = { rcpt: [], from: null, data: '' }; mode = 'cmd'; sock.write('250 queued\r\n'); continue;
       }
       const i = buf.indexOf('\r\n'); if (i < 0) return;
       const line = buf.slice(0, i); buf = buf.slice(i + 2);
-      if (/^EHLO/i.test(line)) sock.write('250-fake\r\n250 AUTH PLAIN\r\n');
+      if (/^EHLO/i.test(line)) { cur.ehlo = line.slice(5); sock.write('250-fake\r\n250 AUTH PLAIN\r\n'); }
       else if (/^AUTH PLAIN /i.test(line)) { const [, u, pw] = Buffer.from(line.slice(11), 'base64').toString('utf8').split('\0'); sock.write(u === MAIL_USER && pw === MAIL_PASSWORD ? '235 ok\r\n' : '535 bad credentials\r\n'); }
       else if (/^MAIL FROM:/i.test(line)) { cur.from = line.slice(10); sock.write('250 ok\r\n'); }
       else if (/^RCPT TO:/i.test(line)) { if (smtp.rejectRcpt) sock.write('550 no such user\r\n'); else { cur.rcpt.push(line.slice(8)); sock.write('250 ok\r\n'); } }
@@ -527,7 +527,8 @@ try {
   {
     const tokU = (uid, email) => token(uid, { email, emailVerified: false });
     const call = async (uid, email, o = {}) => api('/api/send-verification', { method: o.method || 'POST', tok: o.tok || await tokU(uid, email), body: o.body });
-    const part = (msg, type) => Buffer.from(new RegExp(`Content-Type: ${type}; charset=UTF-8\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n([\\s\\S]*?)(?:\\r\\n--=_recall|$)`).exec(msg.data)[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+    const qpDecode = (t) => Buffer.from(t.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8');
+    const part = (msg, type) => qpDecode(new RegExp(`Content-Type: ${type}; charset=UTF-8\\r\\nContent-Transfer-Encoding: quoted-printable\\r\\n\\r\\n([\\s\\S]*?)(?:\\r\\n--=_recall|$)`).exec(msg.data)[1]).replace(/\r\n/g, '\n');
     const secretsIn = (x) => /app-pass-test|PRIVATE|fake-access-token/.test(typeof x === 'string' ? x : J(x));
 
     let rr = await api('/api/send-verification', { method: 'POST' });
@@ -544,9 +545,12 @@ try {
     check('verify email: sent to the address inside the token only (a body cannot choose another recipient)', smtp.messages.length === before + 1 && m1.rcpt.length === 1 && m1.rcpt[0] === '<ann.one@example.com>' && !/evil/.test(m1.data), J(m1 && m1.rcpt));
     check('verify email: sent from the project Gmail account with the Recall name and a subject', m1.from === `<${MAIL_USER}>` && /From: Recall <recall\.test@example\.com>/.test(m1.data) && /Subject: Verify your email for Recall/.test(m1.data), m1.from);
     const html = part(m1, 'text/html'), text = part(m1, 'text/plain');
-    const link = `${BASE}/auth-action?mode=verifyEmail&oobCode=OOB_1-x_y&lang=en`;
+    const link = `${BASE}/auth-action?mode=verifyEmail&oobCode=OOB_1-x_y`;
     check('verify email: the button and the plain text carry OUR page link built from Firebase\'s one-time code', html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && text.includes(link) && !/firebaseapp\.com/.test(html + text), link);
-    check('verify email: English and Arabic, the Recall logo from the site, no app password or key inside', /Verify your email/.test(html) && /تأكيد بريدك الإلكتروني/.test(html) && /dir=|direction:rtl/.test(html) && html.includes(`${BASE}/assets/images/brand-dark.png`) && !secretsIn(m1.data));
+    check('verify email: English only, no image at all (nothing to drag, download or have blocked), no hidden text, no secret inside', /Verify your email/.test(html) && !/[\u0600-\u06FF]/.test(html + text) && !/<img/i.test(html) && !/display:\s*none/i.test(html) && !secretsIn(m1.data));
+    check('verify email: the Recall wordmark is live text and links to the app', html.includes(`href="${BASE}"`) && />Recall<\/a>/.test(html) && /KAREEM FAROUK/.test(html));
+    check('verify email: text parts are quoted-printable (no base64 text) and a plain-text version exists', !/Content-Transfer-Encoding: base64/.test(m1.data) && /quoted-printable/.test(m1.data) && /Verify your email/.test(text) && text.includes(link));
+    check('verify email: introduces itself with a real host name (EHLO) and is marked Auto-Submitted', m1.ehlo === 'recall-med.pages.dev' && /Auto-Submitted: auto-generated/.test(m1.data), String(m1.ehlo));
     check('verify email: asked Firebase for a VERIFY_EMAIL link for that address, with a service-account token signed RS256 (checked by the fake)', gg.oob.length === 1 && gg.oob[0] === 'ann.one@example.com' && gg.claims && gg.claims.iss === SA_EMAIL && /identitytoolkit/.test(gg.claims.scope) && gg.claims.exp - gg.claims.iat <= 3600 && /jwt-bearer/.test(gg.grant), J(gg.claims));
 
     rr = await call('vm-1', 'Ann.One@Example.com');
@@ -591,9 +595,12 @@ try {
     const nBefore = smtp.messages.length;
     await mailMod.sendMail({ connect: nodeConnect, host: '127.0.0.1', port: 2525, tls: false, user: MAIL_USER, pass: MAIL_PASSWORD, from: MAIL_USER, fromName: 'Recall \u00e9\u0627', to: 'dots@example.com', subject: 'Caf\u00e9 \u0627', text: 'line\n.dot line\n', html: '<p>.x</p>' });
     const md = smtp.messages[smtp.messages.length - 1];
-    check('verify email: non-ASCII names and subjects are encoded and a line starting with a dot survives (dot-stuffing)', smtp.messages.length === nBefore + 1 && /=\?UTF-8\?B\?/.test(md.data) && part(md, 'text/plain') === 'line\n.dot line\n', md && md.data.slice(0, 200));
+    check('verify email: non-ASCII names and subjects are encoded and a line starting with a dot survives (dot-stuffing)', smtp.messages.length === nBefore + 1 && /=\?UTF-8\?B\?/.test(md.data) && part(md, 'text/plain').replace(/\n+$/, '\n') === 'line\n.dot line\n' && part(md, 'text/html').replace(/\n+$/, '') === '<p>.x</p>', md && md.data.slice(0, 200));
+    const qpSample = 'a=b caf\u00e9 \u0627 x\n.dot  \nlong ' + 'word '.repeat(40);
+    const qpOut = mailMod.qpEncode(qpSample);
+    check('verify email: the quoted-printable encoder round-trips "=", non-ASCII, trailing spaces and long lines, with lines of at most 76 characters', qpDecode(qpOut).replace(/\r\n/g, '\n') === qpSample && qpOut.split('\r\n').every((l) => l.length <= 76), qpOut.slice(0, 120));
     const cfg = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
-    check('verify email: the switch customVerifyEmail exists in config/sync-config.json and ships OFF', cfg.customVerifyEmail === false);
+    check('verify email: the switch customVerifyEmail exists in config/sync-config.json as a true or false value (the owner decides; the code works either way)', typeof cfg.customVerifyEmail === 'boolean');
     const srcAll = ['functions/_lib/mail.js', 'functions/_lib/googleauth.js', 'functions/api/send-verification.js', 'functions/_lib/verifymail.js'].map((f) => fs.readFileSync(path.join(repo, f), 'utf8')).join('\n');
     check('verify email: the code never logs or returns a secret (no console.log of env, password or key)', !/console\.(log|info|warn)\(/.test(srcAll) && !/console\.error\([^)]*(MAIL_PASSWORD|private_key|FIREBASE_SERVICE_ACCOUNT)/.test(srcAll));
   }

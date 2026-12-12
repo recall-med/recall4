@@ -527,7 +527,7 @@ try {
     check('action page: before the provider loads it shows a quiet busy state', w.document.getElementById('card').getAttribute('aria-busy') === 'true' && !shown(w, 'actions'));
     let p = fake(); w.Sync.attachAuth(p);
     await until(() => /Email verified/.test(title(w)), 3000);
-    check('action page: a good verification link applies the code and says Email verified (English and Arabic)', JSON.stringify(p.calls) === '[["verify","GOOD1"]]' && /Email verified/.test(title(w)) && /تم تأكيد/.test(w.document.getElementById('title-ar').textContent) && w.document.getElementById('title-ar').getAttribute('dir') === 'rtl');
+    check('action page: a good verification link applies the code and says Email verified', JSON.stringify(p.calls) === '[["verify","GOOD1"]]' && /Email verified/.test(title(w)));
     check('action page: success offers Open Recall (to the home page), no form, no retry', shown(w, 'open') && w.document.getElementById('open').getAttribute('href') === '/' && !shown(w, 'form') && !shown(w, 'retry') && w.document.getElementById('card').getAttribute('aria-busy') === 'false');
     w.close();
 
@@ -602,6 +602,7 @@ try {
     w.close();
     const css = rd('assets/css/auth-action.css'), ah = rd('assets/js/auth.js');
     check('action page: branded logo files exist (light and dark), the page is not indexed and uses the app stylesheets', fs.existsSync(path.join(SITE_DIR, 'assets/images/brand.png')) && fs.existsSync(path.join(SITE_DIR, 'assets/images/brand-dark.png')) && /noindex/.test(html) && /assets\/css\/styles\.css/.test(html) && /assets\/css\/account\.css/.test(html) && /brand-dark\.png/.test(html));
+    check('action page: English only (no Arabic text anywhere in the page or its stylesheet)', !/[\u0600-\u06FF]/.test(html + css));
     check('action page: no emoji anywhere (SVG icons only)', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2705}\u{274C}]/u.test(html + css));
     check('action page: auth.js exposes only the four action helpers it needs (no sign-in side effects)', /verifyEmailCode/.test(ah) && /checkResetCode/.test(ah) && /confirmReset/.test(ah) && /recoverEmailCode/.test(ah) && /applyActionCode/.test(ah) && /verifyPasswordResetCode/.test(ah));
     check('action page: respects reduced motion and has 44 px buttons', /prefers-reduced-motion/.test(css) && /min-height: 2\.75rem/.test(css));

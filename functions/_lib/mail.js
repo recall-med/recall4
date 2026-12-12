@@ -47,11 +47,22 @@ export const qpEncode = (str) => str.replace(/\r\n?/g, '\n').split('\n').map(qpL
 function mimeHeader(s) { return /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + toB64(enc.encode(s)) + '?='; }
 
 // The complete message (CRLF lines): plain-text and HTML alternatives, both base64 UTF-8.
-export function buildMessage({ from, fromName, to, subject, text, html, date, id }) {
+export function buildMessage({ from, fromName, to, subject, text, html, date, id, images = [] }) {
   if (!addrOk(from) || !addrOk(to)) throw new Error('bad_address');
   if (![fromName, subject].every(noBreaks)) throw new Error('bad_header');
   const boundary = '=_recall_' + id;
   const part = (type, body) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${qpEncode(body)}\r\n`;
+  const alt = [`--${boundary}`, part('text/plain', text), `--${boundary}`, part('text/html', html), `--${boundary}--`, ''].join('\r\n');
+  const rel = '=_recall_rel_' + id;
+  const b64Lines = (b64) => b64.replace(/(.{76})/g, '$1\r\n').replace(/\r\n$/, '');
+  const body = images.length === 0
+    ? alt
+    : [`--${rel}`, `Content-Type: multipart/alternative; boundary="${boundary}"`, '', alt,
+       ...images.flatMap((im) => [`--${rel}`, `Content-Type: ${im.type}; name="${im.filename}"`, 'Content-Transfer-Encoding: base64', `Content-ID: <${im.cid}>`, `Content-Disposition: inline; filename="${im.filename}"`, '', b64Lines(im.base64), '']),
+       `--${rel}--`, ''].join('\r\n');
+  const contentType = images.length === 0
+    ? `multipart/alternative; boundary="${boundary}"`
+    : `multipart/related; type="multipart/alternative"; boundary="${rel}"`;
   return [
     `From: ${mimeHeader(fromName || '')} <${from}>`,
     `To: <${to}>`,
@@ -60,18 +71,16 @@ export function buildMessage({ from, fromName, to, subject, text, html, date, id
     `Message-ID: <${id}@${from.split('@')[1]}>`,
     'Auto-Submitted: auto-generated',
     'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    `Content-Type: ${contentType}`,
     '',
-    `--${boundary}`, part('text/plain', text),
-    `--${boundary}`, part('text/html', html),
-    `--${boundary}--`, ''
+    body
   ].join('\r\n');
 }
 
 // One SMTP conversation. `connect` is injectable so the protocol can be tested without a network.
-export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, ehlo = 'recall-med.pages.dev', timeoutMs = 8000 }) {
+export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, images, ehlo = 'recall-med.pages.dev', timeoutMs = 8000 }) {
   const id = crypto.randomUUID().replace(/-/g, '');
-  const message = buildMessage({ from, fromName, to, subject, text, html, date: new Date(), id });
+  const message = buildMessage({ from, fromName, to, subject, text, html, images, date: new Date(), id });
   const socket = connect({ hostname: host, port }, { secureTransport: tls ? 'on' : 'off', allowHalfOpen: false });
   const reader = socket.readable.getReader();
   const writer = socket.writable.getWriter();

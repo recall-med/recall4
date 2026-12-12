@@ -9,6 +9,8 @@ export const DEFAULTS = {
   difficultyCacheMinutes: 60,      // question statistics (answers and saved counts) are kept this long
   difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
   adminStudentsCacheMinutes: 2,   // the Students list is kept this long (and dropped when an admin removes or promotes someone)
+  verifyLinkMode: 'firebase',     // verification email link: 'firebase' (Firebase's own page) or 'branded' (our auth-action page)
+  siteUrl: 'https://recall-med.pages.dev',   // the site address used in the verification email (https, no trailing slash)
 };
 const RANGE = {
   adminSummaryCacheMinutes: [1, 1440], adminRefreshGapMinutes: [1, 1440],
@@ -37,6 +39,8 @@ export async function loadServerConfig(env, request) {
       if (c[k] === undefined) continue;
       if (Number.isFinite(c[k]) && c[k] >= lo && c[k] <= hi) out[k] = Math.floor(c[k]); else bad.push(k);
     }
+    if (c.verifyLinkMode !== undefined) { if (c.verifyLinkMode === 'firebase' || c.verifyLinkMode === 'branded') out.verifyLinkMode = c.verifyLinkMode; else bad.push('verifyLinkMode'); }
+    if (c.siteUrl !== undefined) { if (typeof c.siteUrl === 'string' && /^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{2,5})?$/i.test(c.siteUrl)) out.siteUrl = c.siteUrl; else bad.push('siteUrl'); }
     if (bad.length) out.problem = 'Ignored invalid value(s) in sync-config.json, using the defaults for: ' + bad.join(', ') + '.';
   } catch (e) {
     out.problem = 'Could not read config/sync-config.json (' + String((e && e.message) || e).slice(0, 80) + '); using the defaults.';

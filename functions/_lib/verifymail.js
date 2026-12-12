@@ -1,7 +1,12 @@
-// The wording and look of the verification email: a clean light card, a live-text Recall wordmark that links to the app
-// (no image to drag, download or have blocked), one big button. English only. Email-safe HTML: tables and inline
-// styles; the <style> block only adds dark colours for mail apps that honour prefers-color-scheme (Gmail
-// darkens light emails by itself).
+// The wording and look of the verification email: a clean light card, the Recall logo (as supplied) that links to the app,
+// one big button. English only. The logo travels INSIDE the message as an inline attachment (cid:recall-logo), so it shows
+// in every mail app without being fetched from the web; it is marked not draggable (best effort: the mail app has the last
+// word). Email-safe HTML: tables and inline styles; the <style> block only adds dark colours for mail apps that honour
+// prefers-color-scheme (Gmail darkens light emails by itself).
+
+import { LOGO_PNG_BASE64, LOGO_WIDTH, LOGO_HEIGHT } from './emaillogo.js';
+
+export const LOGO_CID = 'recall-logo';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,9 +33,8 @@ export function verifyEmailContent({ link, origin }) {
 @media (prefers-color-scheme: dark) {
   .bg { background:#0c1117 !important; }
   .card { background:#141b26 !important; border-color:#263349 !important; }
-  .brand, .h1 { color:#f2f6fb !important; }
+  .h1 { color:#f2f6fb !important; }
   .rule { border-color:#263349 !important; }
-  .vr { border-color:#6f8fc4 !important; }
   .p { color:#c3d0e2 !important; }
   .muted { color:#8da2bd !important; }
   .btn { background:#2a5298 !important; }
@@ -40,12 +44,7 @@ export function verifyEmailContent({ link, origin }) {
 <body class="bg" style="margin:0;padding:0;background:#eef2f8;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#eef2f8;"><tr><td align="center" style="padding:36px 14px 28px;">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:560px;background:#ffffff;border:1px solid #dbe4f0;border-radius:18px;">
-  <tr><td align="center" style="padding:54px 28px 40px;">
-    <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>
-      <td class="vr" valign="middle" style="padding:2px 18px 2px 0;border-right:2px solid #1b3a6b;"><a href="${home}" class="brand" style="${serif}font-size:40px;line-height:44px;font-weight:bold;letter-spacing:-0.5px;color:#1b3a6b;text-decoration:none;">Recall</a></td>
-      <td valign="middle" style="padding:0 0 0 18px;text-align:left;"><a href="${home}" class="brand" style="${sans}font-size:11px;line-height:17px;font-weight:600;letter-spacing:0.16em;color:#1b3a6b;text-decoration:none;">BY<br>KAREEM FAROUK</a></td>
-    </tr></table>
-  </td></tr>
+  <tr><td class="logo" align="center" bgcolor="#ffffff" style="padding:30px 20px 14px;background:#ffffff;border-radius:18px 18px 0 0;"><a href="${home}" style="display:block;text-decoration:none;"><img src="cid:${LOGO_CID}" width="${LOGO_WIDTH / 2}" height="${LOGO_HEIGHT / 2}" alt="Recall by Kareem Farouk" draggable="false" style="display:block;margin:0 auto;border:0;outline:none;width:${LOGO_WIDTH / 2}px;max-width:100%;height:auto;color:#1b3a6b;${serif}font-size:26px;font-weight:bold;-webkit-user-drag:none;user-select:none;pointer-events:none;"></a></td></tr>
   <tr><td style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="rule" style="border-top:1px solid #e3eaf4;font-size:0;line-height:0;height:1px;">&nbsp;</td></tr></table></td></tr>
   <tr><td style="padding:38px 36px 8px;${sans}">
     <h1 class="h1" style="margin:0 0 14px;${serif}font-size:29px;line-height:1.25;font-weight:normal;color:#14233b;">Verify your email</h1>
@@ -60,5 +59,5 @@ export function verifyEmailContent({ link, origin }) {
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td align="center" class="muted" style="padding:22px 8px 0;${sans}font-size:12px;letter-spacing:0.06em;color:#6a7d97;">Recall &middot; ZNU Medicine</td></tr></table>
 </td></tr></table>
 </body></html>`;
-  return { subject, text, html };
+  return { subject, text, html, images: [{ cid: LOGO_CID, type: 'image/png', filename: 'recall-logo.png', base64: LOGO_PNG_BASE64 }] };
 }

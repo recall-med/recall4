@@ -218,3 +218,12 @@
 .acct-lang:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
 .acct-title[dir="rtl"] { text-align: right; }   /* keeps its right padding: the close button stays top right */
 .acct-sub[dir="rtl"], .acct-note[dir="rtl"], .acct-hint[dir="rtl"] { text-align: right; }
+
+/* Verify window: a plain, visible "check your spam folder" note (same card language as the banner in the Account view) */
+.acct-spam {
+  display: flex; align-items: flex-start; gap: .65rem; margin: .1rem 0 .85rem; padding: .7rem .85rem;
+  border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--primary-50);
+  font-size: .84rem; line-height: 1.5; color: var(--text-2);
+}
+.acct-spam .icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin-top: .1rem; color: var(--accent-text); }
+.acct-spam[dir="rtl"] { text-align: right; }

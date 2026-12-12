@@ -55,14 +55,13 @@ export async function getAccessToken(env, request) {
   return cached.token;
 }
 
-// Returns the one-time code Firebase made for this address. The link in our email is built from it, so the person
-// lands on our own page (auth-action.html), which applies the code.
-export async function createVerifyCode(env, request, email) {
+// Returns Firebase's one-time code and its ready-made link for this address (it does not send anything itself).
+export async function createVerifyLink(env, request, email, continueUrl) {
   const token = await getAccessToken(env, request);
   const res = await fetch(`${endpoints(env, request).idtk}/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/accounts:sendOobCode`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true }),
+    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true, ...(continueUrl ? { continueUrl } : {}) }),
     signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) throw new Error('idtk_' + res.status);
@@ -70,7 +69,14 @@ export async function createVerifyCode(env, request, email) {
   let code = '';
   try { code = new URL(j.oobLink).searchParams.get('oobCode') || ''; } catch (e) { /* ignore */ }
   if (!code || code.length > 500) throw new Error('idtk_nocode');
-  return code;
+  return { code, oobLink: String(j.oobLink) };
+}
+
+// Which link goes in the email. 'firebase' = Firebase's own hosted page (Google's domain, far better trusted by mail filters
+// than a pages.dev address); 'branded' = our own page (auth-action.html) on the site address.
+export function pickVerifyLink({ mode, oobLink, code, siteUrl }) {
+  if (mode !== 'branded' && /^https:\/\//.test(oobLink || '')) return oobLink;
+  return `${siteUrl}/auth-action?mode=verifyEmail&oobCode=${encodeURIComponent(code)}`;
 }
 
 export function _resetTokenCache() { cached = { token: null, exp: 0 }; }

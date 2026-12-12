@@ -1,6 +1,6 @@
 {
   "cloudEnabled": false,
-  "note": "Set cloudEnabled to true to show Sign in to everyone. To test on one device first, open the site once with ?cloud=1 on the end of the address. Set customVerifyEmail to true to send the verification email from Recall's own Gmail in Recall's look (needs the three Cloudflare secrets from BACKEND_GUIDE 5j); false uses Firebase's own email. Load switches (BACKEND_GUIDE 5k): lowLoadMode true spaces pulls 5 times further apart and makes admin data refresh less often; conditionalPull false goes back to a full pull every time; pullGapSeconds is the shortest time between automatic pulls (30 to 3600); fullPullHours is how often a full pull is done anyway (1 to 168); the admin* and difficulty* values (adminStudentsCacheMinutes is how long the Students list is kept) are minutes and sizes for the admin dashboard.",
+  "note": "Set cloudEnabled to true to show Sign in to everyone. To test on one device first, open the site once with ?cloud=1 on the end of the address. Set customVerifyEmail to true to send the verification email from Recall's own Gmail in Recall's look (needs the three Cloudflare secrets from BACKEND_GUIDE 5j); false uses Firebase's own email. Load switches (BACKEND_GUIDE 5k): lowLoadMode true spaces pulls 5 times further apart and makes admin data refresh less often; conditionalPull false goes back to a full pull every time; pullGapSeconds is the shortest time between automatic pulls (30 to 3600); fullPullHours is how often a full pull is done anyway (1 to 168); the admin* and difficulty* values (adminStudentsCacheMinutes is how long the Students list is kept) are minutes and sizes for the admin dashboard. verifyLinkMode: \"firebase\" puts Firebase's own page in the verification email link (best for avoiding spam folders); \"branded\" uses Recall's own page and works best once the app has its own domain. siteUrl is the app's address used in that email (https, no trailing slash).",
   "customVerifyEmail": true,
   "lowLoadMode": false,
   "conditionalPull": true,
@@ -10,5 +10,7 @@
   "adminRefreshGapMinutes": 10,
   "difficultyCacheMinutes": 60,
   "difficultyMaxAttempts": 3000,
-  "adminStudentsCacheMinutes": 2
+  "adminStudentsCacheMinutes": 2,
+  "verifyLinkMode": "firebase",
+  "siteUrl": "https://recall-med.pages.dev"
 }

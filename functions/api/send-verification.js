@@ -11,10 +11,10 @@
 import { json, errorResponse, HttpError } from '../_lib/http.js';
 import { isLocalHost } from '../_lib/auth.js';
 import { mailConfigured, smtpTarget, sendMail, cloudflareConnect } from '../_lib/mail.js';
-import { parseServiceAccount, createVerifyCode } from '../_lib/googleauth.js';
+import { parseServiceAccount, createVerifyLink, pickVerifyLink } from '../_lib/googleauth.js';
+import { loadServerConfig } from '../_lib/config.js';
 import { verifyEmailContent } from '../_lib/verifymail.js';
 
-const SITE = 'https://recall-med.pages.dev';
 const COOLDOWN_SECONDS = 60;
 
 export async function onRequest({ request, env, data }) {
@@ -29,14 +29,15 @@ export async function onRequest({ request, env, data }) {
     if (await cache.match(key)) throw new HttpError(429, 'too_soon', 'An email was sent a moment ago');
     await cache.put(key, new Response('1', { headers: { 'Cache-Control': 'max-age=' + COOLDOWN_SECONDS } }));   // reserve first: two fast taps send one email
     try {
-      const origin = isLocalHost(request) ? new URL(request.url).origin : SITE;
-      const code = await createVerifyCode(env, request, data.email);
-      const link = `${origin}/auth-action?mode=verifyEmail&oobCode=${encodeURIComponent(code)}`;
+      const cfg = await loadServerConfig(env, request);
+      const origin = isLocalHost(request) ? new URL(request.url).origin : cfg.siteUrl;
+      const { code, oobLink } = await createVerifyLink(env, request, data.email, origin + '/');
+      const link = pickVerifyLink({ mode: cfg.verifyLinkMode, oobLink, code, siteUrl: origin });
       const t = smtpTarget(env, request);
       await sendMail({
         connect: await cloudflareConnect(), host: t.host, port: t.port, tls: t.tls,
         user: env.MAIL_USER, pass: env.MAIL_PASSWORD, from: env.MAIL_USER, fromName: 'Recall', to: data.email,
-        ...verifyEmailContent({ link, origin })
+        ...verifyEmailContent({ link, origin })   // { subject, text, html, images }
       });
     } catch (err) {
       await cache.delete(key);                                  // a failed send does not use up the minute

@@ -132,7 +132,7 @@ const googleServer = http.createServer((req, res) => {
       if (gg.idtkFail) return send(500, { error: 'boom' });
       const j = JSON.parse(b);
       if (j.requestType !== 'VERIFY_EMAIL' || j.returnOobLink !== true) return send(400, { error: 'bad' });
-      gg.oob.push(j.email);
+      gg.oob.push(j.email); gg.lastReq = j;
       return send(200, { kind: 'identitytoolkit#GetOobConfirmationCodeResponse', email: j.email, oobLink: `https://${PROJECT}.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=OOB_${gg.oob.length}-x_y&apiKey=k&lang=en` });
     }
     send(404, { error: 'nope' });
@@ -545,11 +545,16 @@ try {
     check('verify email: sent to the address inside the token only (a body cannot choose another recipient)', smtp.messages.length === before + 1 && m1.rcpt.length === 1 && m1.rcpt[0] === '<ann.one@example.com>' && !/evil/.test(m1.data), J(m1 && m1.rcpt));
     check('verify email: sent from the project Gmail account with the Recall name and a subject', m1.from === `<${MAIL_USER}>` && /From: Recall <recall\.test@example\.com>/.test(m1.data) && /Subject: Verify your email for Recall/.test(m1.data), m1.from);
     const html = part(m1, 'text/html'), text = part(m1, 'text/plain');
-    const link = `${BASE}/auth-action?mode=verifyEmail&oobCode=OOB_1-x_y`;
-    check('verify email: the button and the plain text carry OUR page link built from Firebase\'s one-time code', html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && text.includes(link) && !/firebaseapp\.com/.test(html + text), link);
-    check('verify email: English only, no image at all (nothing to drag, download or have blocked), no hidden text, no secret inside', /Verify your email/.test(html) && !/[\u0600-\u06FF]/.test(html + text) && !/<img/i.test(html) && !/display:\s*none/i.test(html) && !secretsIn(m1.data));
-    check('verify email: the Recall wordmark is live text and links to the app', html.includes(`href="${BASE}"`) && />Recall<\/a>/.test(html) && /KAREEM FAROUK/.test(html));
-    check('verify email: text parts are quoted-printable (no base64 text) and a plain-text version exists', !/Content-Transfer-Encoding: base64/.test(m1.data) && /quoted-printable/.test(m1.data) && /Verify your email/.test(text) && text.includes(link));
+    const link = `https://${PROJECT}.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=OOB_1-x_y&apiKey=k&lang=en`;   // default link mode: Firebase's own page
+    check('verify email: by default the button and the plain text carry Firebase\'s own link (a Google domain, better trusted by mail filters than a pages.dev address), taken from the link Firebase made', html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && text.includes(link) && /firebaseapp\.com/.test(link), link);
+    check('verify email: English only, no hidden text, no secret inside', /Verify your email/.test(html) && !/[\u0600-\u06FF]/.test(html + text) && !/display:\s*none/i.test(html) && !secretsIn(m1.data));
+    const imgTag = /<img[^>]*>/i.exec(html);
+    const pngPart = /Content-Type: image\/png; name="recall-logo\.png"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <recall-logo>\r\nContent-Disposition: inline; filename="recall-logo\.png"\r\n\r\n([\s\S]*?)\r\n\r\n--=_recall_rel/.exec(m1.data);
+    const pngBytes = pngPart ? Buffer.from(pngPart[1].replace(/\r\n/g, ''), 'base64') : Buffer.alloc(0);
+    check('verify email: the logo travels inside the message (multipart/related, Content-ID recall-logo, a real PNG under 40 KB), so no picture is fetched from the web', /multipart\/related/.test(m1.data) && pngBytes.slice(0, 8).toString('hex') === '89504e470d0a1a0a' && pngBytes.length > 2000 && pngBytes.length < 40000 && imgTag && /src="cid:recall-logo"/.test(imgTag[0]) && !/<img[^>]+src="https?:/i.test(html), String(pngBytes.length));
+    check('verify email: the logo is a link to the app and is marked not draggable', new RegExp(`<a href="${BASE.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}"[^>]*><img[^>]*draggable="false"`).test(html) && /alt="Recall by Kareem Farouk"/.test(html), (imgTag || [''])[0].slice(0, 160));
+    check('verify email: asked Firebase to continue back to the app after verifying (continueUrl)', gg.lastReq && gg.lastReq.continueUrl === BASE + '/', J(gg.lastReq));
+    check('verify email: the text and HTML parts are quoted-printable (not base64 text; only the logo is base64) and a plain-text version exists', /text\/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable/.test(m1.data) && /text\/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable/.test(m1.data) && /Verify your email/.test(text) && text.includes(link));
     check('verify email: introduces itself with a real host name (EHLO) and is marked Auto-Submitted', m1.ehlo === 'recall-med.pages.dev' && /Auto-Submitted: auto-generated/.test(m1.data), String(m1.ehlo));
     check('verify email: asked Firebase for a VERIFY_EMAIL link for that address, with a service-account token signed RS256 (checked by the fake)', gg.oob.length === 1 && gg.oob[0] === 'ann.one@example.com' && gg.claims && gg.claims.iss === SA_EMAIL && /identitytoolkit/.test(gg.claims.scope) && gg.claims.exp - gg.claims.iat <= 3600 && /jwt-bearer/.test(gg.grant), J(gg.claims));
 
@@ -599,8 +604,11 @@ try {
     const qpSample = 'a=b caf\u00e9 \u0627 x\n.dot  \nlong ' + 'word '.repeat(40);
     const qpOut = mailMod.qpEncode(qpSample);
     check('verify email: the quoted-printable encoder round-trips "=", non-ASCII, trailing spaces and long lines, with lines of at most 76 characters', qpDecode(qpOut).replace(/\r\n/g, '\n') === qpSample && qpOut.split('\r\n').every((l) => l.length <= 76), qpOut.slice(0, 120));
+    const gaMod = await import(path.join(repo, 'functions/_lib/googleauth.js'));
+    const ob = 'https://recall-med.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=ZZ9&apiKey=k&lang=en';
+    check('verify email: link mode "firebase" uses Firebase\'s own page, "branded" our page, and a missing or non-https link falls back to ours', gaMod.pickVerifyLink({ mode: 'firebase', oobLink: ob, code: 'ZZ9', siteUrl: 'https://s.example' }) === ob && gaMod.pickVerifyLink({ mode: 'branded', oobLink: ob, code: 'ZZ9', siteUrl: 'https://s.example' }) === 'https://s.example/auth-action?mode=verifyEmail&oobCode=ZZ9' && gaMod.pickVerifyLink({ mode: 'firebase', oobLink: 'http://x/y', code: 'A B', siteUrl: 'https://s.example' }) === 'https://s.example/auth-action?mode=verifyEmail&oobCode=A%20B' && gaMod.pickVerifyLink({ mode: 'firebase', oobLink: '', code: 'Q', siteUrl: 'https://s.example' }).startsWith('https://s.example/'));
     const cfg = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
-    check('verify email: the switch customVerifyEmail exists in config/sync-config.json as a true or false value (the owner decides; the code works either way)', typeof cfg.customVerifyEmail === 'boolean');
+    check('verify email: the switches exist in config/sync-config.json (customVerifyEmail true or false, verifyLinkMode firebase or branded, siteUrl an https address)', typeof cfg.customVerifyEmail === 'boolean' && ['firebase', 'branded'].includes(cfg.verifyLinkMode) && /^https:\/\/[a-z0-9.-]+$/i.test(cfg.siteUrl));
     const srcAll = ['functions/_lib/mail.js', 'functions/_lib/googleauth.js', 'functions/api/send-verification.js', 'functions/_lib/verifymail.js'].map((f) => fs.readFileSync(path.join(repo, f), 'utf8')).join('\n');
     check('verify email: the code never logs or returns a secret (no console.log of env, password or key)', !/console\.(log|info|warn)\(/.test(srcAll) && !/console\.error\([^)]*(MAIL_PASSWORD|private_key|FIREBASE_SERVICE_ACCOUNT)/.test(srcAll));
   }
@@ -965,6 +973,10 @@ try {
       check('config: valid values are used (5 minutes, low-load on, 3,000 exams) with no problem', c.adminSummaryCacheMinutes === 5 && c.lowLoadMode === true && c.difficultyMaxAttempts === 3000 && c.problem === '', J(c));
       c = await one(mk('{"adminSummaryCacheMinutes": 0, "adminRefreshGapMinutes": "ten", "lowLoadMode": "yes", "difficultyMaxAttempts": 99}'));
       check('config: out-of-range or wrong-type values are ignored with the default and named in a problem text', c.adminSummaryCacheMinutes === 30 && c.adminRefreshGapMinutes === 10 && c.lowLoadMode === false && c.difficultyMaxAttempts === 3000 && /adminSummaryCacheMinutes/.test(c.problem) && /lowLoadMode/.test(c.problem), J(c));
+      c = await one(mk('{"verifyLinkMode": "branded", "siteUrl": "https://recall.example.org"}'));
+      check('config: verifyLinkMode and siteUrl are used when valid', c.verifyLinkMode === 'branded' && c.siteUrl === 'https://recall.example.org' && c.problem === '', J(c));
+      c = await one(mk('{"verifyLinkMode": "javascript", "siteUrl": "http://evil.example/x?y"}'));
+      check('config: an unknown link mode or a non-https / path-carrying site address is ignored (defaults: firebase, the pages.dev address) and named in the problem text', c.verifyLinkMode === 'firebase' && c.siteUrl === 'https://recall-med.pages.dev' && /verifyLinkMode/.test(c.problem) && /siteUrl/.test(c.problem), J(c));
       c = await one(mk('{ this is not json'));
       check('config: a broken file gives every default and says it could not be read', c.adminSummaryCacheMinutes === 30 && c.difficultyCacheMinutes === 60 && /Could not read/.test(c.problem), J(c));
       c = await one(mk('', false));

@@ -338,6 +338,13 @@ The device switches take effect when a student next opens the app (the file is r
 - **Arabic:** only inside the verify window: a small pill button (globe icon, "العربية" / "English") under the title translates the title, text, buttons and messages; the choice is remembered in `dqb_verify_lang`; the e-mail address stays left to right; the Account (banner) view, the sign-in view and error messages stay English.
 - **Risks to watch:** Google may put the sending account on a security hold again when a data-centre address logs in over SMTP (what happened to the first account) [Likely]; then the route answers 502 and the app falls back to Firebase's email, so nobody is stuck. If emails from Recall stop arriving, open the Gmail account and look for a security alert.
 
+**Update 2026-12-12 (the redesigned email still landed in spam; the owner wanted the real logo, clickable and not draggable; supersedes the "Look" and link statements above):**
+- **Logo:** the owner's logo exactly as supplied (navy on a white plate, 8 KB PNG in `functions/_lib/emaillogo.js`) travels INSIDE the message as an inline attachment (`multipart/related`, `Content-ID: <recall-logo>`, `src="cid:recall-logo"`). No picture is fetched from the web, which is why it now shows in the Gmail app (the earlier hosted image showed as a broken picture there). It is a link to the app and marked `draggable="false"` with `-webkit-user-drag:none; user-select:none; pointer-events:none`: best effort only, the mail app has the last word and anything visible can be screenshotted. In dark mode it sits on a white strip so it stays readable.
+- **Link:** new setting `verifyLinkMode` in `config/sync-config.json` (read by the server through `env.ASSETS`, validated in `functions/_lib/config.js`). `"firebase"` (the default) puts Firebase's own hosted verification link in the email (a Google domain; the server also asks Firebase to continue back to the app with `continueUrl`); `"branded"` uses our own `auth-action.html` page on `siteUrl`. Why: pages.dev is the most abused cloud domain in phishing (one security report puts it first at about a quarter of all cloud-hosted phishing links), and the sender is a brand-new Gmail account with no reputation, so a "verify your account" email linking to a pages.dev address looks like phishing. [Likely, not proven for this case] Switch to `"branded"` once the app has its own domain (also set `siteUrl`, and add the domain to Firebase's authorized domains).
+- **Verify window:** a visible note (icon, same card style as the Account banner) says to check the Spam or Junk folder and press Not spam; translated by the Arabic button. The sentence "it may land in spam" was moved out of the main text into it.
+- **What actually decides inbox or spam for this setup** (from the deliverability guides the owner asked us to consult): a new sender has no reputation and Gmail scores only authentication and behaviour; mail sent from `@gmail.com` through Gmail's own servers is authenticated, so the lever is reputation and engagement: recipients pressing Not spam, replying, starring or adding the sender to contacts, steady low volume instead of bursts, and a reputable link domain. Reputation recovery or build-up takes weeks, not days. Google Postmaster Tools (needs an own domain) shows the spam rate. A custom domain used for the app links, and later for sending through a proper email service, is the structural fix.
+- **Next experiments if it still lands in spam** (one at a time): remove the logo's link to the app (it is still a pages.dev address), or stop using the custom email for the first send and use Firebase's email only.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -383,10 +390,10 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 309 passed, 0 failed
+node run.mjs            # backend: expect 314 passed, 0 failed
 node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 44 passed, 0 failed
 node fe/probe-return.mjs   # prints what a tab return costs (API calls, file downloads, re-renders); ADMIN_HTML=path tries another admin.html
-node run-frontend.mjs   # front end in jsdom, all parts: expect 504 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
+node run-frontend.mjs   # front end in jsdom, all parts: expect 506 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 167 passed, about 25 seconds
 ```
 
@@ -421,7 +428,7 @@ Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test
 | 5 (rest) | Cross-device exam resume, past-attempt review | Not started (server parts exist) |
 | 6 | Pilot with 20 to 30 students, then announce | Not started |
 
-Test status: backend 309 of 309, quota meter 44 of 44, front end 504 of 504 in five parts (jsdom). Quota optimisation round (5k) and its follow-up (5k-2): committed and live after the SQL; the follow-up needs the 5k-2 SQL before its upload.
+Test status: backend 314 of 314, quota meter 44 of 44, front end 506 of 506 in five parts (jsdom). Quota optimisation round (5k) and its follow-up (5k-2): committed and live after the SQL; the follow-up needs the 5k-2 SQL before its upload.
 
 ### Verified on real devices
 Email sign-up and sign-in, studying uploads data, second-device pull, automatic import for a new account, offered import for an existing account, sign-out and sign-in, Delete account with a password (the real Firebase deletion).

@@ -1,16 +1,16 @@
-// The wording and look of the verification email: a clean light card, the Recall logo (as supplied) that links to the app,
-// one big button. English only. The logo travels INSIDE the message as an inline attachment (cid:recall-logo), so it shows
-// in every mail app without being fetched from the web; it is marked not draggable (best effort: the mail app has the last
-// word). Email-safe HTML: tables and inline styles; the <style> block only adds dark colours for mail apps that honour
-// prefers-color-scheme (Gmail darkens light emails by itself).
+// The wording and look of the verification email: a clean light card, the Recall logo (not a link), one big button.
+// English only. Both logo versions travel INSIDE the message as inline attachments. Email-safe HTML: tables and inline
+// styles; the <style> block adds dark colours and swaps the logo in mail apps that honour prefers-color-scheme (or
+// Outlook's data-ogsc). Gmail ignores both and shows the light-mode logo.
 
-import { LOGO_PNG_BASE64, LOGO_WIDTH, LOGO_HEIGHT } from './emaillogo.js';
+import { LOGO_PNG_BASE64, LOGO_DARK_PNG_BASE64, LOGO_WIDTH, LOGO_HEIGHT } from './emaillogo.js';
 
 export const LOGO_CID = 'recall-logo';
+export const LOGO_DARK_CID = 'recall-logo-dark';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function verifyEmailContent({ link, origin }) {
+export function verifyEmailContent({ link }) {
   const subject = 'Verify your email for Recall';
   const text = [
     'Verify your email',
@@ -26,7 +26,7 @@ export function verifyEmailContent({ link, origin }) {
   ].join('\n');
   const sans = "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
   const serif = "font-family:Georgia,'Times New Roman',Times,serif;";
-  const home = esc(origin);
+  const img = (cid, cls, extra) => `<img class="${cls}" src="cid:${cid}" width="${LOGO_WIDTH / 2}" height="${LOGO_HEIGHT / 2}" alt="Recall by Kareem Farouk" draggable="false" style="margin:0 auto;border:0;outline:none;width:${LOGO_WIDTH / 2}px;max-width:100%;height:auto;color:#2a5298;${serif}font-size:26px;font-weight:bold;-webkit-user-drag:none;user-select:none;pointer-events:none;${extra}">`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>
@@ -39,12 +39,16 @@ export function verifyEmailContent({ link, origin }) {
   .muted { color:#8da2bd !important; }
   .btn { background:#2a5298 !important; }
   .lnk { color:#9db9e8 !important; }
+  .logo-light { display:none !important; }
+  .logo-dark { display:block !important; max-height:none !important; }
 }
+[data-ogsc] .logo-light { display:none !important; }
+[data-ogsc] .logo-dark { display:block !important; max-height:none !important; }
 </style></head>
 <body class="bg" style="margin:0;padding:0;background:#eef2f8;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#eef2f8;"><tr><td align="center" style="padding:36px 14px 28px;">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:560px;background:#ffffff;border:1px solid #dbe4f0;border-radius:18px;">
-  <tr><td class="logo" align="center" bgcolor="#ffffff" style="padding:30px 20px 14px;background:#ffffff;border-radius:18px 18px 0 0;"><a href="${home}" style="display:block;text-decoration:none;"><img src="cid:${LOGO_CID}" width="${LOGO_WIDTH / 2}" height="${LOGO_HEIGHT / 2}" alt="Recall by Kareem Farouk" draggable="false" style="display:block;margin:0 auto;border:0;outline:none;width:${LOGO_WIDTH / 2}px;max-width:100%;height:auto;color:#1b3a6b;${serif}font-size:26px;font-weight:bold;-webkit-user-drag:none;user-select:none;pointer-events:none;"></a></td></tr>
+  <tr><td align="center" style="padding:28px 20px 12px;">${img(LOGO_CID, 'logo-light', 'display:block;')}<!--[if !mso]><!-->${img(LOGO_DARK_CID, 'logo-dark', 'display:none;max-height:0;overflow:hidden;')}<!--<![endif]--></td></tr>
   <tr><td style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="rule" style="border-top:1px solid #e3eaf4;font-size:0;line-height:0;height:1px;">&nbsp;</td></tr></table></td></tr>
   <tr><td style="padding:38px 36px 8px;${sans}">
     <h1 class="h1" style="margin:0 0 14px;${serif}font-size:29px;line-height:1.25;font-weight:normal;color:#14233b;">Verify your email</h1>
@@ -59,5 +63,8 @@ export function verifyEmailContent({ link, origin }) {
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td align="center" class="muted" style="padding:22px 8px 0;${sans}font-size:12px;letter-spacing:0.06em;color:#6a7d97;">Recall &middot; ZNU Medicine</td></tr></table>
 </td></tr></table>
 </body></html>`;
-  return { subject, text, html, images: [{ cid: LOGO_CID, type: 'image/png', filename: 'recall-logo.png', base64: LOGO_PNG_BASE64 }] };
+  return { subject, text, html, images: [
+    { cid: LOGO_CID, type: 'image/png', filename: 'recall-logo.png', base64: LOGO_PNG_BASE64 },
+    { cid: LOGO_DARK_CID, type: 'image/png', filename: 'recall-logo-dark.png', base64: LOGO_DARK_PNG_BASE64 }
+  ] };
 }

@@ -599,3 +599,11 @@ Added 2026-12-01. The same text is in plan section 22.
 **Owner steps:** upload the files; `config/sync-config.json` IS in this round's list (it carries the owner's `customVerifyEmail` value true plus the two new settings); test with a fresh alias; mark Not spam, reply, star and add the sender to contacts on a few test inboxes. **Question still open for the owner:** does the app have, or will it get, its own domain (links on it are the structural fix)?
 **Upload list:** `functions/_lib/emaillogo.js` (new), `functions/_lib/verifymail.js`, `functions/_lib/mail.js`, `functions/_lib/googleauth.js`, `functions/_lib/config.js`, `functions/api/send-verification.js`, `assets/js/sync.js`, `assets/css/account.css`, `config/sync-config.json`, `backend-tests/run.mjs`, `backend-tests/fe/part-account.mjs`, `README.md`, `BACKEND_GUIDE.md`, `RECALL_HANDOFF_9.md`.
 
+
+## 24. Round log (2026-12-12, branded link restored, logo fix)
+- **Owner correction:** never swap the branded verification link for Firebase's; the goal is branded AND out of spam, $0.
+- **Changed:** `verifyLinkMode` back to `branded` (file and code default); logo no longer a link; white plate removed; dark-ink logo added for mail apps that honour dark CSS; white outline tried and rejected by the owner.
+- **Counts [Certain]:** backend 315, front end account 127 and pages 167 (0 failed). Sync, import, admin parts and the quota meter not run (their code did not change).
+- **Open:** Gmail dark mode shows the navy logo on a dark card (option offered: navy badge with light ink). Inbox placement unproven. Resend still sends Firebase's unbranded email (ask owner).
+- **Domain:** plan's `recall.qd.je` reportedly cannot be added to Cloudflare; `dpdns.org` / `qzz.io` are the candidates. A link-free 6-digit code is the other $0 option. Neither is built.
+- **Upload:** `config/sync-config.json`, `functions/_lib/{config,emaillogo,verifymail}.js`, `functions/api/send-verification.js`, `backend-tests/run.mjs`, `README.md`, `BACKEND_GUIDE.md`, this file. No SQL, no new secrets.

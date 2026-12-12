@@ -9,7 +9,7 @@ export const DEFAULTS = {
   difficultyCacheMinutes: 60,      // question statistics (answers and saved counts) are kept this long
   difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
   adminStudentsCacheMinutes: 2,   // the Students list is kept this long (and dropped when an admin removes or promotes someone)
-  verifyLinkMode: 'firebase',     // verification email link: 'firebase' (Firebase's own page) or 'branded' (our auth-action page)
+  verifyLinkMode: 'branded',      // verification email link: 'firebase' (Firebase's own page) or 'branded' (our auth-action page)
   siteUrl: 'https://recall-med.pages.dev',   // the site address used in the verification email (https, no trailing slash)
 };
 const RANGE = {

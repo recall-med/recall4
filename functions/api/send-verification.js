@@ -37,7 +37,7 @@ export async function onRequest({ request, env, data }) {
       await sendMail({
         connect: await cloudflareConnect(), host: t.host, port: t.port, tls: t.tls,
         user: env.MAIL_USER, pass: env.MAIL_PASSWORD, from: env.MAIL_USER, fromName: 'Recall', to: data.email,
-        ...verifyEmailContent({ link, origin })   // { subject, text, html, images }
+        ...verifyEmailContent({ link })   // { subject, text, html, images }
       });
     } catch (err) {
       await cache.delete(key);                                  // a failed send does not use up the minute

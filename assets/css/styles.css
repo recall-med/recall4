@@ -1704,12 +1704,10 @@ img { max-width: 100%; display: block; }
 
 /* ── Focus ────────────────────────────────────────────────── */
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-/* Round N2: after a page change focus moves to the page heading (or the content area). A tap or click shows nothing; the keyboard sees a quiet ring.
-   The brand link had its ring removed on purpose for the press feedback; keyboard focus gets it back. */
-#app:focus, #app h1:focus { outline: none; }
-#app:focus-visible, #app h1:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0.25rem; border-radius: var(--radius-sm); }
-#app:focus-visible { outline-offset: -0.125rem; }
-.site-header__brand:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: var(--radius-sm); }
+/* Round N2: after a page change the app moves focus to the page heading (or the content area) so screen readers start at the top.
+   That focus is set by code, not by the person, so it shows nothing: phone browsers count it as keyboard focus and would draw a ring.
+   Links, buttons and fields keep the ring above. */
+#app:focus, #app:focus-visible, #app h1:focus, #app h1:focus-visible { outline: none; }
 
 /* ── Selection ────────────────────────────────────────────── */
 ::selection { background: var(--primary-50); color: var(--primary-dark); }

@@ -227,7 +227,7 @@ try {
     click(D, '#start-exam-btn'); await until(() => doc.querySelector('.exam-layout .option'), 5000); await settle(D);
     check('focus: on the exam screen (no heading) the content area has focus', doc.activeElement.id === 'app' && doc.activeElement.getAttribute('tabindex') === '-1', doc.activeElement.tagName);
     const css = fs.readFileSync(path.join(SITE_DIR, 'assets/css/styles.css'), 'utf8');
-    check('focus: a visible focus style exists for the heading, the content area and the brand link (keyboard only)', /#app h1:focus-visible/.test(css) && /#app:focus-visible/.test(css) && /\.site-header__brand:focus-visible\s*\{\s*outline:\s*2px solid/.test(css));
+    check('focus: the heading and the content area show NO ring when code focuses them (phone browsers treat that as keyboard focus), and the global ring for links and buttons is intact', /#app h1:focus-visible[^{]*\{\s*outline:\s*none/.test(css) && /#app:focus-visible[^{]*\{\s*outline:\s*none/.test(css) && /^:focus-visible \{ outline: 2px solid var\(--primary\)/m.test(css) && !/\.site-header__brand:focus-visible\s*\{\s*outline:\s*2px/.test(css));
     w.close();
   }
 

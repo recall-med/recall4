@@ -122,16 +122,17 @@ class Loader extends ResourceLoader {
   fetch(url) { if (url.startsWith(BASE)) return super.fetch(url); return Promise.resolve(Buffer.from('')); }
 }
 let deviceCount = 0;
-async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null } = {}) {
+async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {} } = {}) {
   const id = ++deviceCount;
   const calls = [];
   const dev = { id, calls, net, uid: null, cb: null, errors: [] };
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => dev.errors.push(String(e.message || e).slice(0, 200)));
   const dom = await JSDOM.fromFile(path.join(tmp, 'index.html'), {
-    url: BASE + '/', runScripts: 'dangerously', resources: new Loader(), pretendToBeVisual: true, virtualConsole: vc,
+    url: BASE + '/' + hash, runScripts: 'dangerously', resources: new Loader(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries(session)) w.sessionStorage.setItem(k, v);
       if (cloud) w.localStorage.setItem('dqb_cloud_preview', '1');
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
       w.IntersectionObserver = w.IntersectionObserver || class { observe() {} disconnect() {} unobserve() {} };

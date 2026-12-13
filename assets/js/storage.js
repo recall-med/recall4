@@ -11,7 +11,6 @@ const STORAGE_KEYS = {
   FLAGGED:        'dqb_flagged',
   EXAM_HISTORY:   'dqb_exam_history',
   CURRENT_EXAM:   'dqb_current_exam',
-  LAST_PAGE:      'dqb_last_page',
   SETTINGS:       'dqb_settings',
   LAST_RESULTS:   'dqb_last_results',
   TOPIC_EXAMS:    'dqb_topic_exams',
@@ -191,11 +190,6 @@ const Storage = {
   saveSetting(key, value) {
     const s = this.getSettings(); s[key] = value; this._set(STORAGE_KEYS.SETTINGS, s);
   },
-
-  // ─── Last page ────────────────────────────────────────────────────────────
-
-  saveLastPage(page)  { this._set(STORAGE_KEYS.LAST_PAGE, page); },
-  loadLastPage()      { return this._get(STORAGE_KEYS.LAST_PAGE); },
 
   resetAll() {
     Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));

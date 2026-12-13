@@ -4,6 +4,102 @@
  * ============================================================
  */
 
+/**
+ * ------------------------------------------------------------
+ * Router (plan section 18, round N1): the URL is the single source of truth for "which page is this".
+ * Pure functions, no config and no storage: `Router.href(page, params, suffix)` builds a hash,
+ * `Router.parse(hash)` returns candidate routes (most specific first) and App checks them against the loaded config.
+ * A URL holds only public ids (module, exam type, subject, topic) and the fixed words start, exam, attempts, results.
+ * Never a name, e-mail, uid, token, score, answer, attempt id or search text.
+ * ------------------------------------------------------------
+ */
+const Router = (() => {
+  const MAX_SEG = 80, MAX_SEGS = 8;
+  const enc = encodeURIComponent;
+  const dec = s => { try { return decodeURIComponent(s); } catch (e) { return null; } };
+  // Which pages can carry a /exam, /results or /attempts tail
+  const TAKES = {
+    exam:     ['subsubject', 'wide-exam-start', 'custom-exam', 'review', 'scoped-review'],
+    results:  ['subsubject', 'wide-exam-start', 'custom-exam', 'review', 'scoped-review'],
+    attempts: ['wide-exam-start', 'custom-exam'],
+  };
+  const chain = p => [p.moduleId, p.examType, p.subject, p.subSubject].filter(v => typeof v === 'string' && v !== '');
+  const BASE = {
+    'dashboard':       () => ({ seg: [] }),
+    'module':          p => ({ seg: ['m', p.moduleId] }),
+    'subject':         p => ({ seg: ['m', p.moduleId, p.examType, p.subject] }),
+    'subsubject':      p => ({ seg: ['m', p.moduleId, p.examType, p.subject, p.subSubject] }),
+    'wide-exam-start': p => p.scope === 'examtype'
+      ? { seg: ['m', p.moduleId, p.examType, 'start'], query: 'scope=examtype' }
+      : { seg: ['m', p.moduleId, p.examType, p.subject, 'start'], query: 'scope=subject' },
+    'review':          () => ({ seg: ['incorrect'] }),
+    'scoped-review':   p => ({ seg: ['incorrect', 'm', ...chain(p)] }),
+    'saved-review':    () => ({ seg: ['saved'] }),
+    'scoped-saved':    p => ({ seg: ['saved', 'm', ...chain(p)] }),
+    'custom-exam':     () => ({ seg: ['custom'] }),
+    'search':          () => ({ seg: ['search'] }),
+  };
+
+  // '#/m/CNS/lecture_questions/anatomy' ... never throws; an unknown page gives the dashboard URL
+  function href(page, params, suffix) {
+    const b = BASE[page]; if (!b) return '#/';
+    const spec = b(params || {});
+    const segs = spec.seg.slice();
+    if (suffix && TAKES[suffix] && TAKES[suffix].includes(page)) segs.push(suffix);
+    return '#/' + segs.map(v => enc(String(v))).join('/') + (spec.query ? '?' + spec.query : '');
+  }
+
+  // The routes a list of segments could mean, most specific first (a topic may itself be called "exam" or "start")
+  function bases(segs, scope) {
+    const out = [], n = segs.length;
+    if (n === 0) return [{ page: 'dashboard', params: {} }];
+    const h = segs[0], r = segs.slice(1);
+    if (h === 'm') {
+      if (r.length === 1) out.push({ page: 'module', params: { moduleId: r[0] } });
+      if (r.length === 3 && r[2] === 'start' && scope === 'examtype') out.push({ page: 'wide-exam-start', params: { moduleId: r[0], examType: r[1], scope: 'examtype' } });
+      if (r.length === 3) out.push({ page: 'subject', params: { moduleId: r[0], examType: r[1], subject: r[2] } });
+      if (r.length === 4 && r[3] === 'start' && scope === 'subject') out.push({ page: 'wide-exam-start', params: { moduleId: r[0], examType: r[1], subject: r[2], scope: 'subject' } });
+      if (r.length === 4) out.push({ page: 'subsubject', params: { moduleId: r[0], examType: r[1], subject: r[2], subSubject: r[3] } });
+    } else if ((h === 'incorrect' || h === 'saved') && r.length === 0) {
+      out.push({ page: h === 'incorrect' ? 'review' : 'saved-review', params: {} });
+    } else if ((h === 'incorrect' || h === 'saved') && r[0] === 'm' && r.length >= 2 && r.length <= 5) {
+      const c = r.slice(1), p = { moduleId: c[0] };
+      if (c[1] !== undefined) p.examType = c[1];
+      if (c[2] !== undefined) p.subject = c[2];
+      if (c[3] !== undefined) p.subSubject = c[3];
+      out.push({ page: h === 'incorrect' ? 'scoped-review' : 'scoped-saved', params: p });
+    } else if (h === 'custom' && r.length === 0) out.push({ page: 'custom-exam', params: {} });
+    else if (h === 'search' && r.length === 0) out.push({ page: 'search', params: {} });
+    return out;
+  }
+
+  // Returns null (not a new-style URL, or malformed) or a list of { page, params, suffix } candidates
+  function parse(hash) {
+    if (typeof hash !== 'string' || hash.slice(0, 2) !== '#/' || hash.length > 600) return null;
+    const qi = hash.indexOf('?');
+    const path = qi < 0 ? hash.slice(2) : hash.slice(2, qi);
+    const query = qi < 0 ? '' : hash.slice(qi + 1);
+    const scope = query === 'scope=examtype' ? 'examtype' : query === 'scope=subject' ? 'subject' : '';
+    let raw = path.split('/');
+    if (raw.length && raw[raw.length - 1] === '') raw.pop();          // one trailing slash is fine
+    if (raw.length > MAX_SEGS) return null;
+    const segs = [];
+    for (const part of raw) {
+      const v = dec(part);
+      if (v === null || v === '' || v.length > MAX_SEG) return null;
+      segs.push(v);
+    }
+    const out = bases(segs, scope).map(c => ({ ...c, suffix: null }));
+    const last = segs[segs.length - 1];
+    if (segs.length > 1 && TAKES[last]) {
+      bases(segs.slice(0, -1), scope).forEach(c => { if (TAKES[last].includes(c.page)) out.push({ ...c, suffix: last }); });
+    }
+    return out.length ? out : null;
+  }
+
+  return { href, parse, BASE };
+})();
+
 const App = {
 
   config: null,
@@ -45,13 +141,11 @@ const App = {
       }
     });
 
-    window.addEventListener('popstate', e => {
-      if (e.state && e.state.page) {
-        const r = this._resumeRoute(this._routeName(e.state.page), e.state.params || {});
-        this._navigateWithoutHistory(r.page, r.params);
-      } else {
-        this._navigateWithoutHistory('dashboard', {});
-      }
+    // Back / Forward / an edited address: draw whatever the URL says (the URL, not history.state, is the authority).
+    // layers.js runs first and swallows the events that only open or close a pop-up window.
+    window.addEventListener('popstate', () => {
+      if (location.hash === this._curUrl) return;   // nothing changed for the page (a pop-up entry, or our own fallback)
+      this._openFromUrl();
     });
 
     // The admin flag arrived (or went away) after the page loaded: apply it to what is shown.
@@ -60,21 +154,15 @@ const App = {
       this.config = this._applyVisibility(this._rawConfig);
       this._countCache = null; this._countsChecked = new Set();
       if (!['dashboard', 'module', 'subject', 'subsubject', 'wide-exam-start'].includes(this.currentPage)) return;
-      if (this.currentParams && this.currentParams.moduleId && !this._getModule(this.currentParams.moduleId)) { this.navigate('dashboard'); return; }
+      if (this.currentParams && this.currentParams.moduleId && !this._getModule(this.currentParams.moduleId)) { this.navigate('dashboard', {}, { replace: true }); return; }
       UI._silent = true;
       Promise.resolve(this._renderPage(this.currentPage, this.currentParams)).catch(() => {}).finally(() => { UI._silent = false; });
     });
 
-    let last = Storage.loadLastPage();
-    // A remembered page inside a module that is hidden for this person (or no longer exists) falls back to the dashboard.
-    if (last && last.params && last.params.moduleId && !this._getModule(last.params.moduleId)) last = null;
-    if (last && last.page) {
-      // A refresh (or reopening the tab) on an exam page must continue that exam, not start a new one
-      const r = this._resumeRoute(this._routeName(last.page), last.params);
-      this.navigate(r.page, r.params);
-    } else {
-      this.navigate('dashboard');
-    }
+    // The old "last page on this device" key is gone: remove it, never read it
+    try { localStorage.removeItem('dqb_last_page'); } catch (e) { /* ignore */ }
+    // First page: whatever the address says. An empty or old-style address (#module, #dashboard ...) is the dashboard.
+    this._openFromUrl();
   },
 
   // Pages were renamed flagged-review → saved-review and scoped-flagged → scoped-saved. A remembered last page or an old
@@ -125,26 +213,226 @@ const App = {
     if (leavingExam) ExamEngine.pause();
   },
 
-  navigate(page, params = {}) {
-    this._pauseExamIfLeaving(page);
-    this.currentPage   = page;
-    this.currentParams = params;
-    Storage.saveLastPage({ page, params });
-    history.pushState({ page, params }, '', '#' + page);
-    this._safeRender(page, params);
+  // Go to a page. The address is built from the page (public ids only); the same address as now replaces the current
+  // history entry instead of adding one. Redirects pass { replace: true } so Back never lands on the broken address.
+  // Returns the render promise. Extra params (an exam's settings, a pick list) stay in memory and never reach the URL.
+  navigate(page, params = {}, opts = {}) {
+    params = params || {};
+    const url = this.href(page, params);
+    const here = (location.hash === '' || location.hash === '#') ? '#/' : location.hash;
+    this._writeUrl(url, !!(opts && opts.replace) || here === url);
+    return this._show(page, params);
   },
 
-  _navigateWithoutHistory(page, params = {}) {
+  // Draw a page without touching the history (the address already says it, or it is a redraw)
+  _navigateWithoutHistory(page, params = {}) { return this._show(page, params); },
+
+  _redirect(page, params = {}) { return this.navigate(page, params, { replace: true }); },
+
+  // History state is only { v: 2 } (never a parameter) plus the pop-up field that layers.js adds
+  _writeUrl(url, replace) {
+    const st = { v: 2 };
+    try { const cur = history.state; if (replace && cur && cur.layer) st.layer = cur.layer; } catch (e) { /* ignore */ }
+    try {
+      if (replace) history.replaceState(st, '', url); else history.pushState(st, '', url);
+    } catch (e) {
+      // Safari refuses after about 100 history changes in 30 seconds: fall back to a plain hash change
+      this._curUrl = url;
+      try { location.hash = url; } catch (e2) { /* ignore */ }
+    }
+  },
+
+  _show(page, params = {}) {
     this._pauseExamIfLeaving(page);
+    const id = this._navId = (this._navId || 0) + 1;
     this.currentPage   = page;
     this.currentParams = params;
-    Storage.saveLastPage({ page, params });
-    this._safeRender(page, params);
+    this._curUrl = location.hash;
+    this._flag('dqb_older_attempt', page === 'results' && !!(params && params.backTo));
+    this._setTitle(page, params);
+    return this._safeRender(page, params, id);
+  },
+
+  // Small per-tab flags (sessionStorage; a blocked or full store just means the flag is never set)
+  _flag(key, on) {
+    try {
+      if (on === undefined) return sessionStorage.getItem(key) === '1';
+      if (on) sessionStorage.setItem(key, '1'); else sessionStorage.removeItem(key);
+    } catch (e) { /* ignore */ }
+    return on === undefined ? false : undefined;
+  },
+  _examLive(on) { return this._flag('dqb_exam_live', on); },
+
+  // ─── Address <-> page ────────────────────────────────────────────────────
+
+  // The address of a page. Exam, results and attempts are addressed by the page they belong to (never by an id).
+  href(page, params = {}) {
+    params = params || {};
+    let par = null, suffix = null;
+    if (page === 'exam')              { par = this._examParent(params);   suffix = 'exam'; }
+    else if (page === 'resume-exam')  { par = this._resumeParent(params); suffix = 'exam'; }
+    else if (page === 'results')      { par = this._resultsParent(params); suffix = 'results'; }
+    else if (page === 'attempts')     { par = this._pageOfKey(params.key) || (params.back && params.back.nav ? { page: params.back.nav, params: params.back.params || {} } : null); suffix = 'attempts'; }
+    if (suffix) { par = par || { page: 'dashboard', params: {} }; return Router.href(par.page, par.params, suffix); }
+    return Router.href(page, params);
+  },
+
+  _idsOnly(f) {
+    const o = {};
+    ['moduleId', 'examType', 'subject', 'subSubject'].forEach(k => { if (typeof f[k] === 'string' && f[k]) o[k] = f[k]; });
+    return o;
+  },
+  // Results keys look like module|examType|topic|subject|subTopic (a wide exam has scope subject / examtype; a topic key may end in #time)
+  _pageOfKey(key) {
+    if (typeof key !== 'string') return null;
+    const k = key.split('#')[0];
+    if (k === 'custom') return { page: 'custom-exam', params: {} };
+    const [moduleId, examType, scope, subject, subSubject] = k.split('|');
+    if (!moduleId || !examType) return null;
+    if (scope === 'topic')    return subject && subSubject ? { page: 'subsubject', params: { moduleId, examType, subject, subSubject } } : null;
+    if (scope === 'subject')  return subject ? { page: 'wide-exam-start', params: { moduleId, examType, subject, scope: 'subject' } } : null;
+    if (scope === 'examtype') return { page: 'wide-exam-start', params: { moduleId, examType, scope: 'examtype' } };
+    return null;
+  },
+  _pageOfConfig(c) {
+    if (!c) return null;
+    if (c.scope === 'custom') return c.title === 'Custom exam' ? { page: 'custom-exam', params: {} } : { page: 'review', params: {} };
+    return this._pageOfKey(Storage.resultsKey(c));
+  },
+  _keyOfPage(page, p) {
+    if (page === 'custom-exam') return 'custom';
+    if (page === 'subsubject') return Storage.resultsKey({ module: p.moduleId, examType: p.examType, subject: p.subject, subSubject: p.subSubject });
+    if (page === 'wide-exam-start') return Storage.resultsKey({ module: p.moduleId, examType: p.examType, scope: p.scope, subject: p.scope === 'subject' ? p.subject : '' });
+    return null;
+  },
+  // The page an exam belongs to: the address of a running exam is that page plus /exam
+  _examParent(p) {
+    if (p.mode === 'incorrect') { const f = p.filter || {}; return f.moduleId ? { page: 'scoped-review', params: this._idsOnly(f) } : { page: 'review', params: {} }; }
+    if (p.mode === 'custom') return { page: 'custom-exam', params: {} };
+    if (p.retryFromResults && this._retryConfig) return this._pageOfConfig(this._retryConfig);
+    return this._pageOfConfig({ module: p.moduleId, examType: p.examType, scope: p.scope, subject: p.subject, subSubject: p.subSubject });
+  },
+  _resumeParent(p) {
+    if (p.key) return this._pageOfKey(p.key);
+    const cur = Storage.loadCurrentExam();
+    return this._pageOfConfig(cur && cur.config);
+  },
+  _resultsParent(p) {
+    if (p.stored && p.key) return this._pageOfKey(p.key);
+    return this._pageOfConfig(this.lastResults && this.lastResults.config);
+  },
+
+  // Only ids that exist in the loaded config are accepted (hidden modules and topics are already out of it for students)
+  _validRoute(c) {
+    const p = c.params, cfg = this.config;
+    const mod = p.moduleId ? this._getModule(p.moduleId) : null;
+    const has = (arr, id) => (arr || []).some(x => x.id === id);
+    const etOk = () => has(cfg.examTypes, p.examType);
+    const subOk = () => has(cfg.subjects, p.subject);
+    const lastYear = () => p.subject === 'exam' && p.subSubject === 'exam';   // a \"Last year\" exam has no subject or topic
+    const topicOk = () => has(mod.subSubjects && mod.subSubjects[p.examType] && mod.subSubjects[p.examType][p.subject], p.subSubject);
+    switch (c.page) {
+      case 'dashboard': case 'review': case 'saved-review': case 'custom-exam': case 'search': return true;
+      case 'module':          return !!mod;
+      case 'subject':         return !!mod && etOk() && subOk();
+      case 'subsubject':      return !!mod && etOk() && (lastYear() || (subOk() && topicOk()));
+      case 'wide-exam-start': return !!mod && etOk() && (p.scope === 'examtype' || subOk());
+      case 'scoped-review': case 'scoped-saved':
+        if (!mod) return false;
+        if (p.examType !== undefined && !etOk()) return false;
+        if (p.subject !== undefined && !lastYear() && !subOk()) return false;
+        if (p.subSubject !== undefined && !lastYear() && !topicOk()) return false;
+        return true;
+      default: return false;
+    }
+  },
+
+  // { page, params, suffix } for a valid address; { bad: true } for an unknown or unavailable one; { bad: false } for an old-style one
+  _routeFromHash(hash) {
+    if (!hash || hash === '#' || hash === '#/') return { page: 'dashboard', params: {}, suffix: null };
+    const cands = Router.parse(hash);
+    if (!cands) return { bad: String(hash).slice(0, 2) === '#/' };
+    return cands.find(c => this._validRoute(c)) || { bad: true };
+  },
+
+  // What to draw for a valid address
+  _routeToRender(r) {
+    if (!r.suffix) return { page: r.page, params: r.params };
+    const key = this._keyOfPage(r.page, r.params);
+    if (r.suffix === 'attempts') return { page: 'attempts', params: { key, back: { nav: r.page, params: r.params } } };
+    if (r.suffix === 'results')  return { page: 'results', params: key ? { stored: true, key } : {} };
+    return { page: 'resume-exam', params: {} };
+  },
+
+  // Cold load, Back, Forward or an edited address: draw the page the address names. Nothing here starts an exam.
+  _openFromUrl() {
+    const r = this._routeFromHash(location.hash);
+    if (r.bad !== undefined) {
+      if (r.bad) UI.toast('That page is not available.', 'info');
+      return this._redirect('dashboard');
+    }
+    if (r.suffix === 'exam') {
+      // The exam address only continues an exam that is running in THIS tab; anywhere else it opens the page it belongs to
+      const run = this._examLive() ? this._resumeRoute('exam', {}) : null;
+      if (run && run.page === 'resume-exam') { this._writeUrl(location.hash, true); return this._show('resume-exam', {}); }
+      return this._redirect(r.page, r.params);
+    }
+    if (r.suffix === 'results' && this._flag('dqb_older_attempt') && this._keyOfPage(r.page, r.params) && r.page !== 'subsubject') {
+      // a reload while an older attempt was open lands on the list of attempts
+      const to = this._routeToRender({ page: r.page, params: r.params, suffix: 'attempts' });
+      return this.navigate(to.page, to.params, { replace: true });
+    }
+    const to = this._routeToRender(r);
+    this._writeUrl(location.hash === '' || location.hash === '#' ? this.href(to.page, to.params) : location.hash, true);
+    return this._show(to.page, to.params);
+  },
+
+  // A link inside the app (href or data-href): open the page it names. A link never starts an exam.
+  _openHref(href) {
+    const r = this._routeFromHash(href);
+    if (r.bad !== undefined) { if (r.bad) UI.toast('That page is not available.', 'info'); return; }
+    if (r.suffix === 'exam') return this.navigate(r.page, r.params);
+    const to = this._routeToRender(r);
+    return this.navigate(to.page, to.params);
+  },
+
+  // ─── Titles ──────────────────────────────────────────────────────────────
+
+  _setTitle(page, params) {
+    const site = (this.config && this.config.siteTitle) || 'Recall';
+    let label = '';
+    try { label = this._pageLabel(page, params || {}); } catch (e) { label = ''; }
+    document.title = label ? `${label} · ${site}` : site;
+  },
+  _label(arr, id) { const x = (arr || []).find(v => v.id === id); return x ? x.label : ''; },
+  // The words for the page: the last level of the chain (topic, subject, exam type, module)
+  _scopeLabel(f) {
+    const cfg = this.config, mod = this._getModule(f.moduleId);
+    if (f.subSubject && f.subject === 'exam') return this._label(cfg.examTypes, f.examType);
+    if (f.subSubject && mod) return this._label(mod.subSubjects && mod.subSubjects[f.examType] && mod.subSubjects[f.examType][f.subject], f.subSubject);
+    if (f.subject) return this._label(cfg.subjects, f.subject);
+    if (f.examType) return this._label(cfg.examTypes, f.examType);
+    return mod ? mod.title : '';
+  },
+  _pageLabel(page, p) {
+    switch (page) {
+      case 'module':          return this._scopeLabel({ moduleId: p.moduleId });
+      case 'subject': case 'subsubject': case 'scoped-review': case 'scoped-saved': return this._scopeLabel(p);
+      case 'wide-exam-start': return p.scope === 'examtype' ? this._scopeLabel({ examType: p.examType }) : this._scopeLabel({ subject: p.subject });
+      case 'review':          return 'Incorrect questions';
+      case 'saved-review':    return 'Saved questions';
+      case 'custom-exam':     return 'Custom exam';
+      case 'search':          return 'Search';
+      case 'exam': case 'resume-exam': return 'Exam';
+      case 'results':         return 'Results';
+      case 'attempts':        return 'Attempts';
+      default:                return '';
+    }
   },
 
   // Never leave the person on an endless loading screen: if a page fails to render, say so and offer a reload.
-  _safeRender(page, params) {
-    return Promise.resolve(this._renderPage(page, params)).catch(err => this._showRenderError(err));
+  _safeRender(page, params, id) {
+    return Promise.resolve(this._renderPage(page, params, id)).catch(err => { if (id === undefined || id === this._navId) this._showRenderError(err); });
   },
 
   _showRenderError(err) {
@@ -158,7 +446,9 @@ const App = {
     </div>`, 'swap');
   },
 
-  async _renderPage(page, params) {
+  async _renderPage(page, params, id = this._navId) {
+    // The person may have tapped another page while this one was loading: a late answer must not overwrite it
+    const stale = () => id !== this._navId;
     switch (page) {
 
       case 'dashboard': {
@@ -167,6 +457,7 @@ const App = {
         const warm = this._hasAllCounts(this.config);
         if (!warm) UI.setContent(UI.skeletonDashboard(), 'swap');
         const countMap  = await this._buildCountMap(this.config);
+        if (stale()) return;
         const savedExam = Storage.loadCurrentExam();
         const resumeBannerHTML = (savedExam && !savedExam.state?.submitted)
           ? UI.renderResumeBanner(savedExam, this.config) : '';
@@ -178,11 +469,12 @@ const App = {
 
       case 'module': {
         const mod = this._getModule(params.moduleId);
-        if (!mod) { this.navigate('dashboard'); break; }
+        if (!mod) { this._redirect('dashboard'); break; }
         const progress = Storage.getProgress();
         const warm = this._hasAllCounts(this.config, mod);
         if (!warm) UI.setContent(UI.skeletonModule(), 'swap');
         const countMap = await this._buildCountMap(this.config, mod);
+        if (stale()) return;
         UI.setContent(UI.renderModule(mod, this.config, progress, countMap), warm ? 'enter' : 'swap');
         break;
       }
@@ -192,12 +484,13 @@ const App = {
         const mod     = this._getModule(params.moduleId);
         const subject = params.subject;
         const et      = params.examType;
-        if (!mod) { this.navigate('dashboard'); break; }
+        if (!mod) { this._redirect('dashboard'); break; }
         const subSubjects = (mod.subSubjects && mod.subSubjects[et] && mod.subSubjects[et][subject]) || [];
         const progress    = Storage.getProgress();
         const warm = this._hasAllCounts(this.config, mod);
         if (!warm) UI.setContent(UI.skeletonSubject(), 'swap');
         const countMap = await this._buildCountMap(this.config, mod);
+        if (stale()) return;
         UI.setContent(UI.renderSubject(mod, et, subject, subSubjects, progress, this.config, countMap), warm ? 'enter' : 'swap');
         this._bindSubjectPageEvents(mod, et, subject, subSubjects, countMap);
         break;
@@ -209,7 +502,7 @@ const App = {
         const subject    = params.subject;
         const et         = params.examType;
         const subSubject = params.subSubject;
-        if (!mod) { this.navigate('dashboard'); break; }
+        if (!mod) { this._redirect('dashboard'); break; }
         const ssKey = this._countKey(mod, et, subject, subSubject);
         const known = this._counts()[ssKey];
         let count;
@@ -219,6 +512,7 @@ const App = {
         } else {
           UI.setContent(UI.skeletonSubSubject(), 'swap');
           count = await this._getQuestionCount(mod, et, subject, subSubject);
+          if (stale()) return;
         }
         const progress = Storage.getSubjectProgress(mod.id, et, subject, subSubject);
         const resume   = Storage.getTopicExam(Storage.resultsKey({ module: mod.id, examType: et, subject, subSubject }));
@@ -230,11 +524,13 @@ const App = {
       // ── NEW: Wide exam start screen (subject-level or examtype-level) ──
       case 'wide-exam-start': {
         const mod = this._getModule(params.moduleId);
-        if (!mod) { this.navigate('dashboard'); break; }
+        if (!mod) { this._redirect('dashboard'); break; }
         const warm = this._hasAllCounts(this.config, mod);
         if (!warm) UI.setContent(UI.skeletonWideExamStart(), 'swap');
         const countMap  = await this._buildCountMap(this.config, mod);
+        if (stale()) return;
         const totalCount = await this._getWideQuestionCount(mod, params.examType, params.subject, params.scope, countMap);
+        if (stale()) return;
         UI.setContent(UI.renderWideExamStart(mod, params, totalCount, this.config, countMap), warm ? 'enter' : 'swap');
         this._bindWideExamStartEvents(mod, params);
         break;
@@ -244,19 +540,21 @@ const App = {
         const skelTimer = setTimeout(() => UI.setContent(UI.skeletonExam(), 'swap'), 150);
         const started = await this._startExam(params);
         clearTimeout(skelTimer);
+        if (stale()) return;
         if (!started) {
-          // Go back to appropriate page
+          // Back to the page the exam belongs to; the broken exam address is replaced, so Back does not return to it
           if (params.mode) {
-            this.navigate('review');
+            this._redirect('review');
           } else if (params.scope === 'examtype') {
-            this.navigate('module', { moduleId: params.moduleId });
+            this._redirect('module', { moduleId: params.moduleId });
           } else if (params.scope === 'subject') {
-            this.navigate('subject', { moduleId: params.moduleId, examType: params.examType, subject: params.subject });
+            this._redirect('subject', { moduleId: params.moduleId, examType: params.examType, subject: params.subject });
           } else {
-            this.navigate('subsubject', params);
+            this._redirect('subsubject', params);
           }
           break;
         }
+        this._examLive(true);
         this._topicShown = new Set();
         this._renderExam();
         this._bindExamEvents();
@@ -267,7 +565,9 @@ const App = {
         const skelTimer = setTimeout(() => UI.setContent(UI.skeletonExam(), 'swap'), 150);
         const resumed = await ExamEngine.resume(params && params.key);
         clearTimeout(skelTimer);
-        if (!resumed) { this.navigate('dashboard'); break; }
+        if (stale()) return;
+        if (!resumed) { this._redirect('dashboard'); break; }
+        this._examLive(true);
         this._topicShown = new Set();
         this._renderExam();
         this._bindExamEvents();
@@ -276,7 +576,12 @@ const App = {
 
       case 'attempts': {
         const list = Storage.listAttempts(params.key);
-        if (list.length === 0) { UI.toast('No saved attempt on this device yet.', 'info'); this.navigate(params.back ? params.back.nav : 'dashboard', params.back ? params.back.params : {}); break; }
+        if (list.length === 0) {
+          UI.toast('That result is not on this device.', 'info');
+          const back = params.back && params.back.nav ? { page: params.back.nav, params: params.back.params || {} } : (this._pageOfKey(params.key) || { page: 'dashboard', params: {} });
+          this._redirect(back.page, back.params);
+          break;
+        }
         UI.setContent(UI.renderAttempts(list, { back: params.back, self: params }));
         this._bindAnalytics();
         break;
@@ -284,12 +589,16 @@ const App = {
 
       case 'results': {
         // Analytics: the stored last attempt of a topic / subject / exam type, opened from its start page
+        const parent = this._resultsParent(params) || { page: 'dashboard', params: {} };
+        const gone = () => { UI.toast('That result is not on this device.', 'info'); this._redirect(parent.page, parent.params); };
         if (params && params.stored) {
           const saved = Storage.getLastResults(params.key);
-          if (!saved) { UI.toast('No saved attempt on this device yet.', 'info'); this.navigate('dashboard'); break; }
+          if (!saved) { gone(); break; }
           this.lastResults = saved;
+        } else if (!this.lastResults || this.href('results', params).split('?')[0] !== location.hash.split('?')[0]) {
+          // an address with nothing behind it (a link from someone else, a reload after a practice run, a different account)
+          gone(); break;
         }
-        if (!this.lastResults) { this.navigate('dashboard'); break; }
         UI.setContent(UI.renderResults(this.lastResults, this.config, { stored: !!(params && params.stored), backTo: params && params.backTo }));
         this._bindResultsEvents();
         break;
@@ -303,7 +612,7 @@ const App = {
       }
 
       case 'scoped-review': {
-        const filter    = params;
+        const filter    = { ...params, label: params.label || this._scopeLabel(params) };
         const incorrect = Storage.getIncorrect().filter(this._scopeMatch(filter));
         UI.setContent(UI.renderReview(incorrect, this.config, filter));
         this._bindReviewList('incorrect');
@@ -318,7 +627,7 @@ const App = {
       }
 
       case 'scoped-saved': {
-        const filter  = params;
+        const filter  = { ...params, label: params.label || this._scopeLabel(params) };
         const flagged = Storage.getFlagged().filter(this._scopeMatch(filter));
         UI.setContent(UI.renderFlagged(flagged, this.config, filter));
         this._bindReviewList('saved');
@@ -326,7 +635,7 @@ const App = {
       }
 
       case 'custom-exam': {
-        if (Storage.getIncorrect().length === 0) { this.navigate('review'); break; }
+        if (Storage.getIncorrect().length === 0) { this._redirect('review'); break; }
         UI.setContent(UI.renderCustomExam(this.config));
         this._bindCustomExam();
         break;
@@ -339,7 +648,7 @@ const App = {
       }
 
       default:
-        this.navigate('dashboard');
+        this._redirect('dashboard');
     }
   },
 
@@ -371,6 +680,7 @@ const App = {
       const modal = document.getElementById('wipe-modal');
       if (modal) { if (window.RecallLayers) window.RecallLayers.hide(modal); else modal.style.display = 'none'; }
       UI.toast('Progress reset. Saved questions kept.', 'success');
+      this._examLive(false);
       this.navigate('dashboard');
       return;
     }
@@ -381,19 +691,22 @@ const App = {
         const cur = Storage.loadCurrentExam();
         if (cur && cur.config && !cur.config.scope && !cur.config.retryOf) Storage.clearTopicExam(Storage.resultsKey(cur.config));
         Storage.clearCurrentExam();
+        this._examLive(false);
         UI.toast('Exam abandoned.', 'success');
         this.navigate('dashboard');
       });
       return;
     }
 
-    const el = e.target.closest('[data-nav]');
+    // Links: real <a href="#/..."> and the cards or buttons that carry data-href. One handler opens them in this tab;
+    // a modified click (new tab, new window) is left to the browser.
+    const el = e.target.closest('[data-href], a[href^="#/"], [data-nav]');
     if (!el) return;
+    if (el.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button && e.button !== 0))) return;
     e.preventDefault();
-    const page = el.dataset.nav;
-    let params = {};
-    try { params = JSON.parse(el.dataset.params || '{}'); } catch {}
-    this.navigate(page, params);
+    const href = el.getAttribute('data-href') || (el.tagName === 'A' ? el.getAttribute('href') : null);
+    if (href) { this._openHref(href); return; }
+    if (el.dataset.nav) this.navigate(el.dataset.nav, {});   // a button with no parameters, such as the resume card
   },
 
   // ─── Subject page events (adds "Start Subject Exam" button) ──────────────
@@ -451,11 +764,13 @@ const App = {
 
   // Analytics button on the topic page and the full-exam page: the results page of the last attempt
   _bindAnalytics() {
+    // The page that holds the button is the page the results belong to; the page itself is the way back (no JSON in the markup)
+    const here = { nav: this.currentPage, params: this.currentParams };
     document.querySelectorAll('[data-results-key]').forEach(btn =>
-      btn.addEventListener('click', () => this.navigate('results', { stored: true, key: btn.dataset.resultsKey, backTo: btn.dataset.backTo ? JSON.parse(btn.dataset.backTo) : null })));
+      btn.addEventListener('click', () => this.navigate('results', { stored: true, key: btn.dataset.resultsKey, backTo: btn.hasAttribute('data-from-attempts') ? here : null })));
     // Full exams and custom exams: the list of every stored attempt first
     document.querySelectorAll('[data-attempts-key]').forEach(btn =>
-      btn.addEventListener('click', () => this.navigate('attempts', { key: btn.dataset.attemptsKey, back: JSON.parse(btn.dataset.back) })));
+      btn.addEventListener('click', () => this.navigate('attempts', { key: btn.dataset.attemptsKey, back: here })));
   },
 
   _bindWideExamStartEvents(mod, params) {
@@ -694,6 +1009,7 @@ const App = {
   _submitExam() {
     if (this._cleanupExamListeners) this._cleanupExamListeners();
     this.lastResults = ExamEngine.submit();
+    this._examLive(false);
     this.navigate('results');
   },
 
@@ -1019,7 +1335,7 @@ const App = {
       return;
     }
     container.innerHTML = found.slice(0, 30).map(r => `
-      <div class="search-result-item" data-nav="${r.nav}" data-params='${UI.esc(JSON.stringify(r.params))}'>
+      <div class="search-result-item" data-href="${UI.esc(UI.navHref(r.nav, r.params))}">
         <span class="search-result-item__type">${r.type}</span>
         <div>
           <div class="search-result-item__label">${UI.esc(r.label)}</div>

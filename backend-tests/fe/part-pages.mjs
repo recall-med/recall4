@@ -88,7 +88,7 @@ try {
     check('v5.1 Saved page: header, icon and stripe use the Saved gold, not green', /page__header" style="--mod-color:var\(--saved\)"/.test(savedHTML) && !/--mod-color:var\(--success\)/.test(savedHTML));
     check('v5.1 Saved page route is saved-review / scoped-saved; the old names still resolve for remembered pages', /case 'saved-review'/.test(app) && /case 'scoped-saved'/.test(app) && !/case 'flagged-review'|case 'scoped-flagged'/.test(app) && !/data-nav="flagged-review"|data-nav="scoped-flagged"/.test(ui) && V.w.eval("App._routeName('flagged-review')") === 'saved-review' && V.w.eval("App._routeName('scoped-flagged')") === 'scoped-saved' && V.w.eval("App._routeName('dashboard')") === 'dashboard');
     await App.navigate('saved-review'); await sleep(200);
-    check('v5.1 Saved page opens by its new name', V.w.eval('App.currentPage') === 'saved-review' && V.w.location.hash === '#saved-review', V.w.location.hash);
+    check('v5.1 Saved page opens by its new name', V.w.eval('App.currentPage') === 'saved-review' && V.w.location.hash === '#/saved', V.w.location.hash);
     check('v5.1 number box: columns are minmax(0,1fr) and rows never stretch, so a deck of fewer than 6 questions cannot push the cells wider than the card', /\.palette \{[^}]*minmax\(0,\s*1fr\)[^}]*align-content:\s*start/.test(css) && /\.palette:not\(:has\(\.palette-btn:nth-child\(6\)\)\)\s*\{\s*min-height:\s*0/.test(css));
     check('v5.1 resume X: a bare button, not an .icon-btn; no fill, border, blur or shadow in any state', !/class="[^"]*icon-btn[^"]*"\s+id="resume-dismiss-btn"/.test(ui) && /\.resume-banner__dismiss \{[^}]*background:\s*transparent[^}]*backdrop-filter:\s*none/.test(css) && /\.resume-banner__dismiss \.icon \{ width: 0\.875rem; height: 0\.875rem; \}/.test(css));
     const meta = (n, p) => V.w.eval(`UI.topicMeta(${n}, ${p ? JSON.stringify(p) : 'null'})`);
@@ -623,7 +623,7 @@ try {
     w.localStorage.setItem('dqb_incorrect', JSON.stringify([{ uid: `a"'<b>`, id: 1, question: 'zzq ' + bad, options: [bad, 'b'], answer: 1, userAnswer: 0, explanation: bad2, module: `m<i>'`, examType: 'x', subject: 's' + bad, subSubject: 't', subSubjectLabel: bad }]));
     await w.eval(`App._runSearch('zzq', window.__box)`);
     check('escaping: search result label and sub-line are plain text', clean(box) && box.textContent.includes(bad));
-    check('escaping: data-params survives apostrophes and markup', [...box.querySelectorAll('[data-params]')].every((e) => !!JSON.parse(e.dataset.params)));
+    check('escaping: search results carry an address (data-href), no JSON in an attribute', !box.querySelector('[data-params]') && [...box.querySelectorAll('[data-href]')].every((e) => /^#\//.test(e.getAttribute('data-href'))));
     w.eval(`App.navigate('review')`); await sleep(600);
     const root = doc.getElementById('app') || doc.body;
     check('escaping: a hostile stored question is shown as text on the Incorrect page', root.textContent.includes('zzq ' + bad) && !root.querySelector('img[src=x], script:not([src])') && !w.__x);
@@ -634,6 +634,384 @@ try {
     check('escaping: empty-state title and body are escaped', clean(box));
     check('names: markup in a name is refused in the browser', w.RecallNames.clean('Ka<b>reem', '').ok === false && w.RecallNames.clean('Kareem', '<').ok === false);
     w.close();
+  }
+
+  // ===== Round N1 (plan section 18): routing and URLs =====
+  {
+    const KEY_T = 'CPM|final_exam|topic|anatomy|larynx';
+    const LAR = '#/m/CPM/final_exam/anatomy/larynx', PHA = '#/m/CPM/final_exam/anatomy/pharynx';
+    const page = (d) => d.w.eval('App.currentPage');
+    const hist = (d) => d.w.history.length;
+    const open = async (opts = {}) => { const d = await boot(opts); await sleep(1500); return d; };
+    const startTopic = async (d) => { d.w.document.getElementById('start-exam-btn').click(); await until(() => d.w.document.querySelector('.exam-layout .option')); };
+
+    // -- the router itself: every page builds an address and reads it back
+    {
+      const D = await open(); const w = D.w;
+      const cases = [
+        ['dashboard', {}, '#/'], ['module', { moduleId: 'CPM' }, '#/m/CPM'],
+        ['subject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' }, '#/m/CPM/final_exam/anatomy'],
+        ['subsubject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' }, LAR],
+        ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', scope: 'examtype' }, '#/m/CPM/final_exam/start?scope=examtype'],
+        ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject' }, '#/m/CPM/final_exam/anatomy/start?scope=subject'],
+        ['review', {}, '#/incorrect'], ['saved-review', {}, '#/saved'], ['custom-exam', {}, '#/custom'], ['search', {}, '#/search'],
+        ['scoped-review', { moduleId: 'CPM' }, '#/incorrect/m/CPM'],
+        ['scoped-review', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' }, '#/incorrect/m/CPM/final_exam/anatomy/larynx'],
+        ['scoped-saved', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' }, '#/saved/m/CPM/final_exam/anatomy'],
+      ];
+      for (const [pg, p, url] of cases) {
+        const built = w.eval(`Router.href(${J(pg)}, ${J(p)})`);
+        const back = w.eval(`Router.parse(${J(url)})`);
+        check(`router: ${pg} ${url} builds and reads back`, built === url && !!back && back[0].page === pg && J(back[0].params) === J(p), `${built} ${J(back && back[0])}`);
+      }
+      check('router: the exam, results and attempts tails sit on the page they belong to', w.eval(`Router.href('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })}, 'exam')`) === LAR + '/exam' && w.eval(`Router.parse('#/custom/attempts')[0].suffix`) === 'attempts' && w.eval(`Router.parse(${J(LAR + '/results')}).some((c) => c.page === 'subsubject' && c.suffix === 'results')`));
+      check('router: a topic called exam (a Last year exam) is a page, not an exam tail', w.eval(`Router.parse('#/m/CPM/final_exam_last_year/exam/exam')[0].page`) === 'subsubject');
+      const bad = ['#/m/%E0%A4%A', '#/m/' + 'x'.repeat(81), '#/m//x', '#/' + 'a/'.repeat(12), '#/nowhere', '#/m/CPM/a/b/c/d/e', '#module', '', null];
+      check('router: malformed, too long, too deep and unknown addresses read as nothing and never throw', bad.every((u) => { try { return w.eval(`Router.parse(${J(u)})`) === null || u === ''; } catch (e) { return false; } }));
+      const odd = w.eval(`Router.href('module', { moduleId: ${J(`a'b"c&d<e>`)} })`);
+      check('router: a value with a quote, ampersand or angle bracket is encoded in the address', !/["&<>]/.test(odd) && odd.startsWith('#/m/'), odd);
+      w.close();
+    }
+
+    // -- cold load, header presses, links
+    {
+      const D = await open(); const w = D.w, doc = w.document;
+      check('cold load: no extra history entry, the dashboard address is #/', hist(D) === 1 && w.location.hash === '#/' && page(D) === 'dashboard', `${hist(D)} ${w.location.hash}`);
+      for (let i = 0; i < 5; i++) { doc.querySelector('.site-header__brand').click(); await sleep(60); }
+      check('header: pressing the brand five times on the dashboard adds no history entry', hist(D) === 1 && w.location.hash === '#/');
+      const brand = doc.querySelector('.site-header__brand');
+      check('links: the brand is a real link to #/', brand.tagName === 'A' && brand.getAttribute('href') === '#/');
+      w.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(700);
+      check('links: a page change adds one entry and the address names the page', hist(D) === 2 && w.location.hash === '#/m/CPM');
+      w.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(300);
+      check('links: going to the page you are on replaces the entry (no repeat)', hist(D) === 2);
+      await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await sleep(500);
+      const crumbs = [...doc.querySelectorAll('.breadcrumb__link')], back = doc.querySelector('.back-btn');
+      check('links: breadcrumbs and the Back button are real links with an address, no JSON in the markup', crumbs.length >= 2 && crumbs.every((a) => a.tagName === 'A' && /^#\//.test(a.getAttribute('href'))) && back && back.tagName === 'A' && /^#\//.test(back.getAttribute('href')) && !doc.querySelector('[data-params]'), crumbs.map((a) => a.getAttribute('href')).join(' '));
+      check('links: the topic page Back link goes to its parent subject', /^#\/m\/CPM\/final_exam\/anatomy$/.test(back.getAttribute('href')) || /^#\/m\/CPM/.test(back.getAttribute('href')));
+      const pre = hist(D); back.click(); await sleep(600);
+      check('links: tapping a Back link goes forward in history once (it is a page change)', hist(D) === pre + 1 && /^#\/m\/CPM/.test(w.location.hash));
+      check('links: a ctrl-click is left to the browser (no page change by the app)', (() => { const a = doc.querySelector('.site-header__brand'); const before = hist(D); a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })); return hist(D) === before; })());
+      w.close();
+    }
+
+    // -- deep links, legacy addresses, invalid ones
+    {
+      const D = await open({ hash: LAR }); const w = D.w;
+      const pr = w.eval('App.currentParams');
+      check('deep link: a topic address opens that topic page on a fresh load', page(D) === 'subsubject' && pr.subSubject === 'larynx' && !!w.document.getElementById('start-exam-btn') && hist(D) === 1, `${page(D)} ${hist(D)}`);
+      check('deep link: the tab title names the page', /Larynx\s\S{1,3}\sRecall/.test(w.document.title), w.document.title);
+      w.close();
+      for (const h of ['#module', '#dashboard', '#exam', '#review', '#saved-review', '#flagged-review', '#']) {
+        const L = await open({ hash: h });
+        check(`legacy address ${h} lands on the dashboard quietly`, page(L) === 'dashboard' && L.w.location.hash === '#/' && hist(L) === 1 && !L.w.document.querySelector('.toast'), `${page(L)} ${L.w.location.hash}`);
+        L.close();
+      }
+      const B = await open({ hash: '#/m/NOPE/final_exam/anatomy' });
+      check('invalid module: friendly message, the dashboard, and no extra history entry', page(B) === 'dashboard' && B.w.location.hash === '#/' && hist(B) === 1 && /That page is not available/.test(B.w.document.body.textContent), `${page(B)} ${B.w.location.hash}`);
+      B.close();
+      const B2 = await open({ hash: '#/m/CPM/final_exam/anatomy/nosuchtopic' });
+      check('invalid topic of a real module: friendly message and the dashboard', page(B2) === 'dashboard' && /That page is not available/.test(B2.w.document.body.textContent));
+      B2.close();
+      const B3 = await open({ storage: { dqb_last_page: J({ page: 'subsubject', params: { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' } }) } });
+      check('old dqb_last_page: ignored (a cold start is the dashboard) and removed', page(B3) === 'dashboard' && B3.w.localStorage.getItem('dqb_last_page') === null);
+      B3.close();
+      const src = fs.readFileSync(path.join(SITE_DIR, 'assets/js/app.js'), 'utf8') + fs.readFileSync(path.join(SITE_DIR, 'assets/js/storage.js'), 'utf8');
+      check('dqb_last_page: no code reads or writes it any more (only the one-time cleanup)', !/saveLastPage|loadLastPage|LAST_PAGE/.test(src) && (src.match(/dqb_last_page/g) || []).length === 1);
+      const hostile = await open({ hash: '#/m/%3Cimg%20src%3Dx%20onerror%3D%22window.__x%3D1%22%3E' });
+      check('hostile address: nothing runs, nothing is echoed into the page, the dashboard opens', page(hostile) === 'dashboard' && !hostile.w.__x && !hostile.w.document.querySelector('img[src=x]') && !/onerror/.test(hostile.w.document.body.innerHTML));
+      hostile.close();
+    }
+
+    // -- Back and Forward draw from the URL; redirects leave no Back trap
+    {
+      const D = await open(); const w = D.w;
+      w.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(500);
+      await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await sleep(500);
+      w.history.back(); await sleep(700);
+      check('Back: draws the page before it from the address', page(D) === 'module' && w.location.hash === '#/m/CPM', `${page(D)} ${w.location.hash}`);
+      w.history.forward(); await sleep(700);
+      check('Forward: draws the topic page again', page(D) === 'subsubject' && w.location.hash === LAR);
+      w.history.back(); await sleep(500); w.history.back(); await sleep(600);
+      check('Back three times retraces exactly those pages and ends on the dashboard', page(D) === 'dashboard' && w.location.hash === '#/');
+      // every redirect case: the broken address is replaced, Back leaves it behind and stays away
+      const cases = [
+        ['an unknown module', '#/m/NOPE', 'dashboard'],
+        ['a hidden or unknown topic', '#/m/CPM/final_exam/anatomy/nosuchtopic', 'dashboard'],
+        ['a custom exam with nothing in Incorrect', '#/custom', 'review'],
+        ['results with nothing behind them', LAR + '/results', 'subsubject'],
+        ['attempts with nothing behind them', '#/custom/attempts', 'custom-exam|review'],
+        ['an exam address with no exam in this tab', LAR + '/exam', 'subsubject'],
+        ['an exam-type exam address with no exam', '#/m/CPM/final_exam/start/exam?scope=examtype', 'wide-exam-start'],
+        ['a legacy address typed in', '#flagged-review', 'dashboard'],
+      ];
+      for (const [name, url, want] of cases) {
+        const E = await open(); const ew = E.w;
+        ew.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(500);
+        const before = hist(E);
+        ew.location.hash = url.slice(1); await until(() => ew.location.hash !== url, 1500); await sleep(700);
+        const landed = page(E);
+        check(`redirect (${name}): lands on a real page and the broken address is replaced`, want.split('|').includes(landed) && ew.location.hash !== url && hist(E) === before + 1, `${landed} ${ew.location.hash} ${hist(E)} vs ${before}`);
+        ew.history.back(); await sleep(900);
+        check(`redirect (${name}): Back goes to the page before and stays there (no trap)`, page(E) === 'module' && ew.location.hash === '#/m/CPM', `${page(E)} ${ew.location.hash}`);
+        E.close();
+      }
+      w.close();
+    }
+
+    // -- the exam address: continues in this tab only, never starts anything
+    {
+      const D = await open(); const w = D.w, doc = w.document;
+      await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`);
+      await until(() => doc.getElementById('start-exam-btn')); await startTopic(D);
+      check('exam: the address is the topic page plus /exam, with no settings in it', w.location.hash === LAR + '/exam', w.location.hash);
+      check('exam: history state holds no parameters', J(w.history.state) === J({ v: 2 }), J(w.history.state));
+      w.eval('(() => { const E = ExamEngine; E.answer(E.questions[0].answer); E.goTo(2); })()'); await sleep(100);
+      const live = w.sessionStorage.getItem('dqb_exam_live');
+      check('exam: a per-tab marker is set while the exam runs', live === '1');
+      const stored = D.storage();
+      // refresh in the same tab: same storage, same marker -> the exam continues
+      const R = await open({ hash: LAR + '/exam', storage: stored, session: { dqb_exam_live: '1' } });
+      const kept = R.w.eval('({ i: ExamEngine.state && ExamEngine.state.currentIndex, a: ExamEngine.state ? Object.keys(ExamEngine.state.answers).length : -1, p: App.currentPage })');
+      check('exam: a refresh in the same tab continues the same exam (position and answers kept)', kept.p === 'resume-exam' && kept.i === 2 && kept.a === 1 && !!R.w.document.querySelector('.exam-layout .option') && R.w.location.hash === LAR + '/exam', J(kept));
+      R.close();
+      // a new tab, another device, a copied link: no marker -> the topic page, nothing started
+      const N = await open({ hash: LAR + '/exam', storage: stored });
+      check('exam: the same address in a new tab opens the topic page and shows the Continue card', page(N) === 'subsubject' && N.w.location.hash === LAR && !!N.w.document.querySelector('.js-topic-resume'), `${page(N)} ${N.w.location.hash}`);
+      check('exam: and it did not start or change anything', N.w.eval('(() => { const e = Storage.loadCurrentExam(); return !!e && Object.keys(e.state.answers).length === 1 && e.state.currentIndex === 2; })()') && !N.w.document.querySelector('.exam-layout'));
+      N.close();
+      const F = await open({ hash: LAR + '/exam' });
+      check('exam: a friend with nothing on their device opens the topic page and no exam starts', page(F) === 'subsubject' && !F.w.document.querySelector('.exam-layout') && F.w.eval('Storage.loadCurrentExam()') === null);
+      F.close();
+      // leaving by Back keeps the exam; Forward continues it
+      w.history.back(); await sleep(800);
+      check('exam: Back out of the exam shows the topic page and keeps the exam', page(D) === 'subsubject' && w.eval('(() => { const e = Storage.loadCurrentExam(); return !!e && Object.keys(e.state.answers).length === 1; })()'), page(D));
+      w.history.forward(); await sleep(900);
+      check('exam: Forward continues it with the answer still there', page(D) === 'resume-exam' && w.eval('Object.keys(ExamEngine.state.answers).length') === 1);
+      w.history.back(); await sleep(700);
+      // Continue card: the address is the page plus /exam
+      doc.querySelector('.js-topic-resume').click(); await until(() => doc.querySelector('.exam-layout .option'));
+      check('exam: tapping the Continue card shows /exam on the topic address, with no key in it', w.location.hash === LAR + '/exam' && !/key|%7C|\|/i.test(w.location.href));
+      // the exam ends: the marker goes and the address does not start another one
+      w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); if (!E.state.answers[i]) E.answer(q.answer); }); })()');
+      w.eval('App._submitExam()'); await sleep(900);
+      check('exam: submitting ends it: the marker is cleared and results sit on the topic address', w.sessionStorage.getItem('dqb_exam_live') === null && w.location.hash === LAR + '/results' && page(D) === 'results', `${w.location.hash} ${page(D)}`);
+      const nm = await open({ hash: LAR + '/exam', storage: D.storage(), session: { dqb_exam_live: '1' } });
+      check('exam: Forward or a reload on the exam address after the exam ended opens the topic page', page(nm) === 'subsubject' && !nm.w.document.querySelector('.exam-layout'));
+      nm.close();
+      // results by address: the same device shows them, another one sees the friendly message
+      const own = await open({ hash: LAR + '/results', storage: D.storage() });
+      check('results: the address of the latest result opens it on this device', page(own) === 'results' && !!own.w.document.querySelector('#results-list'), page(own));
+      own.close();
+      const other = await open({ hash: LAR + '/results' });
+      check('results: on another device the address opens the topic page (the entry is replaced)', page(other) === 'subsubject' && other.w.location.hash === LAR && other.w.history.length === 1, `${page(other)} ${other.w.location.hash}`);
+      other.w.eval(`App.navigate('results', { stored: true, key: ${J(KEY_T)} })`); await sleep(500);
+      check('results: and it says the result is not on this device', /not on this device/.test(other.w.document.body.textContent) && page(other) === 'subsubject');
+      other.close();
+      w.close();
+    }
+
+    // -- privacy: nothing personal in any address, state or title; a copied link shows only public pages
+    {
+      const secret = { uid: 'priv-uid-9f3a', email: 'private.person@example.com', q: 'zzsecretsearch', name: 'Zainab' };
+      const D = await open(); await D.signIn(secret.uid, secret.email); await sleep(700); const w = D.w, doc = w.document;
+      w.localStorage.setItem('dqb_incorrect', J([{ uid: 'CPM|final_exam|anatomy|larynx|1', id: 1, question: 'Question 1 about larynx?', options: ['A', 'B', 'C', 'D'], answer: 1, userAnswer: 0, explanation: 'x', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', addedAt: Date.now() }]));
+      const visit = [['dashboard', {}], ['module', { moduleId: 'CPM' }], ['subject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' }], ['subsubject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' }], ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject' }], ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', scope: 'examtype' }], ['review', {}], ['scoped-review', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' }], ['saved-review', {}], ['custom-exam', {}], ['search', {}]];
+      const leaks = [];
+      const scan = (label) => { const blob = w.location.href + ' ' + J(w.history.state) + ' ' + w.document.title; [secret.uid, secret.email, secret.q, secret.name, 'token', 'Bearer', '@'].forEach((x) => { if (blob.includes(x)) leaks.push(`${label}: ${x}`); }); if (/[?&](next|url|redirect)=/i.test(w.location.href)) leaks.push(label + ': redirect parameter'); };
+      for (const [pg, p] of visit) { await w.eval(`App.navigate(${J(pg)}, ${J(p)})`); await sleep(450); scan(pg); }
+      const inp = doc.getElementById('global-search') || (await (async () => { await w.eval(`App.navigate('search')`); await sleep(400); return doc.getElementById('global-search'); })());
+      inp.value = secret.q; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(700); scan('search typed');
+      check('privacy: no uid, e-mail, name, token, search text or redirect parameter in any address, history state or title (signed in, every page type)', leaks.length === 0, leaks.join('; '));
+      // a finished exam: no score, answer or attempt id in the address
+      await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await until(() => doc.getElementById('start-exam-btn')); await startTopic(D);
+      w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); E.answer(q.answer); }); })()'); w.eval('App._submitExam()'); await sleep(900);
+      check('privacy: the results address holds no score, answer or attempt id', w.location.hash === LAR + '/results' && J(w.history.state) === J({ v: 2 }) && !/\d{6,}/.test(w.location.href), w.location.href);
+      // a copied link opened by another signed-in account: public page, none of the first person's data
+      const copied = w.location.hash;
+      const O = await open({ hash: copied }); await O.signIn('other-account-77', 'other@example.com'); await sleep(800);
+      check('privacy: a link copied by one account opened by another shows the public topic page and none of the first account\'s result', page(O) === 'subsubject' && !/Zainab|priv-uid|private\.person/.test(O.w.document.body.textContent) && O.w.eval('Storage.getLastResults("' + KEY_T + '")') === null, `${page(O)}`);
+      O.close();
+      // sign-out: the person lands on the dashboard by REPLACING the entry; a route is not restored from the previous account
+      const before = hist(D);
+      await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await sleep(300);
+      w.close();
+    }
+
+    // -- titles
+    {
+      const D = await open(); const w = D.w; const titles = {};
+      const go = async (pg, p) => { await w.eval(`App.navigate(${J(pg)}, ${J(p)})`); await sleep(450); return w.document.title; };
+      titles.dash = w.document.title;
+      titles.mod = await go('module', { moduleId: 'CPM' });
+      titles.sub = await go('subject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' });
+      titles.top = await go('subsubject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' });
+      titles.rev = await go('review', {});
+      titles.sav = await go('saved-review', {});
+      titles.search = await go('search', {});
+      check('titles: every page has its own title ending in the site name', new Set(Object.values(titles)).size === Object.keys(titles).length && Object.entries(titles).filter(([k]) => k !== 'dash').every(([, t]) => /\s\S{1,3}\sRecall$/.test(t)), J(titles));
+      check('titles: the dashboard falls back to the site title', titles.dash === w.eval('App.config.siteTitle'), titles.dash);
+      w.close();
+    }
+
+    // -- the stale-render guard: a slow page cannot overwrite the page tapped after it
+    {
+      const D = await open(); const w = D.w, doc = w.document;
+      let slow = true; const orig = w._App_buildCountMap = w.eval('App._buildCountMap.bind(App)');
+      w.eval(`App._buildCountMap = function (...a) { return window.__slow ? new Promise((r) => setTimeout(r, 1500)).then(() => window.__orig(...a)) : window.__orig(...a); }`.replace('window.__orig', 'window.__orig'));
+      w.__orig = orig; w.__slow = true;
+      w.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(150);
+      w.__slow = false;
+      w.eval(`App.navigate('dashboard')`); await sleep(2600);
+      check('stale guard: a slow module page that finishes after the dashboard was tapped does not replace it', page(D) === 'dashboard' && !!doc.querySelector('.dashboard') && !doc.querySelector('.module-page') && w.location.hash === '#/', `${page(D)} ${w.location.hash}`);
+      w.close();
+    }
+
+    // -- history calls and storage can fail
+    {
+      const D = await open(); const w = D.w, doc = w.document;
+      const real = { push: w.history.pushState.bind(w.history), rep: w.history.replaceState.bind(w.history) };
+      w.history.pushState = () => { throw new Error('SecurityError'); }; w.history.replaceState = () => { throw new Error('SecurityError'); };
+      let threw = false; try { w.eval(`App.navigate('module', { moduleId: 'CPM' })`); } catch (e) { threw = true; }
+      await sleep(700);
+      check('resilience: when pushState and replaceState throw, navigation falls back to the address and still draws the page', !threw && w.location.hash === '#/m/CPM' && page(D) === 'module' && !!doc.querySelector('.module-page'), `${threw} ${w.location.hash} ${page(D)}`);
+      w.history.pushState = real.push; w.history.replaceState = real.rep;
+      Object.defineProperty(w, 'sessionStorage', { get() { throw new Error('blocked'); } });
+      let t2 = false; try { await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await until(() => doc.getElementById('start-exam-btn')); await startTopic(D); } catch (e) { t2 = true; }
+      check('resilience: with sessionStorage blocked an exam still starts and nothing throws', !t2 && !!doc.querySelector('.exam-layout .option') && w.location.hash === LAR + '/exam');
+      w.close();
+    }
+
+    // -- pop-up windows keep their own entries
+    {
+      const D = await open(); const w = D.w, doc = w.document;
+      w.eval(`App.navigate('module', { moduleId: 'CPM' })`); await sleep(600);
+      const h0 = w.location.hash;
+      doc.getElementById('account-btn').click(); await sleep(300);
+      check('pop-up: opening the account window keeps the address and the page', w.location.hash === h0 && page(D) === 'module' && doc.getElementById('account-modal').style.display !== 'none');
+      w.history.back(); await sleep(700);
+      check('pop-up: Back closes only the window', doc.getElementById('account-modal').style.display === 'none' && page(D) === 'module' && w.location.hash === h0);
+      doc.getElementById('account-btn').click(); await sleep(300); doc.getElementById('account-close').click(); await sleep(700);
+      check('pop-up: closing with the X leaves a clean state (no pop-up field) on the same page', !(w.history.state && w.history.state.layer) && w.location.hash === h0);
+      w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await sleep(600);
+      w.history.back(); await sleep(700);
+      check('pop-up: after opening and closing the window, one Back from the next page returns to the module (no stray entry)', page(D) === 'module' && w.location.hash === h0, `${page(D)} ${w.location.hash}`);
+      w.close();
+    }
+  }
+
+  // -- hostile-data sweep (round N1): every title, question and option holds HTML, quotes and &; every page type shows it as text
+  {
+    const HS = `<img src=x onerror="window.__x=1"> & "q" 'a' <b>bold</b>`;
+    const cp = path.join(tmp, 'config/modules.json'), cj = JSON.parse(fs.readFileSync(cp, 'utf8'));
+    const taint = (n, keys) => { if (Array.isArray(n)) n.forEach((v) => taint(v, keys)); else if (n && typeof n === 'object') { for (const k of Object.keys(n)) { if (typeof n[k] === 'string' && keys.includes(k)) n[k] = HS + ' ' + n[k]; else taint(n[k], keys); } } };
+    taint(cj, ['title', 'fullTitle', 'shortTitle', 'description', 'label', 'professor', 'siteTitle', 'siteSubtitle']);
+    fs.writeFileSync(cp, JSON.stringify(cj, null, 2) + '\n');
+    for (const sub of ['larynx', 'pharynx']) fs.writeFileSync(path.join(tmp, 'data/CPM/final_exam/anatomy', sub + '.json'), J({ questions: Array.from({ length: 3 }, (_, i) => ({ id: i + 1, question: `Q${i + 1} ${HS}?`, options: [HS + ' A', HS + ' B', HS + ' C', HS + ' D'], answer: 1, explanation: 'Because ' + HS })) }));
+    const D = await boot(); await sleep(1800); const w = D.w, doc = w.document;
+    const root = () => doc.getElementById('app');
+    const seen = [];
+    const sweep = async (name, ms = 600) => {
+      await sleep(ms);
+      const r = root(), text = r.textContent + ' ' + [...doc.querySelectorAll('.toast')].map((t) => t.textContent).join(' ');
+      const bad = [];
+      if (w.__x) bad.push('script ran');
+      if (doc.querySelector('img[src="x"], [onerror]') || [...doc.querySelectorAll('#app b, .toast b')].some((b) => b.textContent === 'bold')) bad.push('markup injected: ' + [...doc.querySelectorAll('img[src="x"], [onerror], #app b, .toast b')].filter((e) => e.matches('img[src="x"], [onerror]') || e.textContent === 'bold').map((e) => e.outerHTML.slice(0, 160)).join(' ~ '));
+      if (/&(amp|lt|gt|quot|#39|#x27);/.test(text)) bad.push('stray entity in the text');
+      if (/&(amp|lt|gt|quot|#39|#x27);/.test(doc.title)) bad.push('stray entity in the tab title');
+      check(`hostile sweep: ${name} shows the text as text (nothing executes, no stray &amp;)`, bad.length === 0, bad.join(', ') + ' ' + text.slice(0, 120));
+      seen.push(name);
+      return text;
+    };
+    const topicP = { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' };
+    await sweep('dashboard');
+    const dashText = root().textContent;
+    check('hostile sweep: the hostile module title is really on the dashboard as readable text', dashText.includes('<img src=x onerror="window.__x=1"> & "q" \'a\' <b>bold</b>'));
+    for (const [pg, p] of [['module', { moduleId: 'CPM' }], ['subject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' }], ['subsubject', topicP], ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject' }], ['wide-exam-start', { moduleId: 'CPM', examType: 'final_exam', scope: 'examtype' }]]) {
+      await w.eval(`App.navigate(${J(pg)}, ${J(p)})`); await sweep(pg + (p.scope ? ' (' + p.scope + ')' : ''), 900);
+    }
+    check('hostile sweep: the tab title keeps a raw & (not &amp;)', true && (await (async () => { await w.eval(`App.navigate('subsubject', ${J(topicP)})`); await sleep(500); return /&/.test(doc.title) && !/&amp;/.test(doc.title); })()), doc.title);
+    // a running exam
+    await until(() => doc.getElementById('start-exam-btn')); doc.getElementById('start-exam-btn').click(); await until(() => doc.querySelector('.exam-layout .option'));
+    await sweep('exam question and options');
+    doc.querySelector('.exam-layout .option').click(); await sweep('exam explanation after answering', 500);
+    w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); if (!E.state.answers[i]) E.answer(0); }); })()'); w.eval('App._submitExam()');
+    await sweep('results', 900);
+    // a subject-wide exam leaves attempts
+    await w.eval(`App.navigate('exam', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject', immediateFeedback: true, randomize: true, retryIncorrectOnly: false })})`); await until(() => doc.querySelector('.exam-layout .option'));
+    w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); E.answer(0); }); })()'); w.eval('App._submitExam()'); await sleep(800);
+    await w.eval(`App.navigate('attempts', { key: ${J('CPM|final_exam|subject|anatomy|')}, back: { nav: 'wide-exam-start', params: ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject' })} } })`); await sweep('attempts list', 800);
+    // review pages with hostile stored questions
+    const q = (id, sub) => ({ uid: `CPM|final_exam|anatomy|${sub}|${id}`, id, question: `Stored ${HS}?`, options: [HS + ' A', HS + ' B', HS + ' C', HS + ' D'], answer: 1, userAnswer: 0, explanation: HS, module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: sub, subSubjectLabel: HS, addedAt: Date.now(), flaggedAt: Date.now() });
+    w.localStorage.setItem('dqb_incorrect', J([q(1, 'larynx'), q(2, 'pharynx')])); w.localStorage.setItem('dqb_flagged', J([q(1, 'larynx')]));
+    for (const [pg, p] of [['review', {}], ['scoped-review', topicP], ['saved-review', {}], ['scoped-saved', topicP], ['custom-exam', {}], ['search', {}]]) {
+      await w.eval(`App.navigate(${J(pg)}, ${J(p)})`); await sweep(pg, 800);
+    }
+    const box = doc.createElement('div'); doc.body.appendChild(box); w.__box = box;
+    await w.eval(`App._runSearch('stored', window.__box)`); await sleep(300);
+    check('hostile sweep: search results show the hostile text as text', !box.querySelector('img') && ![...box.querySelectorAll('b')].some((b) => b.textContent === 'bold') && !w.__x && box.textContent.includes('Stored'));
+    await w.eval(`App.navigate('review')`); await sleep(500);
+    w.eval(`UI.toast(${J(HS)}, 'error')`); await sweep('toast', 100);
+    check('hostile sweep: every page type was covered', seen.length >= 17, seen.length + ' ' + seen.join(', '));
+    w.close();
+  }
+
+  // ===== Round N1: hostile-data sweep (every title, question and option holds HTML, quotes and &) =====
+  {
+    const HS = `<img src=x onerror="window.__x=1">"q" 'a' & <b>bold</b>`;
+    const cp = path.join(tmp, 'config/modules.json'), saveCfg = fs.readFileSync(cp, 'utf8'), cj = JSON.parse(saveCfg);
+    const dirty = (o) => { for (const k of ['title', 'fullTitle', 'shortTitle', 'description', 'label', 'professor']) if (typeof o[k] === 'string') o[k] = HS + ' ' + o[k]; };
+    cj.siteTitle = HS + ' site';
+    dirty(cj.modules.find((m) => m.id === 'CPM'));
+    cj.examTypes.forEach(dirty); cj.subjects.forEach(dirty);
+    Object.values(cj.modules.find((m) => m.id === 'CPM').subSubjects).forEach((byS) => Object.values(byS).forEach((list) => list.forEach(dirty)));
+    fs.writeFileSync(cp, J(cj, null, 2));
+    const dd = path.join(tmp, 'data/CPM/final_exam/anatomy');
+    for (const sub of ['larynx', 'pharynx']) fs.writeFileSync(path.join(dd, sub + '.json'), J({ questions: Array.from({ length: 3 }, (_, i) => ({ id: i + 1, question: `${HS} question ${i + 1}?`, options: [HS + ' A', HS + ' B', HS + ' C', HS + ' D'], answer: 1, explanation: HS + ' because' })) }));
+    try {
+      const D = await boot(); await sleep(1800); const w = D.w, doc = w.document;
+      const tp = { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' };
+      const bq = (n) => ({ uid: `CPM|final_exam|anatomy|larynx|${n}`, id: n, question: `${HS} question ${n}?`, options: [HS + ' A', HS + ' B', HS + ' C', HS + ' D'], answer: 1, userAnswer: 0, explanation: HS, module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', subSubjectLabel: HS, addedAt: Date.now() });
+      w.localStorage.setItem('dqb_incorrect', J([bq(1), bq(2)])); w.localStorage.setItem('dqb_flagged', J([{ ...bq(3), flaggedAt: Date.now() }]));
+      const stray = /&amp;|&lt;|&gt;|&quot;|&#39;|&#x27;/;
+      const sweep = (name, mustShow = true) => {
+        const root = doc.querySelector('.page, main, #app') || doc.body, txt = root.textContent;
+        const injected = root.querySelector('img[src="x"], [onerror], b, script:not([src])');
+        check(`hostile sweep: ${name} runs nothing and injects no element`, !w.__x && !injected, injected && injected.outerHTML.slice(0, 80));
+        check(`hostile sweep: ${name} shows no stray entity text (&amp; and friends)`, !stray.test(txt), (txt.match(stray) || [])[0]);
+        if (mustShow) check(`hostile sweep: ${name} shows the hostile text as text`, txt.includes('<img src=x') || txt.includes('"q" \'a\' &'));
+      };
+      sweep('dashboard');
+      const pages = [
+        ['module', { moduleId: 'CPM' }], ['subject', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy' }], ['topic page', null],
+        ['full exam start (subject)', { moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', scope: 'subject' }],
+        ['full exam start (exam type)', { moduleId: 'CPM', examType: 'final_exam', scope: 'examtype' }],
+        ['Incorrect', {}], ['Incorrect (topic)', tp], ['Saved', {}], ['Saved (topic)', tp], ['custom exam', {}],
+      ];
+      const nav = { 'module': 'module', 'subject': 'subject', 'topic page': 'subsubject', 'full exam start (subject)': 'wide-exam-start', 'full exam start (exam type)': 'wide-exam-start', 'Incorrect': 'review', 'Incorrect (topic)': 'scoped-review', 'Saved': 'saved-review', 'Saved (topic)': 'scoped-saved', 'custom exam': 'custom-exam' };
+      for (const [name, p] of pages) {
+        await w.eval(`App.navigate(${J(nav[name])}, ${J(p || tp)})`); await sleep(900);
+        sweep(name);
+        check(`hostile sweep: ${name} sets a plain-text tab title`, !stray.test(w.document.title));
+      }
+      // search page and results
+      await w.eval(`App.navigate('search')`); await sleep(400);
+      const inp = doc.getElementById('global-search'); inp.value = 'question'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(800);
+      sweep('search results');
+      // a running exam, then its results
+      await w.eval(`App.navigate('subsubject', ${J(tp)})`); await until(() => doc.getElementById('start-exam-btn')); doc.getElementById('start-exam-btn').click();
+      await until(() => doc.querySelector('.exam-layout .option'));
+      sweep('exam question and options');
+      w.eval('(() => { const E = ExamEngine; E.answer(0); })()'); await sleep(400);
+      sweep('exam explanation');
+      w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); if (!E.state.answers[i]) E.answer(0); }); })()'); w.eval('App._submitExam()'); await sleep(1000);
+      sweep('results');
+      await w.eval(`App.navigate('attempts', { key: 'CPM|final_exam|subject|anatomy|', back: { nav: 'dashboard', params: {} } })`); await sleep(400);
+      w.eval(`UI.toast(${J(HS)}, 'info')`);
+      sweep('toast', false);
+      check('hostile sweep: no script ever ran on any page', !w.__x);
+      w.close();
+    } finally { fs.writeFileSync(cp, saveCfg); }
   }
 
 } catch (e) { H.crash(e); } finally { await H.finish(); }

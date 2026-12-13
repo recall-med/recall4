@@ -41,11 +41,16 @@ const UI = {
     setTimeout(() => { t.classList.remove('toast--visible'); setTimeout(() => t.remove(), 400); }, duration);
   },
 
+  // The address of a page, built by the router (public ids only). Links in the app are real <a href> or carry data-href.
+  navHref(page, params = {}) {
+    return (typeof App !== 'undefined' && App.href) ? App.href(page, params) : '#/';
+  },
+
   breadcrumb(crumbs) {
     if (!crumbs || crumbs.length === 0) return '';
     const items = crumbs.map((c, i) => {
       if (i === crumbs.length - 1) return `<span class="breadcrumb__current">${UI.esc(c.label)}</span>`;
-      return `<a class="breadcrumb__link" data-nav="${c.nav}" data-params='${UI.esc(JSON.stringify(c.params || {}))}'>${UI.esc(c.label)}</a>`;
+      return `<a class="breadcrumb__link" href="${UI.esc(UI.navHref(c.nav, c.params || {}))}">${UI.esc(c.label)}</a>`;
     });
     return `<nav class="breadcrumb" aria-label="Breadcrumb">
       <span class="breadcrumb__home"><svg class="icon icon--sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
@@ -54,9 +59,9 @@ const UI = {
   },
 
   backBtn(nav, params = {}) {
-    return `<button class="btn btn--ghost btn--sm back-btn" data-nav="${nav}" data-params='${UI.esc(JSON.stringify(params))}'>
+    return `<a class="btn btn--ghost btn--sm back-btn" href="${UI.esc(UI.navHref(nav, params))}">
       <svg class="icon icon--sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> Back
-    </button>`;
+    </a>`;
   },
 
   loading(message = 'Loading…') {
@@ -177,7 +182,7 @@ const UI = {
 
     const modulesHTML = visibleMods.map(({ mod, act }, i) => {
       const mp = this._calcModuleProgress(mod, config, progressMap);
-      return `<div class="module-card${i === 0 ? ' module-card--hero' : ''}" data-nav="module" data-params='${UI.esc(JSON.stringify({ moduleId: mod.id }))}' tabindex="0" role="button" aria-label="Open ${mod.title}">
+      return `<div class="module-card${i === 0 ? ' module-card--hero' : ''}" data-href="${UI.esc(UI.navHref('module', { moduleId: mod.id }))}" tabindex="0" role="button" aria-label="Open ${UI.esc(mod.title)}">
         <div class="module-card__header">
           <span class="module-card__icon">${this.moduleIcon(mod.id)}</span>
           <div class="module-card__meta">
@@ -204,18 +209,18 @@ const UI = {
           `<span class="modules-dots__dot${i === 0 ? ' modules-dots__dot--active' : ''}" data-dot="${i}"></span>`).join('')}</div>`
       : '';
 
-    const reviewBtn = `<button class="quick-icon-btn quick-icon-btn--danger${incorrect.length === 0 ? ' quick-icon-btn--empty' : ''}" data-nav="review" title="Review Incorrect" aria-label="Review incorrect questions${incorrect.length > 0 ? ` (${incorrect.length})` : ''}">
+    const reviewBtn = `<button class="quick-icon-btn quick-icon-btn--danger${incorrect.length === 0 ? ' quick-icon-btn--empty' : ''}" data-href="#/incorrect" title="Review Incorrect" aria-label="Review incorrect questions${incorrect.length > 0 ? ` (${incorrect.length})` : ''}">
           <svg class="icon" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
           ${incorrect.length > 0 ? `<span class="quick-icon-btn__badge">${incorrect.length}</span>` : ''}
         </button>`;
 
-    const flaggedBtn = `<button class="quick-icon-btn quick-icon-btn--saved${flagged.length === 0 ? ' quick-icon-btn--empty' : ''}" data-nav="saved-review" title="Saved" aria-label="Saved questions${flagged.length > 0 ? ` (${flagged.length})` : ''}">
+    const flaggedBtn = `<button class="quick-icon-btn quick-icon-btn--saved${flagged.length === 0 ? ' quick-icon-btn--empty' : ''}" data-href="#/saved" title="Saved" aria-label="Saved questions${flagged.length > 0 ? ` (${flagged.length})` : ''}">
           <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           ${flagged.length > 0 ? `<span class="quick-icon-btn__badge quick-icon-btn__badge--saved">${flagged.length}</span>` : ''}
         </button>`;
 
     const chevron = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
-    const railAction = (nav, icon, label, n) => `<button class="rail-action" data-nav="${nav}" aria-label="Review ${label.toLowerCase()} questions (${n})">
+    const railAction = (nav, icon, label, n) => `<button class="rail-action" data-href="${UI.esc(UI.navHref(nav))}" aria-label="Review ${label.toLowerCase()} questions (${n})">
           <span class="rail-action__label">${icon}${label}</span>
           <span class="rail-action__end"><span class="rail-action__count${n ? '' : ' rail-action__count--zero'}">${n}</span>${chevron}</span>
         </button>`;
@@ -285,7 +290,7 @@ const UI = {
     const chevron  = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
     const incIcon  = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>';
     const flagIcon = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-    const action = (nav, icon, label, n) => `<button class="rail-action" data-nav="${nav}" data-params='${UI.esc(JSON.stringify(params))}' aria-label="Review ${label.toLowerCase()} questions (${n})">
+    const action = (nav, icon, label, n) => `<button class="rail-action" data-href="${UI.esc(UI.navHref(nav, params))}" aria-label="Review ${label.toLowerCase()} questions (${n})">
         <span class="rail-action__label">${icon}${label}</span>
         <span class="rail-action__end"><span class="rail-action__count${n ? '' : ' rail-action__count--zero'}">${n}</span>${chevron}</span>
       </button>`;
@@ -341,8 +346,7 @@ const UI = {
         }).length;
         const pct = subSubs.length ? Math.round((completed / subSubs.length) * 100) : 0;
 
-        return `<div class="subject-card" data-nav="subject"
-          data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: et.id, subject: sub.id }))}'
+        return `<div class="subject-card" data-href="${UI.esc(UI.navHref('subject', { moduleId: mod.id, examType: et.id, subject: sub.id }))}"
           tabindex="0" role="button">
           <div class="subject-card__left">
             <span class="subject-card__icon">${this.subjectIcon(sub.id)}</span>
@@ -363,8 +367,7 @@ const UI = {
         const n = lastYearCount(v.id);
         return n > 0
           ? `<button class="btn btn--primary wide-exam-btn wide-exam-btn--variant"
-              data-nav="subsubject"
-              data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: v.id, subject: 'exam', subSubject: 'exam' }))}'>
+              data-href="${UI.esc(UI.navHref('subsubject', { moduleId: mod.id, examType: v.id, subject: 'exam', subSubject: 'exam' }))}">
               Start ${UI.esc(v.label)} <span class="badge badge--count">${n} Q</span>${arrow}
             </button>`
           : '';
@@ -377,8 +380,7 @@ const UI = {
 
       const fullExamBtn = etTotalQ > 0
         ? `<button class="btn btn--primary wide-exam-btn"
-            data-nav="wide-exam-start"
-            data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType: et.id, scope: 'examtype' }))}'>
+            data-href="${UI.esc(UI.navHref('wide-exam-start', { moduleId: mod.id, examType: et.id, scope: 'examtype' }))}">
             Start Full ${UI.esc(et.label)} <span class="badge badge--count">${etTotalQ} Q</span>${arrow}
           </button>`
         : '';
@@ -460,8 +462,7 @@ const UI = {
       const pctColor = pct >= 70 ? 'var(--success)' : pct >= 50 ? 'var(--warning)' : 'var(--danger)';
       const qCount = countMap ? (countMap[`${mod.id}|${examType}|${subjectId}|${ss.id}`] || 0) : 0;
 
-      return `<div class="topic-row" data-nav="subsubject"
-        data-params='${UI.esc(JSON.stringify({ moduleId: mod.id, examType, subject: subjectId, subSubject: ss.id }))}'
+      return `<div class="topic-row" data-href="${UI.esc(UI.navHref('subsubject', { moduleId: mod.id, examType, subject: subjectId, subSubject: ss.id }))}"
         tabindex="0" role="button">
         <div class="topic-row__left">
           <span class="topic-row__icon">${this.topicIcon()}</span>
@@ -532,7 +533,7 @@ topicResume(saved, where = 'main') {
   // Stats of one topic, in this order: View last attempt (only when a stored attempt exists), Incorrect, Saved, Last score.
   // Used twice: in the rail (tablet and up) and under the exam card (phones); the stylesheet shows one of them.
   _viewLastRow(key, attempts) {
-    const attrs = attempts ? `data-attempts-key="${key}" data-back='${UI.esc(JSON.stringify(attempts))}'` : `data-results-key="${key}"`;
+    const attrs = attempts ? `data-attempts-key="${UI.esc(key)}"` : `data-results-key="${UI.esc(key)}"`;
     return `<button type="button" class="tstat tstat--link" ${attrs} aria-label="View last attempt">
         <span class="tstat__label">${this.examIcon('chart', 'icon icon--sm')}View last attempt</span>
         <span class="tstat__end"><svg class="icon icon--sm tstat__go" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -542,7 +543,7 @@ topicResume(saved, where = 'main') {
   // `attempts` ({ nav, params } of the page itself) turns "View last attempt" into a link to the LIST of attempts, for full
   // exams and custom exams, whose attempts can cover different topics.
   topicStats(f, st, key, hasLast, scoreText, attempts = null) {
-    const params  = JSON.stringify({ moduleId: f.moduleId, examType: f.examType, subject: f.subject, subSubject: f.subSubject, label: f.label });
+    const params  = { moduleId: f.moduleId, examType: f.examType, subject: f.subject, subSubject: f.subSubject };
     const chevron = '<svg class="icon icon--sm tstat__go" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
     const star    = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
     const redo    = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>';
@@ -552,8 +553,8 @@ topicResume(saved, where = 'main') {
       </button>`;
     return `<div class="tstats">
       ${hasLast ? this._viewLastRow(key, attempts) : ''}
-      ${link(`data-nav="scoped-review" data-params='${params}' aria-label="Review incorrect questions (${st.incorrect})"`, redo, 'Incorrect', st.incorrect)}
-      ${link(`data-nav="scoped-saved" data-params='${params}' aria-label="Review saved questions (${st.flagged})"`, star, 'Saved', st.flagged)}
+      ${link(`data-href="${UI.esc(UI.navHref('scoped-review', params))}" aria-label="Review incorrect questions (${st.incorrect})"`, redo, 'Incorrect', st.incorrect)}
+      ${link(`data-href="${UI.esc(UI.navHref('scoped-saved', params))}" aria-label="Review saved questions (${st.flagged})"`, star, 'Saved', st.flagged)}
       <div class="tstat tstat--plain"><span class="tstat__label">Last score</span><span class="tstat__value">${scoreText}</span></div>
     </div>`;
   },
@@ -1219,7 +1220,7 @@ topicResume(saved, where = 'main') {
     }).join('');
     const body = `<ul class="rv-opts">${opts}</ul>${this._explanationBlock(q.explanation, q.options[q.answer])}
       <div class="rv__foot">
-        <span class="rv__foot-text">${et ? et.label : ''}</span>
+        <span class="rv__foot-text">${UI.esc(et ? et.label : '')}</span>
         <button class="btn btn--ghost btn--sm" data-remove-uid="${UI.esc(q.uid)}">${saved ? 'Remove from saved' : `${this.examIcon('check')} Mark as mastered`}</button>
       </div>`;
     return this.rvRow({ state: saved ? 'saved' : 'wrong', meta: this._reviewMeta(q, config), question: q.question, body, uid: q.uid });
@@ -1345,7 +1346,7 @@ topicResume(saved, where = 'main') {
       const more  = names.length > 3 ? `<span class="att__more">+${names.length - 3} more</span>` : '';
       const tone  = r.score >= 70 ? 'ok' : r.score >= 50 ? 'mid' : 'bad';
       const tag   = r.config.scope === 'custom' ? (r.config.title || 'Custom exam') : (r.config.partial ? 'Some topics' : 'All topics');
-      return `<button type="button" class="att" data-results-key="${UI.esc(r._key)}" data-back-to='${UI.esc(JSON.stringify({ nav: 'attempts', params: opts.self }))}'>
+      return `<button type="button" class="att" data-results-key="${UI.esc(r._key)}" data-from-attempts="1">
         <span class="att__top"><span class="att__date">${when(r.completedAt)}</span><span class="att__tag">${UI.esc(tag)}</span></span>
         <span class="att__meta">${r.correct} correct · ${r.incorrect} incorrect · ${r.unanswered} skipped · ${r.total} Q</span>
         <span class="att__topics">${shown}${more}</span>

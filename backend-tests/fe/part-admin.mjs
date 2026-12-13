@@ -346,7 +346,7 @@ try {
       const S5 = await modPage({});
       check('exam types: the module page lists Final, End Module, TBL, Lecture Questions in that order (and no Last Year section)', titles(S5) === 'Final Exam|End Module Exam|TBL Exam|Lecture Questions', titles(S5));
       const fin = S5.w.document.querySelector('.module-page .exam-type-section'), btns = [...fin.querySelectorAll('.wide-exam-btn')];
-      check('last year: a button under Start Full Final Exam, same design (same classes), only in the section it belongs to', btns.length === 2 && /Start Full Final Exam/.test(btns[0].textContent) && /Start Last Year Final Exam/.test(btns[1].textContent) && btns[1].className === btns[0].className + ' wide-exam-btn--variant' && btns[1].previousElementSibling === btns[0] && /final_exam_last_year/.test(btns[1].dataset.params) && /"subject":"exam"/.test(btns[1].dataset.params) && /Q/.test(btns[1].textContent) && /2 Q/.test(btns[1].textContent));
+      check('last year: a button under Start Full Final Exam, same design (same classes), only in the section it belongs to', btns.length === 2 && /Start Full Final Exam/.test(btns[0].textContent) && /Start Last Year Final Exam/.test(btns[1].textContent) && btns[1].className === btns[0].className + ' wide-exam-btn--variant' && btns[1].previousElementSibling === btns[0] && btns[1].dataset.href === '#/m/CPM/final_exam_last_year/exam/exam' && /Q/.test(btns[1].textContent) && /2 Q/.test(btns[1].textContent));
       check('last year: End Module has none for students while its Last Year topic is hidden (waiting for approval)', S5.w.document.querySelectorAll('.module-page .exam-type-section')[1].querySelectorAll('.wide-exam-btn').length === 1 && !/Last Year End Module/.test(S5.w.document.querySelector('.module-page').textContent));
       await S5.w.eval("document.querySelector('.wide-exam-btn--variant').click()"); await sleep(1200);
       const pg = S5.w.document.getElementById('app').textContent;
@@ -362,9 +362,10 @@ try {
       check('last year: with no Last Year topic at all there is no button and no extra row', S7.w.document.querySelector('.module-page .exam-type-section').querySelectorAll('.wide-exam-btn').length === 1);
       await sleep(500); await sleep(500); S7.close();
     }
-    const S3 = await boot({ storage: { dqb_is_admin: '1', dqb_last_page: J({ page: 'module', params: { moduleId: 'URINARY' } }) } });
+    const S3 = await boot({ hash: '#/m/URINARY', storage: { dqb_is_admin: '1' } });   // an address into the hidden module, opened with a stale admin flag
     await S3.signIn('plain-student', 'ps@example.com'); await sleep(600);
     check('hidden: when /api/state says the person is not an admin, the admin flag is dropped and the hidden module disappears at once', S3.w.localStorage.getItem('dqb_is_admin') === null && !cfgOf(S3).modules.some((m) => m.id === 'URINARY'));
+    check('hidden: and the person is moved to the dashboard by replacing the entry (the address no longer names the hidden module)', S3.w.eval('App.currentPage') === 'dashboard' && S3.w.location.hash === '#/' && S3.w.history.length === 1, S3.w.location.hash + ' ' + S3.w.history.length);
     await sleep(500); await sleep(500); S3.close();
     const S4 = await boot(); await S4.signIn('admin1', 'admin@example.com'); await sleep(800);
     check('hidden: when /api/state says admin, the flag is stored and hidden items appear without a reload', S4.w.localStorage.getItem('dqb_is_admin') === '1' && cfgOf(S4).modules.some((m) => m.id === 'URINARY'));
@@ -373,9 +374,10 @@ try {
     check('popups: tapping outside the account window does NOT close it', S4.w.document.getElementById('account-modal').style.display !== 'none');
     S4.w.document.dispatchEvent(new S4.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300);
     check('popups: Escape closes the account window', S4.w.document.getElementById('account-modal').style.display === 'none');
+    const hash4 = S4.w.location.hash, page4 = S4.w.eval('App.currentPage');
     await S4.w.eval("document.getElementById('account-btn').click()"); await sleep(300);
     S4.w.history.back(); await sleep(500);
-    check('popups: the Back button closes the account window and stays on the same page', S4.w.document.getElementById('account-modal').style.display === 'none');
+    check('popups: the Back button closes the account window and stays on the same page and address', S4.w.document.getElementById('account-modal').style.display === 'none' && S4.w.location.hash === hash4 && S4.w.eval('App.currentPage') === page4);
     await S4.w.eval("document.getElementById('account-btn').click()"); await sleep(300);
     S4.w.document.getElementById('account-close').click(); await sleep(500);
     check('popups: the X closes the account window', S4.w.document.getElementById('account-modal').style.display === 'none');

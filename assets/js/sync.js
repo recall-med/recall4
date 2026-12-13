@@ -1042,7 +1042,7 @@
       busy = false; closeModal();
       renderHeader();
       if (typeof UI !== 'undefined' && UI.toast) UI.toast('Signed out.', 'success');
-      if (typeof App !== 'undefined') App.navigate('dashboard');
+      if (typeof App !== 'undefined') App.navigate('dashboard', {}, { replace: true });
     } catch (e) {
       busy = false; view = 'account'; renderAccount(); setFormError(authMessage(e));
     }
@@ -1506,7 +1506,7 @@
     if (typeof UI !== 'undefined' && UI.toast) {
       UI.toast(signInRemoved ? 'Your account was deleted.' : 'Your data was deleted, but removing the sign-in itself failed. Sign in again and choose Delete account to finish.', 'success');
     }
-    if (typeof App !== 'undefined') App.navigate('dashboard');
+    if (typeof App !== 'undefined') App.navigate('dashboard', {}, { replace: true });
   }
 
   // Manual import: first bring in the account's latest data (so nothing newer is overwritten), then add.

@@ -524,7 +524,6 @@ All user progress is stored in the browser's LocalStorage under these keys:
 | `dqb_flagged` | Saved questions (the Flag button became Save; the stored name is unchanged) |
 | `dqb_exam_history` | Last 100 exam results |
 | `dqb_current_exam` | In-progress exam state |
-| `dqb_last_page` | Last visited page (for session restore) |
 | `dqb_settings` | User preferences |
 | `dqb_count_cache` | Remembered question counts per topic, so pages open instantly (not cleared by Reset Progress) |
 
@@ -548,6 +547,26 @@ Storage.resetAll(); location.reload();
 ```
 
 ---
+
+## Links and Sharing
+
+Every page has its own address, so a link can be copied, shared or opened in a new tab. The address holds only the public ids that are already in the question files, never anything personal.
+
+| Page | Address |
+|---|---|
+| Dashboard | `#/` |
+| Module | `#/m/CPM` |
+| Subject | `#/m/CPM/final_exam/anatomy` |
+| Topic | `#/m/CPM/final_exam/anatomy/larynx` |
+| Full exam start | `#/m/CPM/final_exam/start?scope=examtype` or `.../anatomy/start?scope=subject` |
+| Incorrect, Saved (also per module, subject or topic) | `#/incorrect`, `#/saved`, `#/incorrect/m/CPM/...` |
+| Custom exam, Search | `#/custom`, `#/search` |
+| A running exam, a result, the list of attempts | the page they belong to plus `/exam`, `/results`, `/attempts` |
+
+- Opening someone else's link shows the public page and only your own data. A link to a result or an exam that is not on your device opens the page it belongs to with a short message. A link never starts an exam.
+- Refreshing during an exam continues it in the same tab. Opening the exam address anywhere else opens the topic page, where the Continue card is.
+- The app no longer remembers the last page: a fresh visit opens the dashboard. Old links such as `#module` open the dashboard.
+- Never put a name, e-mail, score or search text in an address, and never add a `next=` style parameter.
 
 ## Interface Standards
 

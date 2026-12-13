@@ -690,7 +690,7 @@ try {
       check('links: breadcrumbs and the Back button are real links with an address, no JSON in the markup', crumbs.length >= 2 && crumbs.every((a) => a.tagName === 'A' && /^#\//.test(a.getAttribute('href'))) && back && back.tagName === 'A' && /^#\//.test(back.getAttribute('href')) && !doc.querySelector('[data-params]'), crumbs.map((a) => a.getAttribute('href')).join(' '));
       check('links: the topic page Back link goes to its parent subject', /^#\/m\/CPM\/final_exam\/anatomy$/.test(back.getAttribute('href')) || /^#\/m\/CPM/.test(back.getAttribute('href')));
       const pre = hist(D); back.click(); await sleep(600);
-      check('links: tapping a Back link goes forward in history once (it is a page change)', hist(D) === pre + 1 && /^#\/m\/CPM/.test(w.location.hash));
+      check('links: tapping a Back link goes UP without adding an entry (round N2: it steps back or replaces, never pushes)', hist(D) === pre && /^#\/m\/CPM/.test(w.location.hash), `${hist(D)} ${pre} ${w.location.hash}`);
       check('links: a ctrl-click is left to the browser (no page change by the app)', (() => { const a = doc.querySelector('.site-header__brand'); const before = hist(D); a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })); return hist(D) === before; })());
       w.close();
     }
@@ -765,7 +765,7 @@ try {
       await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`);
       await until(() => doc.getElementById('start-exam-btn')); await startTopic(D);
       check('exam: the address is the topic page plus /exam, with no settings in it', w.location.hash === LAR + '/exam', w.location.hash);
-      check('exam: history state holds no parameters', J(w.history.state) === J({ v: 2 }), J(w.history.state));
+      check('exam: history state holds no parameters (only the format, the numbering id and the entry number)', J(Object.keys(w.history.state).sort()) === J(['i', 's', 'v']) && w.history.state.v === 2, J(w.history.state));
       w.eval('(() => { const E = ExamEngine; E.answer(E.questions[0].answer); E.goTo(2); })()'); await sleep(100);
       const live = w.sessionStorage.getItem('dqb_exam_live');
       check('exam: a per-tab marker is set while the exam runs', live === '1');
@@ -826,7 +826,7 @@ try {
       // a finished exam: no score, answer or attempt id in the address
       await w.eval(`App.navigate('subsubject', ${J({ moduleId: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' })})`); await until(() => doc.getElementById('start-exam-btn')); await startTopic(D);
       w.eval('(() => { const E = ExamEngine; E.questions.forEach((q, i) => { E.goTo(i); E.answer(q.answer); }); })()'); w.eval('App._submitExam()'); await sleep(900);
-      check('privacy: the results address holds no score, answer or attempt id', w.location.hash === LAR + '/results' && J(w.history.state) === J({ v: 2 }) && !/\d{6,}/.test(w.location.href), w.location.href);
+      check('privacy: the results address holds no score, answer or attempt id', w.location.hash === LAR + '/results' && J(Object.keys(w.history.state).sort()) === J(['i', 's', 'v']) && !/\d{6,}/.test(w.location.href), w.location.href);
       // a copied link opened by another signed-in account: public page, none of the first person's data
       const copied = w.location.hash;
       const O = await open({ hash: copied }); await O.signIn('other-account-77', 'other@example.com'); await sleep(800);

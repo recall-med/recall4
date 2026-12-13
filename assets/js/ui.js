@@ -50,7 +50,7 @@ const UI = {
     if (!crumbs || crumbs.length === 0) return '';
     const items = crumbs.map((c, i) => {
       if (i === crumbs.length - 1) return `<span class="breadcrumb__current">${UI.esc(c.label)}</span>`;
-      return `<a class="breadcrumb__link" href="${UI.esc(UI.navHref(c.nav, c.params || {}))}">${UI.esc(c.label)}</a>`;
+      return `<a class="breadcrumb__link" href="${UI.esc(UI.navHref(c.nav, c.params || {}))}" data-up>${UI.esc(c.label)}</a>`;
     });
     return `<nav class="breadcrumb" aria-label="Breadcrumb">
       <span class="breadcrumb__home"><svg class="icon icon--sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
@@ -59,7 +59,7 @@ const UI = {
   },
 
   backBtn(nav, params = {}) {
-    return `<a class="btn btn--ghost btn--sm back-btn" href="${UI.esc(UI.navHref(nav, params))}">
+    return `<a class="btn btn--ghost btn--sm back-btn" href="${UI.esc(UI.navHref(nav, params))}" data-up>
       <svg class="icon icon--sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> Back
     </a>`;
   },
@@ -922,6 +922,10 @@ topicResume(saved, where = 'main') {
     const backNav = engine.config.scope === 'custom' ? 'review' : isWide
       ? (engine.config.scope === 'subject' ? 'subject' : 'module')
       : 'subject';
+    // Round N2: the Back arrow leads to the page this exam belongs to (the one just before it in the history), the same
+    // page that a browser Back or a swipe shows and that a running exam's address names
+    let up = null;
+    try { up = (typeof App !== 'undefined' && App._pageOfConfig) ? App._pageOfConfig(engine.config) : null; } catch (e) { up = null; }
 
     const progressPct = total ? Math.round((progress.answered / total) * 100) : 0;
     const isLastQuestion = idx === total - 1;
@@ -943,7 +947,7 @@ topicResume(saved, where = 'main') {
 
       <main class="exam-main">
         <div class="exam-topbar">
-          ${this.backBtn(backNav, backParams)}
+          ${up && up.page ? this.backBtn(up.page, up.params || {}) : this.backBtn(backNav, backParams)}
           <button class="flag-btn ${isFlagged ? 'flag-btn--active' : ''}" id="flag-btn" title="${isFlagged ? 'Remove from saved' : 'Save question'}" aria-pressed="${isFlagged}">
             ${this.examIcon('flag')}
             <span class="flag-btn__label">${isFlagged ? 'Saved' : 'Save'}</span>

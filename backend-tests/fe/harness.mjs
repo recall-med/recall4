@@ -122,7 +122,7 @@ class Loader extends ResourceLoader {
   fetch(url) { if (url.startsWith(BASE)) return super.fetch(url); return Promise.resolve(Buffer.from('')); }
 }
 let deviceCount = 0;
-async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {} } = {}) {
+async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {}, blockSession = false } = {}) {
   const id = ++deviceCount;
   const calls = [];
   const dev = { id, calls, net, uid: null, cb: null, errors: [] };
@@ -133,6 +133,8 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, h
     beforeParse(w) {
       for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
       for (const [k, v] of Object.entries(session)) w.sessionStorage.setItem(k, v);
+      // blockSession: sessionStorage throws from the first line of the page (private mode, a full or blocked store)
+      if (blockSession) Object.defineProperty(w, 'sessionStorage', { configurable: true, get() { throw new w.DOMException('blocked', 'SecurityError'); } });
       if (cloud) w.localStorage.setItem('dqb_cloud_preview', '1');
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
       w.IntersectionObserver = w.IntersectionObserver || class { observe() {} disconnect() {} unobserve() {} };

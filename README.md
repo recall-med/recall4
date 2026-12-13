@@ -568,6 +568,14 @@ Every page has its own address, so a link can be copied, shared or opened in a n
 - The app no longer remembers the last page: a fresh visit opens the dashboard. Old links such as `#module` open the dashboard.
 - Never put a name, e-mail, score or search text in an address, and never add a `next=` style parameter.
 
+### Back, Forward, scroll and focus (round N2)
+
+- **The Back arrow and the breadcrumbs go up without adding a history entry.** If the parent page is the entry just before, the app steps back to it (`history.back()`); if it is an earlier entry of this tab, it steps back that far (`history.go(-n)`); otherwise (a deep link, a fresh tab, blocked history) it replaces the current entry with the parent page. After an in-app Back, browser Forward returns to the page that was left and browser Back does not return to it. The header brand and ordinary cards are forward links and still add an entry.
+- **How the app knows its own entries:** each entry carries `{ v: 2, s, i }` in `history.state` (`s` a random id of this tab's numbering, `i` the entry number) and `sessionStorage` key `dqb_nav` holds the address and the saved scroll position of each entry. Both survive a reload and a duplicated tab. Pop-up windows (`layers.js`) add an entry that shares the number and address of the page under it and are never counted. If `sessionStorage` is blocked the same list lives in memory until the page is reloaded; if a history call throws, Back replaces.
+- **Scroll:** `history.scrollRestoration = 'manual'`. The scroll position is saved only when the person leaves a page (a new entry, Back or Forward, the page being hidden or closed), never from scroll events and never with `replaceState` (Safari limits history calls). Back, Forward and a reload restore it once the page is tall enough (up to about 0.7 s of waiting); a forward move starts at the top.
+- **Leaving an exam** with Back, a swipe or the Back arrow pauses it and shows "Exam paused. Your answers are saved." on the page that opens. No dialog. The exam screen's Back arrow leads to the page the exam belongs to (topic, full exam start, custom exam or review).
+- **Focus:** after each page change focus moves to the page heading (`h1`, `tabindex="-1"`) or, on the exam screen, to the content area. A focus ring shows for keyboard users only. A pop-up window that is open keeps its focus.
+
 ## Interface Standards
 
 Rules the interface follows. Keep them when you change anything.

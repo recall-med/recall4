@@ -127,6 +127,8 @@ const App = {
     }
 
     this._initTheme();
+    // Round N2: the app restores scroll itself (see _saveScroll / _restoreScroll); the browser must not
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
     document.addEventListener('click', e => this._handleGlobalClick(e));
     // iOS Safari only applies :active (the press feedback) when a touch listener exists on the page
     document.addEventListener('touchstart', () => {}, { passive: true });
@@ -144,9 +146,14 @@ const App = {
     // Back / Forward / an edited address: draw whatever the URL says (the URL, not history.state, is the authority).
     // layers.js runs first and swallows the events that only open or close a pop-up window.
     window.addEventListener('popstate', () => {
-      if (location.hash === this._curUrl) return;   // nothing changed for the page (a pop-up entry, or our own fallback)
-      this._openFromUrl();
+      this._pops = (this._pops || 0) + 1;           // any move of the browser cancels a pending safety net of _up
+      this._saveScroll(this._curIdx);               // leaving the page the person was on (never from scroll events)
+      if (location.hash === this._curUrl) { this._curIdx = this._navIndex(); return; }   // nothing changed for the page (a pop-up entry, or our own fallback)
+      this._openFromUrl('pop');
     });
+    // Leaving the page for good (closing the tab, switching app on a phone, a reload): keep the scroll position of this entry
+    window.addEventListener('pagehide', () => this._saveScroll(this._curIdx));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this._saveScroll(this._curIdx); });
 
     // The admin flag arrived (or went away) after the page loaded: apply it to what is shown.
     window.addEventListener('recall:admin', () => {
@@ -154,7 +161,7 @@ const App = {
       this.config = this._applyVisibility(this._rawConfig);
       this._countCache = null; this._countsChecked = new Set();
       if (!['dashboard', 'module', 'subject', 'subsubject', 'wide-exam-start'].includes(this.currentPage)) return;
-      if (this.currentParams && this.currentParams.moduleId && !this._getModule(this.currentParams.moduleId)) { this.navigate('dashboard', {}, { replace: true }); return; }
+      if (this.currentParams && this.currentParams.moduleId && !this._getModule(this.currentParams.moduleId)) { this._unavailable(); return; }
       UI._silent = true;
       Promise.resolve(this._renderPage(this.currentPage, this.currentParams)).catch(() => {}).finally(() => { UI._silent = false; });
     });
@@ -162,7 +169,7 @@ const App = {
     // The old "last page on this device" key is gone: remove it, never read it
     try { localStorage.removeItem('dqb_last_page'); } catch (e) { /* ignore */ }
     // First page: whatever the address says. An empty or old-style address (#module, #dashboard ...) is the dashboard.
-    this._openFromUrl();
+    this._openFromUrl('load');
   },
 
   // Pages were renamed flagged-review → saved-review and scoped-flagged → scoped-saved. A remembered last page or an old
@@ -207,10 +214,17 @@ const App = {
 
   // If we're leaving the exam screen while an exam is in progress, fold the
   // active segment into elapsedMs so time away isn't counted as exam time.
+  // Round N2: leaving a running exam (Back, a swipe, a breadcrumb) pauses it and says so in one quiet toast on the page
+  // that opens: no confirmation dialog, nothing new on the exam screen itself.
   _pauseExamIfLeaving(nextPage) {
     const leavingExam = (this.currentPage === 'exam' || this.currentPage === 'resume-exam')
       && nextPage !== 'exam' && nextPage !== 'resume-exam';
-    if (leavingExam) ExamEngine.pause();
+    if (!leavingExam) return;
+    const st = ExamEngine.state;
+    const running = !!(this._examShown && ExamEngine.config && st && !st.submitted && !st.paused);
+    ExamEngine.pause();
+    this._examShown = false;
+    if (running) UI.toast('Exam paused. Your answers are saved.', 'info');
   },
 
   // Go to a page. The address is built from the page (public ids only); the same address as now replaces the current
@@ -220,37 +234,185 @@ const App = {
     params = params || {};
     const url = this.href(page, params);
     const here = (location.hash === '' || location.hash === '#') ? '#/' : location.hash;
-    this._writeUrl(url, !!(opts && opts.replace) || here === url);
-    return this._show(page, params);
+    const same = here === url;
+    const replace = !!(opts && opts.replace) || same;
+    if (!replace) this._saveScroll(this._curIdx);   // a new entry is about to be added: remember where this one was left
+    this._writeUrl(url, replace);
+    // A forward move starts at the top; the same page again (a header press) keeps its place
+    return this._show(page, params, { scroll: same ? 'keep' : 'top' });
   },
 
-  // Draw a page without touching the history (the address already says it, or it is a redraw)
-  _navigateWithoutHistory(page, params = {}) { return this._show(page, params); },
+  // Draw a page without touching the history (the address already says it, or it is a redraw): place and focus stay as they are
+  _navigateWithoutHistory(page, params = {}) { return this._show(page, params, { scroll: 'keep', focus: false }); },
+
+  // A page that cannot be shown (missing, hidden, removed): one short line, then the dashboard in place of that entry
+  _unavailable() {
+    UI.toast('That page is not available.', 'info');
+    return this._redirect('dashboard');
+  },
 
   _redirect(page, params = {}) { return this.navigate(page, params, { replace: true }); },
 
-  // History state is only { v: 2 } (never a parameter) plus the pop-up field that layers.js adds
+  // ─── The app's own history entries (round N2) ───────────────────────────
+  // Every entry the app creates carries { v: 2, s, i } in history.state: v the format, s a random id of this tab's numbering,
+  // i the entry's number (0, 1, 2 ...). Never a parameter and nothing personal. The pop-up field (layer) that layers.js adds is
+  // kept; a pop-up entry shares the URL AND the number of the page under it, so it never counts as a page of its own.
+  // sessionStorage 'dqb_nav' = { s, u: { number: address }, y: { number: scroll } }: the address of each entry and the scroll
+  // position of the ones the person has left. It survives a reload and a duplicated tab (both keep history.state and
+  // sessionStorage). If sessionStorage is blocked the same list lives in memory for the life of the page.
+  _navLoad() {
+    if (this._nav) return this._nav;
+    let n = null;
+    try { n = JSON.parse(sessionStorage.getItem('dqb_nav')); } catch (e) { n = null; }
+    const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    if (!n || typeof n.s !== 'string' || !n.s || !plain(n.u)) n = { s: this._navToken(), u: {}, y: {} };
+    if (!plain(n.y)) n.y = {};
+    return (this._nav = n);
+  },
+  _navToken() { return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); },
+  _navSave() { try { sessionStorage.setItem('dqb_nav', JSON.stringify(this._nav)); } catch (e) { /* blocked or full: the in-memory copy still works */ } },
+  // The number of the entry the browser is on, or null when this tab did not number it (a fresh tab, an entry added by a hash change, an old entry)
+  _navIndex() {
+    try {
+      const st = history.state, n = this._navLoad();
+      return st && typeof st === 'object' && st.s === n.s && Number.isInteger(st.i) && st.i >= 0 ? st.i : null;
+    } catch (e) { return null; }
+  },
+  _normUrl(u) { return (u === '' || u === '#' || u == null) ? '#/' : u; },
+
+  // History state is { v: 2, s, i } (never a parameter) plus the pop-up field that layers.js adds
   _writeUrl(url, replace) {
-    const st = { v: 2 };
-    try { const cur = history.state; if (replace && cur && cur.layer) st.layer = cur.layer; } catch (e) { /* ignore */ }
+    url = this._normUrl(url);
+    let nav = this._navLoad(), cur = null, ci = null;
+    try { cur = history.state; ci = this._navIndex(); } catch (e) { /* ignore */ }
+    const layer = cur && cur.layer ? cur.layer : null;
+    let i;
+    if (ci === null) {
+      // An entry this tab never numbered: a new numbering starts here. Before a push the entry being left is numbered 0 so Back can find it.
+      nav = this._nav = { s: this._navToken(), u: {}, y: {} };
+      if (replace) i = 0;
+      else {
+        i = 1;
+        try { history.replaceState(Object.assign({ v: 2, s: nav.s, i: 0 }, layer ? { layer } : {}), '', location.href); nav.u[0] = this._normUrl(location.hash); } catch (e) { /* ignore */ }
+      }
+    } else {
+      i = replace ? ci : ci + 1;
+      if (!replace) Object.keys(nav.u).concat(Object.keys(nav.y)).forEach(k => { if (+k >= i) { delete nav.u[k]; delete nav.y[k]; } });   // the entries ahead were discarded by the push
+      else if (nav.u[i] !== url) delete nav.y[i];   // another page now stands in this entry: its old scroll position means nothing
+    }
+    const st = { v: 2, s: nav.s, i };
+    if (replace && layer) st.layer = layer;
     try {
       if (replace) history.replaceState(st, '', url); else history.pushState(st, '', url);
+      nav.u[i] = url;
+      Object.keys(nav.u).forEach(k => { if (+k < i - 100) { delete nav.u[k]; delete nav.y[k]; } });   // keep the list small
+      this._navSave();
     } catch (e) {
-      // Safari refuses after about 100 history changes in 30 seconds: fall back to a plain hash change
+      // Safari refuses after about 100 history changes in 30 seconds: fall back to a plain hash change (that entry is not numbered)
       this._curUrl = url;
       try { location.hash = url; } catch (e2) { /* ignore */ }
     }
   },
 
-  _show(page, params = {}) {
+  // ─── Back and the breadcrumbs go UP without pushing (round N2) ───────────
+  // How many entries back the target address is: 1 = the one just before this one, n = an earlier one, 0 = not in this tab's list
+  _upSteps(target) {
+    try {
+      const nav = this._navLoad(), i = this._navIndex();
+      if (i === null || i < 1) return 0;
+      if (window.RecallLayers && window.RecallLayers.top && window.RecallLayers.top()) return 0;   // a pop-up has its own entry on top: never count past it
+      for (let j = i - 1; j >= 0 && j >= i - 60; j--) if (nav.u[j] === target) return i - j;
+    } catch (e) { /* ignore */ }
+    return 0;
+  },
+  // Go to a parent page. If it is the entry just before, or an earlier one of this tab, step back to it (no new entry; browser Forward
+  // returns to the page just left). Otherwise (a deep link, a reload in another tab, blocked history) replace this entry with it.
+  _up(page, params = {}) {
+    const target = this.href(page, params);
+    const steps = this._upSteps(target);
+    if (steps > 0) {
+      try {
+        const from = this._navIndex(), pops = this._pops || 0;
+        if (steps === 1) history.back(); else history.go(-steps);
+        // If the browser did nothing at all (the entry is gone), do not leave the person on the same page.
+        // Any popstate since the call (this one, or a Forward the person pressed) means the browser moved: do nothing then.
+        setTimeout(() => { if ((this._pops || 0) === pops && this._navIndex() === from && this._normUrl(location.hash) !== target) this.navigate(page, params, { replace: true }); }, 700);
+        return Promise.resolve();
+      } catch (e) { /* fall through to replace */ }
+    }
+    return this.navigate(page, params, { replace: true });
+  },
+  // A Back arrow or breadcrumb (data-up): same checks as any link, then _up
+  _openUp(href) {
+    const r = this._routeFromHash(href);
+    if (r.bad !== undefined) { if (r.bad) UI.toast('That page is not available.', 'info'); return; }
+    if (r.suffix === 'exam') return this.navigate(r.page, r.params);
+    const to = this._routeToRender(r);
+    return this._up(to.page, to.params);
+  },
+
+  // ─── Scroll (round N2) ───────────────────────────────────────────────────
+  // Saved only when the person leaves a page (a new entry, Back or Forward, the page being hidden or closed): never from scroll
+  // events and never with replaceState. Restored after Back and Forward once the content is tall enough; a forward move starts at the top.
+  _saveScroll(idx) {
+    try {
+      if (idx === null || idx === undefined || !this._pageReady) return;   // nothing drawn yet: its position means nothing
+      if (this.currentPage === 'exam' || this.currentPage === 'resume-exam') return;
+      const nav = this._navLoad();
+      const y = Math.round(window.scrollY || window.pageYOffset || 0);
+      if (y > 0) nav.y[idx] = y; else delete nav.y[idx];
+      this._navSave();
+    } catch (e) { /* ignore */ }
+  },
+  _scrollTo(y) {
+    // the page style has smooth scrolling; moving to a saved place must be instant
+    try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); } catch (e) { try { window.scrollTo(0, y); } catch (e2) { /* ignore */ } }
+  },
+  _restoreScroll(id) {
+    let y = 0;
+    try { if (this.currentPage !== 'exam' && this.currentPage !== 'resume-exam' && this._curIdx !== null) y = Number(this._navLoad().y[this._curIdx]) || 0; } catch (e) { y = 0; }
+    if (!(y > 0)) { this._scrollTo(0); return; }
+    let tries = 0;
+    const step = () => {
+      if (id !== this._navId) return;
+      const room = (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0);
+      if (room >= y - 1 || tries >= 12) { this._scrollTo(y); return; }   // tall enough now (or about 0.7 s have passed: the browser keeps it as far as it can)
+      tries++; setTimeout(step, 60);
+    };
+    step();
+  },
+  // After each page change focus goes to the page heading (or the content area), so screen readers and the keyboard start at the top
+  _focusPage() {
+    try {
+      if (window.RecallLayers && window.RecallLayers.top && window.RecallLayers.top()) return;   // a pop-up is open: leave focus in it
+      const root = UI.root; if (!root) return;
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // the page focused a field itself
+      const t = root.querySelector('h1') || root;
+      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+    } catch (e) { /* ignore */ }
+  },
+
+  // opts.scroll: 'top' (a forward move), 'keep' (the same page again, a redraw), 'restore' (Back, Forward, a reload); opts.focus: false for a redraw
+  _show(page, params = {}, opts = {}) {
     this._pauseExamIfLeaving(page);
     const id = this._navId = (this._navId || 0) + 1;
+    this._pageReady = false;
     this.currentPage   = page;
     this.currentParams = params;
     this._curUrl = location.hash;
+    this._curIdx = this._navIndex();
     this._flag('dqb_older_attempt', page === 'results' && !!(params && params.backTo));
     this._setTitle(page, params);
-    return this._safeRender(page, params, id);
+    const scroll = (opts && opts.scroll) || 'keep';
+    if (scroll === 'top') this._scrollTo(0);
+    return this._safeRender(page, params, id).then(() => {
+      if (id !== this._navId) return;   // another page was asked for meanwhile: it does the rest
+      this._pageReady = true;
+      if (scroll === 'restore') this._restoreScroll(id);
+      if (!opts || opts.focus !== false) this._focusPage();
+    });
   },
 
   // Small per-tab flags (sessionStorage; a blocked or full store just means the flag is never set)
@@ -365,7 +527,7 @@ const App = {
   },
 
   // Cold load, Back, Forward or an edited address: draw the page the address names. Nothing here starts an exam.
-  _openFromUrl() {
+  _openFromUrl(kind) {
     const r = this._routeFromHash(location.hash);
     if (r.bad !== undefined) {
       if (r.bad) UI.toast('That page is not available.', 'info');
@@ -374,7 +536,7 @@ const App = {
     if (r.suffix === 'exam') {
       // The exam address only continues an exam that is running in THIS tab; anywhere else it opens the page it belongs to
       const run = this._examLive() ? this._resumeRoute('exam', {}) : null;
-      if (run && run.page === 'resume-exam') { this._writeUrl(location.hash, true); return this._show('resume-exam', {}); }
+      if (run && run.page === 'resume-exam') { this._writeUrl(location.hash, true); return this._show('resume-exam', {}, { scroll: 'top' }); }
       return this._redirect(r.page, r.params);
     }
     if (r.suffix === 'results' && this._flag('dqb_older_attempt') && this._keyOfPage(r.page, r.params) && r.page !== 'subsubject') {
@@ -383,8 +545,9 @@ const App = {
       return this.navigate(to.page, to.params, { replace: true });
     }
     const to = this._routeToRender(r);
-    this._writeUrl(location.hash === '' || location.hash === '#' ? this.href(to.page, to.params) : location.hash, true);
-    return this._show(to.page, to.params);
+    // An entry the app already numbered (Back, Forward, a reload) needs no history call at all; only a first or foreign entry is stamped
+    if (this._navIndex() === null || location.hash === '' || location.hash === '#') this._writeUrl(location.hash === '' || location.hash === '#' ? this.href(to.page, to.params) : location.hash, true);
+    return this._show(to.page, to.params, { scroll: 'restore' });   // Back, Forward and a reload return to where the person was; a first visit has nothing saved and starts at the top
   },
 
   // A link inside the app (href or data-href): open the page it names. A link never starts an exam.
@@ -469,7 +632,7 @@ const App = {
 
       case 'module': {
         const mod = this._getModule(params.moduleId);
-        if (!mod) { this._redirect('dashboard'); break; }
+        if (!mod) { this._unavailable(); break; }
         const progress = Storage.getProgress();
         const warm = this._hasAllCounts(this.config, mod);
         if (!warm) UI.setContent(UI.skeletonModule(), 'swap');
@@ -484,7 +647,7 @@ const App = {
         const mod     = this._getModule(params.moduleId);
         const subject = params.subject;
         const et      = params.examType;
-        if (!mod) { this._redirect('dashboard'); break; }
+        if (!mod) { this._unavailable(); break; }
         const subSubjects = (mod.subSubjects && mod.subSubjects[et] && mod.subSubjects[et][subject]) || [];
         const progress    = Storage.getProgress();
         const warm = this._hasAllCounts(this.config, mod);
@@ -502,7 +665,7 @@ const App = {
         const subject    = params.subject;
         const et         = params.examType;
         const subSubject = params.subSubject;
-        if (!mod) { this._redirect('dashboard'); break; }
+        if (!mod) { this._unavailable(); break; }
         const ssKey = this._countKey(mod, et, subject, subSubject);
         const known = this._counts()[ssKey];
         let count;
@@ -524,7 +687,7 @@ const App = {
       // ── NEW: Wide exam start screen (subject-level or examtype-level) ──
       case 'wide-exam-start': {
         const mod = this._getModule(params.moduleId);
-        if (!mod) { this._redirect('dashboard'); break; }
+        if (!mod) { this._unavailable(); break; }
         const warm = this._hasAllCounts(this.config, mod);
         if (!warm) UI.setContent(UI.skeletonWideExamStart(), 'swap');
         const countMap  = await this._buildCountMap(this.config, mod);
@@ -555,6 +718,7 @@ const App = {
           break;
         }
         this._examLive(true);
+        this._examShown = true;
         this._topicShown = new Set();
         this._renderExam();
         this._bindExamEvents();
@@ -568,6 +732,7 @@ const App = {
         if (stale()) return;
         if (!resumed) { this._redirect('dashboard'); break; }
         this._examLive(true);
+        this._examShown = true;
         this._topicShown = new Set();
         this._renderExam();
         this._bindExamEvents();
@@ -705,6 +870,7 @@ const App = {
     if (el.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button && e.button !== 0))) return;
     e.preventDefault();
     const href = el.getAttribute('data-href') || (el.tagName === 'A' ? el.getAttribute('href') : null);
+    if (href && el.hasAttribute('data-up')) { this._openUp(href); return; }   // Back arrow and breadcrumbs: up, without adding an entry
     if (href) { this._openHref(href); return; }
     if (el.dataset.nav) this.navigate(el.dataset.nav, {});   // a button with no parameters, such as the resume card
   },

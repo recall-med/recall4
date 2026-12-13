@@ -137,6 +137,39 @@ try {
     w.close();
   }
 
+  // ===== 6b. The header brand and the Reset progress confirm go up too =====
+  {
+    const D = await start(); const w = D.w, doc = w.document;
+    await tap(D, `.module-card[data-href="${MOD}"]`);
+    click(D, '.site-header__brand'); await wait(D, () => w.location.hash === '#/');
+    check('brand: the header brand goes to the dashboard WITHOUT adding an entry (history length stays 2)', page(D) === 'dashboard' && hist(D) === 2 && idx(D) === 0, `${page(D)} ${hist(D)} ${idx(D)}`);
+    w.history.back(); await sleep(500);
+    check('brand: browser Back after the brand does not return to the page that was left', page(D) === 'dashboard' && w.location.hash === '#/');
+    await brow(D, 'forward');
+    check('brand: browser Forward after the brand returns to the page that was left', w.location.hash === MOD && page(D) === 'module', w.location.hash);
+    await tap(D, `.subject-card[data-href="${SUB}"]`);
+    click(D, '.site-header__brand'); await wait(D, () => w.location.hash === '#/');
+    check('brand: from two pages deep it steps back two entries at once and adds none', hist(D) === 3 && idx(D) === 0 && page(D) === 'dashboard', `${hist(D)} ${idx(D)}`);
+    click(D, '.site-header__brand'); await sleep(500);
+    check('brand: pressing it on the dashboard does nothing to the history', hist(D) === 3 && idx(D) === 0 && page(D) === 'dashboard');
+    w.close();
+
+    const E = await start({ hash: LAR }); const e = E.w;
+    click(E, '.site-header__brand'); await wait(E, () => e.location.hash === '#/');
+    check('brand: from a deep link it replaces the entry (nothing earlier in the app), history length stays 1', page(E) === 'dashboard' && hist(E) === 1, `${page(E)} ${hist(E)}`);
+    e.close();
+
+    const F = await start(); const f = F.w, fd = f.document;
+    await tap(F, `.module-card[data-href="${MOD}"]`);
+    fd.getElementById('wipe-history-btn').click(); await sleep(500);
+    fd.getElementById('wipe-confirm-btn').click();
+    await until(() => f.location.hash === '#/' && !f.eval('RecallLayers.top()') && !(f.history.state && f.history.state.layer), 5000); await sleep(300); await settle(F);
+    check('reset progress: from a page, the confirm goes back to the dashboard without a new entry, and the pop-up entry is gone', page(F) === 'dashboard' && f.location.hash === '#/' && idx(F) === 0 && !f.history.state.layer, `${page(F)} ${idx(F)} ${J(f.history.state)}`);
+    await brow(F, 'forward');
+    check('reset progress: browser Forward then returns to the page the person was on', f.location.hash === MOD && page(F) === 'module', f.location.hash);
+    f.close();
+  }
+
   // ===== 7. Scroll: manual, saved only when leaving, restored on Back and Forward, forward starts at the top =====
   {
     const D = await start(); const w = D.w, doc = w.document;

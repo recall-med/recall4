@@ -329,6 +329,7 @@ const App = {
   // returns to the page just left). Otherwise (a deep link, a reload in another tab, blocked history) replace this entry with it.
   _up(page, params = {}) {
     const target = this.href(page, params);
+    if (this._normUrl(location.hash) === target) return this.navigate(page, params, { replace: true });   // already there (the brand on the dashboard): no movement
     const steps = this._upSteps(target);
     if (steps > 0) {
       try {
@@ -341,6 +342,17 @@ const App = {
       } catch (e) { /* fall through to replace */ }
     }
     return this.navigate(page, params, { replace: true });
+  },
+  // A pop-up that is closing still owns an entry on top of the history: go up only once that entry has gone (about 0.2 s; at most 1.5 s)
+  _upWhenQuiet(page, params = {}) {
+    let tries = 0;
+    const go = () => {
+      let busy = false;
+      try { busy = !!(window.RecallLayers && window.RecallLayers.top && window.RecallLayers.top()) || !!(history.state && history.state.layer); } catch (e) { busy = false; }
+      if (busy && tries++ < 30) { setTimeout(go, 50); return; }
+      this._up(page, params);
+    };
+    go();
   },
   // A Back arrow or breadcrumb (data-up): same checks as any link, then _up
   _openUp(href) {
@@ -846,7 +858,7 @@ const App = {
       if (modal) { if (window.RecallLayers) window.RecallLayers.hide(modal); else modal.style.display = 'none'; }
       UI.toast('Progress reset. Saved questions kept.', 'success');
       this._examLive(false);
-      this.navigate('dashboard');
+      this._upWhenQuiet('dashboard');   // from any page: back to the dashboard without adding an entry
       return;
     }
     // Resume banner — dismiss (abandons the in-progress exam)
@@ -858,7 +870,7 @@ const App = {
         Storage.clearCurrentExam();
         this._examLive(false);
         UI.toast('Exam abandoned.', 'success');
-        this.navigate('dashboard');
+        this._upWhenQuiet('dashboard');
       });
       return;
     }
@@ -870,7 +882,8 @@ const App = {
     if (el.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button && e.button !== 0))) return;
     e.preventDefault();
     const href = el.getAttribute('data-href') || (el.tagName === 'A' ? el.getAttribute('href') : null);
-    if (href && el.hasAttribute('data-up')) { this._openUp(href); return; }   // Back arrow and breadcrumbs: up, without adding an entry
+    // Back arrow, breadcrumbs and the header brand (it goes to the dashboard) are "up" links: they never add an entry
+    if (href && (el.hasAttribute('data-up') || el.classList.contains('site-header__brand'))) { this._openUp(href); return; }
     if (href) { this._openHref(href); return; }
     if (el.dataset.nav) this.navigate(el.dataset.nav, {});   // a button with no parameters, such as the resume card
   },

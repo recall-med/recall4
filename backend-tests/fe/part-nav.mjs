@@ -2,7 +2,7 @@
 // Run alone with: node fe/part-nav.mjs   (or with the others: node run-frontend.mjs nav)
 // jsdom cannot prove gesture Back, edge swipes, in-app browsers or how scrolling feels: those stay [Likely] until the phone checklist is done.
 import * as H from './harness.mjs';
-const { J, boot, check, fs, path, SITE_DIR, sleep, until } = H;
+const { BASE, J, JSDOM, boot, check, fs, path, SITE_DIR, sleep, token, tmp, until } = H;
 
 await H.ready();
 try {
@@ -170,6 +170,89 @@ try {
     f.close();
   }
 
+  // ===== 6c. Every Back press must do something: no entries left behind by pop-ups, finished exams or failed redirects =====
+  // Presses the browser Back button until it stops moving and lists the address (and a * when the entry is a pop-up entry) after each press.
+  const walkBack = async (d) => {
+    const w = d.w, seq = [w.location.hash]; const snap = () => w.location.hash + '|' + J(w.history.state);
+    for (let n = 0; n < 14; n++) { const b = snap(); w.history.back(); await sleep(260); if (snap() === b) break; seq.push(w.location.hash + (w.history.state && w.history.state.layer ? '*' : '')); }
+    return seq;
+  };
+  const noDeadPress = (seq) => seq.every((h, i) => i === 0 || (h !== seq[i - 1] && !/\*$/.test(h)));
+  const confirmOk = async (d) => { const b = d.w.document.querySelector('.modal-overlay[id^="confirm-"] [data-c=ok]'); if (!b) throw new Error('no confirm dialog'); b.click(); };
+  const startTopicExam = async (d) => { click(d, '#start-exam-btn'); await until(() => d.w.document.querySelector('.exam-layout .option'), 5000); await settle(d); };
+  {
+    // starting another attempt of a topic that has an unfinished one asks first (a pop-up); that pop-up must leave nothing behind
+    const D = await start({ hash: LAR }); const w = D.w, doc = w.document;
+    await startTopicExam(D);
+    w.eval('(() => { const E = ExamEngine; E.answer(E.questions[0].answer); })()'); await sleep(150);
+    click(D, '.exam-topbar .back-btn'); await wait(D, () => w.location.hash === LAR);
+    click(D, '#start-exam-btn'); await until(() => doc.querySelector('.modal-overlay[id^="confirm-"] [data-c=ok]'), 3000); await sleep(200);
+    check('another attempt: the confirmation is open and added its own entry for Back to close it', !!w.history.state.layer, J(w.history.state));
+    await confirmOk(D); await until(() => doc.querySelector('.exam-layout .option'), 6000); await settle(D); await sleep(400);
+    check('another attempt: the new exam is one entry after the topic page and the pop-up entry is gone (history length 2)', hist(D) === 2 && idx(D) === 1 && !w.history.state.layer && J((nav(D) || {}).u) === J({ 0: LAR, 1: LAR + '/exam' }), `${hist(D)} ${idx(D)} ${J(nav(D))}`);
+    const seq = await walkBack(D);
+    check('another attempt: ONE Back press from the exam reaches the topic page, and no press is wasted', seq.length === 2 && noDeadPress(seq) && seq[1] === LAR, J(seq));
+    w.close();
+  }
+  {
+    // submitting with unanswered questions asks first (a pop-up); the exam entry then becomes the results
+    const D = await start({ hash: LAR }); const w = D.w, doc = w.document;
+    await startTopicExam(D);
+    w.eval('(() => { const E = ExamEngine; E.answer(E.questions[0].answer); })()'); await sleep(150);
+    click(D, '.submit-exam-trigger'); await until(() => doc.querySelector('.modal-overlay[id^="confirm-"] [data-c=ok]'), 3000); await sleep(200);
+    await confirmOk(D); await until(() => page(D) === 'results', 6000); await settle(D); await sleep(400);
+    check('submit: the results take the place of the finished exam (two entries of the app, no pop-up entry, no exam entry)', idx(D) === 1 && !w.history.state.layer && /\/results$/.test(w.location.hash) && J(Object.keys(nav(D).u)) === J(['0', '1']) && !/\/exam/.test(J(nav(D).u)), `${idx(D)} ${w.location.hash} ${J(nav(D))}`);
+    w.history.forward(); await sleep(600);
+    check('submit: browser Forward after that does not show the old exam address over the results page', page(D) === 'results' && /\/results$/.test(w.location.hash), `${page(D)} ${w.location.hash}`);
+    const seq = await walkBack(D);
+    check('submit: ONE Back press from the results reaches the topic page, and no press is wasted', seq.length === 2 && noDeadPress(seq) && seq[1] === LAR, J(seq));
+    w.close();
+
+    // the same by the results page's own Back arrow
+    const E = await start({ hash: LAR }); const e = E.w, ed = e.document;
+    await startTopicExam(E);
+    e.eval('(() => { const X = ExamEngine; X.answer(X.questions[0].answer); })()'); await sleep(150);
+    click(E, '.submit-exam-trigger'); await until(() => ed.querySelector('.modal-overlay[id^="confirm-"] [data-c=ok]'), 3000); await sleep(200);
+    await confirmOk(E); await until(() => page(E) === 'results', 6000); await settle(E); await sleep(400);
+    click(E, '.back-btn'); await wait(E, () => e.location.hash === LAR);
+    check('submit: the results Back arrow steps back one entry to the topic page and adds none', page(E) === 'subsubject' && idx(E) === 0 && e.location.hash === LAR, `${page(E)} ${idx(E)}`);
+    e.close();
+  }
+  {
+    // a page that cannot be shown is left the way Back leaves it: the bad entry goes, no duplicate stays
+    const D = await start(); const w = D.w;
+    await w.eval(`App.navigate('module', { moduleId: 'NO_SUCH_MODULE' })`); await sleep(900); await settle(D);
+    check('redirect: a page that is gone takes the person back to the dashboard and the bad entry is not left behind', page(D) === 'dashboard' && idx(D) === 0 && w.location.hash === '#/', `${page(D)} ${idx(D)} ${w.location.hash}`);
+    const seq = await walkBack(D);
+    check('redirect: no Back press is wasted afterwards', seq.length === 1, J(seq));
+    w.close();
+  }
+  {
+    // an entry that an older build left behind (a pop-up entry with no pop-up) is stepped over, in both directions
+    const D = await start(); const w = D.w;
+    await tap(D, `.module-card[data-href="${MOD}"]`);
+    w.history.pushState({ ...w.history.state, layer: 'ghost' }, '', w.location.href);   // what the old build left behind
+    await tap(D, `.subject-card[data-href="${SUB}"]`);
+    w.history.back(); await sleep(700); await settle(D);
+    check('old pop-up entry: one Back press from the subject lands on the module page, not on the leftover entry', w.location.hash === MOD && page(D) === 'module' && !w.history.state.layer && idx(D) === 1, `${w.location.hash} ${page(D)} ${J(w.history.state)}`);
+    w.history.forward(); await sleep(700); await settle(D);
+    check('old pop-up entry: Forward steps over it too', w.location.hash === SUB && page(D) === 'subject' && !w.history.state.layer, `${w.location.hash} ${J(w.history.state)}`);
+    w.close();
+  }
+
+  // ===== 6d. No visible pause: the page changes while the pop-up is still fading out (the fade lasts 160 ms) =====
+  {
+    const D = await start({ hash: LAR }); const w = D.w, doc = w.document;
+    await startTopicExam(D);
+    w.eval('(() => { const E = ExamEngine; E.answer(E.questions[0].answer); })()'); await sleep(150);
+    click(D, '.submit-exam-trigger'); await until(() => doc.querySelector('.modal-overlay[id^="confirm-"] [data-c=ok]'), 3000); await sleep(250);
+    const t0 = Date.now(); await confirmOk(D);
+    await until(() => /\/results$/.test(w.location.hash), 3000, 4);
+    const ms = Date.now() - t0;
+    check('speed: submitting changes the address within 140 ms of the tap, before the pop-up has finished fading (was about 200 ms with the wait)', ms < 140, `${ms} ms`);
+    w.close();
+  }
+
   // ===== 7. Scroll: manual, saved only when leaving, restored on Back and Forward, forward starts at the top =====
   {
     const D = await start(); const w = D.w, doc = w.document;
@@ -283,5 +366,55 @@ try {
     check('privacy: the history state and the saved list hold no uid, e-mail, name, token or score', !/nav-secret-uid|nav\.secret|@|token|Bearer|score/i.test(blob), blob);
     check('privacy: the saved list holds only addresses and scroll numbers', J(Object.keys(nav(D)).sort()) === J(['s', 'u', 'y']) && Object.values(nav(D).u).every((u) => /^#\//.test(u)) && Object.values(nav(D).y).every((n) => Number.isInteger(n)), J(nav(D)));
     w.close();
+  }
+
+  // ===== 12. The admin page (admin.html): the crumbs go up without adding an entry; no pop-up entry is left behind =====
+  {
+    const html = fs.readFileSync(path.join(tmp, 'admin.html'), 'utf8');
+    const mod = /<script type="module">([\s\S]*?)<\/script>/.exec(html)[1].replace(/^import\('\.\/assets\/js\/auth\.js'\).*$/m, '');
+    const adminPage = async (hash) => {
+      const dom = new JSDOM('<!doctype html><body><div id="root"></div></body>', { url: BASE + '/admin.html' + hash, runScripts: 'outside-only', pretendToBeVisual: true });
+      const w = dom.window; w.fetch = (u, i) => fetch(new URL(u, BASE).href, i); w.scrollTo = () => {};
+      w.eval("window.Sync = { attachAuth: function (p) { window.__prov = p; p.onChange(function (u) { window.__onUser && window.__onUser(u); }); } };");
+      w.eval(mod);
+      w.Sync.attachAuth({ onChange: (cb) => cb({ uid: 'admin1' }), getToken: async () => token('admin1'), signOut: async () => {}, signInGoogle: async () => {}, signInEmail: async () => {} });
+      await until(() => w.document.querySelector('.rc-nav'), 8000); await sleep(500);
+      return w;
+    };
+    const aclick = async (w, sel, ms = 700) => { const el = w.document.querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); await sleep(ms); };
+    const crumb = (w, h) => [...w.document.querySelectorAll('#crumbs a')].find((a) => a.getAttribute('href') === h);
+    const SUBA = '#content/CPM/final_exam/anatomy';
+
+    const A = await adminPage('#content');
+    check('admin: the first page is entry 0 with its number in the history state', A.history.length === 1 && A.history.state && A.history.state.rci === 0, J(A.history.state));
+    await aclick(A, 'a.module-card[href="#content/CPM"]');
+    check('admin: opening a module is a new entry (number 1)', A.location.hash === '#content/CPM' && A.history.length === 2 && A.history.state.rci === 1, `${A.location.hash} ${A.history.length} ${J(A.history.state)}`);
+    crumb(A, '#content').click(); await sleep(800);
+    check('admin: the Content breadcrumb goes up WITHOUT adding an entry (history length stays 2)', A.location.hash === '#content' && A.history.length === 2 && A.history.state.rci === 0 && /Modules|CPM/.test(A.document.getElementById('pane').textContent), `${A.location.hash} ${A.history.length} ${J(A.history.state)}`);
+    A.history.back(); await sleep(400);
+    check('admin: browser Back after the breadcrumb does not return to the module page', A.location.hash === '#content');
+    A.history.forward(); await sleep(800);
+    check('admin: browser Forward after the breadcrumb returns to the module page that was left', A.location.hash === '#content/CPM' && A.history.state.rci === 1, A.location.hash);
+    A.location.hash = SUBA; await sleep(800);
+    crumb(A, '#content').click(); await sleep(900);
+    check('admin: from two pages deep the Content breadcrumb steps back two entries at once and adds none', A.location.hash === '#content' && A.history.length === 3 && A.history.state.rci === 0, `${A.location.hash} ${A.history.length} ${J(A.history.state)}`);
+    A.close();
+
+    const B = await adminPage(SUBA);
+    crumb(B, '#content').click(); await sleep(900);
+    check('admin: from a deep link the breadcrumb replaces the entry (nothing earlier in the app), history length stays 1', B.location.hash === '#content' && B.history.length === 1 && /CPM/.test(B.document.getElementById('pane').textContent), `${B.location.hash} ${B.history.length}`);
+    B.close();
+
+    // creating a topic closes a drawer and then opens the new topic: the drawer's entry must not stay behind
+    const C = await adminPage(SUBA);
+    await aclick(C, '[data-act=newtopic]', 500);
+    check('admin: the New topic drawer added its own entry for Back to close it', !!C.history.state.layer, J(C.history.state));
+    C.document.querySelector('[name=label]').value = 'Navtest topic'; await aclick(C, '[data-save]', 2500);
+    await until(() => /\/anatomy\/[^/]+$/.test(C.location.hash) && !C.history.state.layer, 5000);
+    const topicHash = C.location.hash;
+    const seq = [topicHash];
+    for (let n = 0; n < 6; n++) { const b = C.location.hash + '|' + J(C.history.state); C.history.back(); await sleep(300); if (C.location.hash + '|' + J(C.history.state) === b) break; seq.push(C.location.hash + (C.history.state && C.history.state.layer ? '*' : '')); }
+    check('admin: after creating a topic, ONE Back press returns to the subject page and no press is wasted', seq.length === 2 && seq[1] === SUBA && noDeadPress(seq), J(seq));
+    C.close();
   }
 } catch (e) { H.crash(e); } finally { await H.finish(); }

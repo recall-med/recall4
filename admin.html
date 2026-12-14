@@ -52,7 +52,7 @@ function toast(msg, bad) { const t = document.createElement('div'); t.className 
 // Rule: a layer closes ONLY with its X button, the Escape key, or the browser/phone Back button. Tapping outside never closes it.
 // Each layer adds one history entry; Back removes it. History changes are chained so entries never get out of step.
 const layers = []; let swallow = 0, backDone = null, chain = Promise.resolve(), lid = 0;
-const histPush = (st) => { chain = chain.then(() => { try { history.pushState(st, '', location.href); } catch (e) { /* ignore */ } }); };
+const histPush = (st) => { chain = chain.then(() => { try { const c = history.state; if (c && c.rcs) st = Object.assign({}, st, { rcs: c.rcs, rci: c.rci }); history.pushState(st, '', location.href); } catch (e) { /* ignore */ } }); };   // a pop-up's entry shares the number of the page under it
 const histBack = () => { chain = chain.then(() => new Promise((res) => {
   swallow++; const t = setTimeout(() => { swallow = Math.max(0, swallow - 1); backDone = null; res(); }, 500);
   backDone = () => { clearTimeout(t); backDone = null; res(); };
@@ -62,6 +62,63 @@ window.addEventListener('popstate', () => {
   if (swallow > 0) { swallow--; if (backDone) backDone(); return; }
   const top = layers[layers.length - 1]; if (top) top.tryClose(true);
 });
+// ---------- history: which entry is which, and Up (Back agreement) ----------
+// A link or an address change adds an entry with no state; the first time it is seen it gets a number here (history.state { rcs, rci }
+// and sessionStorage 'rc_nav' = the address of each entry). Back and Forward land on numbered entries. The breadcrumbs go UP without
+// adding an entry: they step back to the entry they name (history.back / history.go(-n)); with none, they replace this entry.
+let hnav = null;
+const hNorm = (h) => h || '#';
+const hTok = () => Math.random().toString(36).slice(2, 9);
+function hLoad() {
+  if (hnav) return hnav;
+  let n = null; try { n = JSON.parse(sessionStorage.getItem('rc_nav')); } catch (e) { n = null; }
+  if (!n || typeof n.s !== 'string' || !n.u || typeof n.u !== 'object' || Array.isArray(n.u) || !Number.isInteger(n.i)) n = { s: hTok(), u: {}, i: 0 };
+  return (hnav = n);
+}
+const hSave = () => { try { sessionStorage.setItem('rc_nav', JSON.stringify(hnav)); } catch (e) { /* blocked: the copy in memory still works */ } };
+const hStamp = (i) => { try { history.replaceState(Object.assign({}, history.state, { rcs: hnav.s, rci: i }), '', location.href); } catch (e) { /* ignore */ } };
+function hInit() {   // the page was opened (or reloaded, or duplicated)
+  let st = null; try { st = history.state; } catch (e) { /* ignore */ }
+  const old = hLoad();
+  if (st && st.rcs === old.s && Number.isInteger(st.rci)) { old.i = st.rci; old.u[old.i] = hNorm(location.hash); }
+  else { hnav = { s: hTok(), u: { 0: hNorm(location.hash) }, i: 0 }; hStamp(0); }
+  hSave();
+}
+function hOnHash() {   // the address changed: Back or Forward to a numbered entry, or a new entry made by a link
+  const n = hLoad(); let st = null; try { st = history.state; } catch (e) { return; }
+  if (st && st.rcs === n.s && Number.isInteger(st.rci)) n.i = st.rci;
+  else if (st && st.layer) return;   // a pop-up's own entry is not a page
+  else { n.i += 1; Object.keys(n.u).forEach((k) => { if (+k >= n.i) delete n.u[k]; }); hStamp(n.i); }
+  n.u[n.i] = hNorm(location.hash); hSave();
+}
+function hReplace(t) {
+  const n = hLoad();
+  try { history.replaceState(Object.assign({}, history.state, { rcs: n.s, rci: n.i }), '', t); } catch (e) { location.replace(t); return; }
+  n.u[n.i] = t; hSave(); if (data && $('pane')) show();
+}
+function hUp(h) {
+  const n = hLoad(), t = hNorm(h);
+  if (hNorm(location.hash) === t) return;
+  let steps = 0;
+  if (!layers.length) for (let j = n.i - 1; j >= 0 && j >= n.i - 60; j--) if (n.u[j] === t) { steps = n.i - j; break; }
+  if (steps) {
+    const from = n.i;
+    try {
+      if (steps === 1) history.back(); else history.go(-steps);
+      setTimeout(() => { if (hLoad().i === from && hNorm(location.hash) !== t) hReplace(t); }, 700);   // the browser did nothing: do not leave the person here
+      return;
+    } catch (e) { /* fall through to replace */ }
+  }
+  hReplace(t);
+}
+// Moving on after a pop-up closed: wait until its own history step has finished, or the pop-up's entry stays behind and Back needs an extra press
+const goHash = async (h) => { await chain; await new Promise((r) => setTimeout(r, 0)); location.hash = h; };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a.breadcrumb__link'); if (!a) return;
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button && e.button !== 0)) return;
+  e.preventDefault(); hUp(a.getAttribute('href'));
+});
+
 document.addEventListener('keydown', (e) => {
   const top = layers[layers.length - 1]; if (!top) return;
   if (e.key === 'Escape') { e.preventDefault(); top.tryClose(false); return; }
@@ -423,7 +480,8 @@ function renderShell() {
   stamp();
   $('so').onclick = async () => { if (dirty() && !(await confirmDialog({ title: 'Sign out with unsaved changes?', message: 'You have ' + plural(draft.ops.length, 'unsaved change') + '. They stay in this browser and come back when you sign in again with this account.', ok: 'Sign out', danger: true }))) return; window.__prov.signOut(); };
 }
-window.addEventListener('hashchange', () => { if (data && $('pane')) show(); });
+hInit();
+window.addEventListener('hashchange', () => { hOnHash(); if (data && $('pane')) show(); });
 let lastKey = '', lastHtml = '';
 async function show(keep) {
   const my = ++renderId, { sec, parts } = parseRoute(), y = window.scrollY;
@@ -729,7 +787,7 @@ function openTopicEditor(t, sk) {
     err(''); initial = JSON.stringify(v);
     if (isNew) {
       const id = stageNewTopic(mid, exam, subject, label, professor); L.finish(true);
-      toast('Topic added hidden, in your unsaved changes. Add its questions next.'); await loadBank(); location.hash = hashOf(mid, exam, subject, id); return;
+      toast('Topic added hidden, in your unsaved changes. Add its questions next.'); await loadBank(); await goHash(hashOf(mid, exam, subject, id)); return;
     }
     const f = {}; if (label !== t.label) f.label = label; if (professor !== t.professor) f.professor = professor; if (v.hidden !== t.hidden) f.hidden = v.hidden;
     if (Object.keys(f).length) stageTopic(t, f);
@@ -872,8 +930,8 @@ document.addEventListener('click', async (e) => {
     if (d.act === 'save') { await saveDraft(); return; }
     if (d.add) return openEditor(null, d.add);
     if (d.act === 'tdetails') return openTopicEditor(topicByKey(d.tk));
-    if (d.act === 'rmtopic') { const t = topicByKey(d.tk); if (!t) return; const wasOnTopicPage = parseRoute().parts.length >= 4; stageRemoveTopic(t); toast(stagedTopicGone(t) ? 'Dropped.' : 'Removal added to your unsaved changes. The data file is deleted when you save.'); if (wasOnTopicPage) location.hash = hashOf(t.module); else show(true); return; }
-    if (d.act === 'addsingle') { const [mid, exam] = d.ek.split('|'); stageAddSingle(mid, exam); toast('Added hidden, in your unsaved changes. Add its questions next.'); await loadBank(); location.hash = hashOf(mid, exam, 'exam', 'exam'); return; }
+    if (d.act === 'rmtopic') { const t = topicByKey(d.tk); if (!t) return; const wasOnTopicPage = parseRoute().parts.length >= 4; stageRemoveTopic(t); toast(stagedTopicGone(t) ? 'Dropped.' : 'Removal added to your unsaved changes. The data file is deleted when you save.'); if (wasOnTopicPage) hUp(hashOf(t.module)); else show(true); return; }
+    if (d.act === 'addsingle') { const [mid, exam] = d.ek.split('|'); stageAddSingle(mid, exam); toast('Added hidden, in your unsaved changes. Add its questions next.'); await loadBank(); await goHash(hashOf(mid, exam, 'exam', 'exam')); return; }
     if (d.act === 'redline') { const [mid, exam] = d.ek.split('|'); return openRedline(mid, exam); }
     if (d.act === 'rmredline') { const [mid, exam] = d.ek.split('|'); stageRedline(mid, exam, ''); toast('Link removal added to your unsaved changes.'); show(true); return; }
     if (d.act === 'newtopic') return openTopicEditor(null, d.sk);

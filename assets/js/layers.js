@@ -46,6 +46,9 @@
       if (!el || el.style.display === 'none' || el.classList.contains('is-closing')) return;
       el.classList.add('is-closing');
       timers.set(el, setTimeout(function () { el.style.display = 'none'; el.classList.remove('is-closing'); }, 160));
+      // The fade-out is only for the eye: give up the window's history entry now, not 160 ms later, so a page change that follows
+      // (starting an exam, submitting) does not have to wait for the animation. closed() ignores the later display:none.
+      for (var i = 0; i < stack.length; i++) if (stack[i].el === el) { closed(stack[i]); break; }
     },
     // Watches an overlay element: it counts as open while its inline display is not "none".
     watch: function (id, closeFn) { return window.RecallLayers.watchEl(document.getElementById(id), id, closeFn); },

@@ -147,6 +147,17 @@ const App = {
     // layers.js runs first and swallows the events that only open or close a pop-up window.
     window.addEventListener('popstate', () => {
       this._pops = (this._pops || 0) + 1;           // any move of the browser cancels a pending safety net of _up
+      // An entry left behind by a pop-up that is no longer open (older histories) shows the page that is already shown: step over it
+      // in the direction the person was going, so no press is wasted.
+      try {
+        const st = history.state, L = window.RecallLayers, i = this._navIndex();
+        if (st && st.layer && !(L && L.top && L.top()) && i !== null && this._curIdx !== null && this._curIdx !== undefined) {
+          if (i < this._curIdx) { history.back(); return; }
+          // Forward onto a leftover entry: carry on if its address is the page already shown, else it is just a pop-up's old copy of
+          // another address (nothing is ahead of it): go back to the page the person is on
+          if (i === this._curIdx) { if (location.hash === this._curUrl) history.forward(); else history.back(); return; }
+        }
+      } catch (e) { /* ignore */ }
       this._saveScroll(this._curIdx);               // leaving the page the person was on (never from scroll events)
       if (location.hash === this._curUrl) { this._curIdx = this._navIndex(); return; }   // nothing changed for the page (a pop-up entry, or our own fallback)
       this._openFromUrl('pop');
@@ -231,6 +242,9 @@ const App = {
   // history entry instead of adding one. Redirects pass { replace: true } so Back never lands on the broken address.
   // Returns the render promise. Extra params (an exam's settings, a pick list) stay in memory and never reach the URL.
   navigate(page, params = {}, opts = {}) {
+    // A pop-up that is still closing owns an entry on top of the history (its own history.back() has not run yet). Moving on
+    // before that leaves the entry behind, and the person then needs an extra Back press for nothing: wait until it is gone.
+    if (!(opts && opts._ready) && this._layerClosing()) return this._afterLayers(() => this.navigate(page, params, Object.assign({}, opts, { _ready: true })));
     params = params || {};
     const url = this.href(page, params);
     const here = (location.hash === '' || location.hash === '#') ? '#/' : location.hash;
@@ -251,7 +265,32 @@ const App = {
     return this._redirect('dashboard');
   },
 
-  _redirect(page, params = {}) { return this.navigate(page, params, { replace: true }); },
+  // A page that cannot be shown stands where the person is: go to the page it should have led to the way Back does (step back if
+  // that page is just behind, else replace). Replacing always would leave two identical entries in a row and a Back press that seems dead.
+  _redirect(page, params = {}) { return this._up(page, params); },
+
+  // Is a pop-up on its way out (its exit animation, or its history.back() not finished)? An open one that stays open is not "closing".
+  _layerClosing() {
+    try {
+      const L = window.RecallLayers, top = L && L.top && L.top();
+      if (top && top.el && top.el.classList.contains('is-closing')) return true;
+      return !top && !!(history.state && history.state.layer);
+    } catch (e) { return false; }
+  },
+  // Run fn once no pop-up is closing (checked every 12 ms, at most 0.7 s; a window now gives up its entry as soon as it starts to fade,
+  // so this normally lasts only until the browser has stepped back, a few milliseconds). Only the newest waiting request runs.
+  _afterLayers(fn) {
+    const tok = this._layerTok = (this._layerTok || 0) + 1;
+    return new Promise(res => {
+      let tries = 0;
+      const check = () => {
+        if (tok !== this._layerTok) { res(); return; }
+        if (this._layerClosing() && tries++ < 60) { setTimeout(check, 12); return; }
+        res(fn());
+      };
+      check();
+    });
+  },
 
   // ─── The app's own history entries (round N2) ───────────────────────────
   // Every entry the app creates carries { v: 2, s, i } in history.state: v the format, s a random id of this tab's numbering,
@@ -327,7 +366,8 @@ const App = {
   },
   // Go to a parent page. If it is the entry just before, or an earlier one of this tab, step back to it (no new entry; browser Forward
   // returns to the page just left). Otherwise (a deep link, a reload in another tab, blocked history) replace this entry with it.
-  _up(page, params = {}) {
+  _up(page, params = {}, ready) {
+    if (!ready && this._layerClosing()) return this._afterLayers(() => this._up(page, params, true));
     const target = this.href(page, params);
     if (this._normUrl(location.hash) === target) return this.navigate(page, params, { replace: true });   // already there (the brand on the dashboard): no movement
     const steps = this._upSteps(target);
@@ -342,17 +382,6 @@ const App = {
       } catch (e) { /* fall through to replace */ }
     }
     return this.navigate(page, params, { replace: true });
-  },
-  // A pop-up that is closing still owns an entry on top of the history: go up only once that entry has gone (about 0.2 s; at most 1.5 s)
-  _upWhenQuiet(page, params = {}) {
-    let tries = 0;
-    const go = () => {
-      let busy = false;
-      try { busy = !!(window.RecallLayers && window.RecallLayers.top && window.RecallLayers.top()) || !!(history.state && history.state.layer); } catch (e) { busy = false; }
-      if (busy && tries++ < 30) { setTimeout(go, 50); return; }
-      this._up(page, params);
-    };
-    go();
   },
   // A Back arrow or breadcrumb (data-up): same checks as any link, then _up
   _openUp(href) {
@@ -858,7 +887,7 @@ const App = {
       if (modal) { if (window.RecallLayers) window.RecallLayers.hide(modal); else modal.style.display = 'none'; }
       UI.toast('Progress reset. Saved questions kept.', 'success');
       this._examLive(false);
-      this._upWhenQuiet('dashboard');   // from any page: back to the dashboard without adding an entry
+      this._up('dashboard');   // from any page: back to the dashboard without adding an entry
       return;
     }
     // Resume banner — dismiss (abandons the in-progress exam)
@@ -870,7 +899,7 @@ const App = {
         Storage.clearCurrentExam();
         this._examLive(false);
         UI.toast('Exam abandoned.', 'success');
-        this._upWhenQuiet('dashboard');
+        this._up('dashboard');
       });
       return;
     }
@@ -1189,7 +1218,8 @@ const App = {
     if (this._cleanupExamListeners) this._cleanupExamListeners();
     this.lastResults = ExamEngine.submit();
     this._examLive(false);
-    this.navigate('results');
+    // The exam address is finished: its entry becomes the results, so Back from the results is one press to the page before the exam
+    this.navigate('results', {}, { replace: true });
   },
 
   // ─── Results events ───────────────────────────────────────────────────────

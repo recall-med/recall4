@@ -46,39 +46,34 @@ export const qpEncode = (str) => str.replace(/\r\n?/g, '\n').split('\n').map(qpL
 
 function mimeHeader(s) { return /^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + toB64(enc.encode(s)) + '?='; }
 
-// The complete message (CRLF lines): plain-text and HTML alternatives, both base64 UTF-8.
+// The complete message (CRLF lines), in the usual nesting: text only, or alternative(text, html), or
+// alternative(text, related(html, images)). All text parts are quoted-printable UTF-8.
 export function buildMessage({ from, fromName, to, subject, text, html, date, id, images = [] }) {
   if (!addrOk(from) || !addrOk(to)) throw new Error('bad_address');
   if (![fromName, subject].every(noBreaks)) throw new Error('bad_header');
-  const boundary = '=_recall_' + id;
   const part = (type, body) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${qpEncode(body)}\r\n`;
-  const alt = [`--${boundary}`, part('text/plain', text), `--${boundary}`, part('text/html', html), `--${boundary}--`, ''].join('\r\n');
-  const rel = '=_recall_rel_' + id;
+  const multi = (type, boundary, parts) => `Content-Type: ${type}; boundary="${boundary}"\r\n\r\n`
+    + parts.map((p) => `--${boundary}\r\n${p}\r\n`).join('') + `--${boundary}--\r\n`;
   const b64Lines = (b64) => b64.replace(/(.{76})/g, '$1\r\n').replace(/\r\n$/, '');
-  const body = images.length === 0
-    ? alt
-    : [`--${rel}`, `Content-Type: multipart/alternative; boundary="${boundary}"`, '', alt,
-       ...images.flatMap((im) => [`--${rel}`, `Content-Type: ${im.type}; name="${im.filename}"`, 'Content-Transfer-Encoding: base64', `Content-ID: <${im.cid}>`, `Content-Disposition: inline; filename="${im.filename}"`, '', b64Lines(im.base64), '']),
-       `--${rel}--`, ''].join('\r\n');
-  const contentType = images.length === 0
-    ? `multipart/alternative; boundary="${boundary}"`
-    : `multipart/related; type="multipart/alternative"; boundary="${rel}"`;
+  const image = (im) => `Content-Type: ${im.type}; name="${im.filename}"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <${im.cid}>\r\nContent-Disposition: inline; filename="${im.filename}"\r\n\r\n${b64Lines(im.base64)}\r\n`;
+  let entity = part('text/plain', text);
+  if (html) {
+    const page = images.length ? multi('multipart/related; type="text/html"', '=_recall_rel_' + id, [part('text/html', html), ...images.map(image)]) : part('text/html', html);
+    entity = multi('multipart/alternative', '=_recall_' + id, [entity, page]);
+  }
   return [
     `From: ${mimeHeader(fromName || '')} <${from}>`,
     `To: <${to}>`,
     `Subject: ${mimeHeader(subject)}`,
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
-    `Message-ID: <${id}@${from.split('@')[1]}>`,
     'Auto-Submitted: auto-generated',
     'MIME-Version: 1.0',
-    `Content-Type: ${contentType}`,
-    '',
-    body
+    entity
   ].join('\r\n');
 }
 
 // One SMTP conversation. `connect` is injectable so the protocol can be tested without a network.
-export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, images, ehlo = 'recall-med.pages.dev', timeoutMs = 8000 }) {
+export async function sendMail({ connect, host, port, tls, user, pass, from, fromName, to, subject, text, html, images, ehlo = '[127.0.0.1]', timeoutMs = 8000 }) {
   const id = crypto.randomUUID().replace(/-/g, '');
   const message = buildMessage({ from, fromName, to, subject, text, html, images, date: new Date(), id });
   const socket = connect({ hostname: host, port }, { secureTransport: tls ? 'on' : 'off', allowHalfOpen: false });
@@ -103,7 +98,7 @@ export async function sendMail({ connect, host, port, tls, user, pass, from, fro
   }
   try {
     await expect([220]);
-    await expect([250], 'EHLO ' + ehlo);   // a real host name, not a bare word
+    await expect([250], 'EHLO ' + ehlo);   // what mail programs send: never a name this connection does not own
     await expect([235], 'AUTH PLAIN ' + toB64(enc.encode('\0' + user + '\0' + pass)), true);
     await expect([250], `MAIL FROM:<${from}>`);
     await expect([250, 251], `RCPT TO:<${to}>`);

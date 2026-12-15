@@ -380,6 +380,13 @@ Front end only (`app.js`, `ui.js`, `styles.css`); no server, D1, verification, e
 
 **Update 2026-12-14 (current email design; replaces earlier notes here about the logo, layout, MIME and headers):** one opaque logo (light ink on navy `#1B3A6B`) in a navy header, the card follows light/dark, and the picture can shrink so a blocked image cannot widen the message. MIME is `alternative(text, related(html, logo))`. No `Message-ID` of our own (Gmail adds one). `EHLO [127.0.0.1]`. New switch `emailVariant` in `config/sync-config.json`: `full` (default), `html` (no picture), `plain`; temporary, for finding what spam filters dislike. **Spam test:** evidence so far: a hand-written plain mail with the same link reached the inbox, the app's mail went to spam, SPF/DKIM/DMARC passed on both. Test `full` with 3 addresses that never received mail from the sender (sign up new accounts; **Resend sends Firebase's email**, so it does not test ours). If any lands in spam, try `html`, then `plain`, with new addresses each time.
 
+**Update 2026-12-15 (email links, reset email; replaces earlier notes where they differ):**
+- **Setup:** run `db/migrate-email-links.sql` once in the D1 console BEFORE deploying. Without the tables the app falls back to Firebase's emails.
+- **Links:** our emails carry `?t=<token>`; `/api/email-link` releases Firebase's code for 1 hour (stored encrypted, key derived from the token). Firebase's back-up emails keep Firebase's own lifetimes (verification about 3 days).
+- **Send rule:** per account (verify) or address (reset), 3 of ours per 24 h, so the 3rd Resend is Firebase's. Any failure of ours also falls back to Firebase.
+- **Reset:** `/api/send-reset`, signed out; 1 per minute per address, 30/hour per network, 200/day in all. Same answer for unknown addresses.
+- `emailVariant` is removed. **Motion rule (owner, 2026-12-15, replaces every earlier 'respect reduced motion' note):** animations always play, including when the device asks for reduced motion. Keep them few, subtle and elegant, never cartoonish, and only where they explain a change. Do not add `prefers-reduced-motion` overrides.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.

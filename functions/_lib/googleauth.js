@@ -56,15 +56,18 @@ export async function getAccessToken(env, request) {
 }
 
 // Returns Firebase's one-time code and its ready-made link for this address (it does not send anything itself).
-export async function createVerifyLink(env, request, email, continueUrl) {
+export async function createOobLink(env, request, email, continueUrl, requestType) {
   const token = await getAccessToken(env, request);
   const res = await fetch(`${endpoints(env, request).idtk}/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/accounts:sendOobCode`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true, ...(continueUrl ? { continueUrl } : {}) }),
+    body: JSON.stringify({ requestType, email, returnOobLink: true, ...(continueUrl ? { continueUrl } : {}) }),
     signal: AbortSignal.timeout(8000)
   });
-  if (!res.ok) throw new Error('idtk_' + res.status);
+  if (!res.ok) {
+    const why = await res.text().catch(() => '');
+    throw new Error(/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(why) ? 'no_user' : 'idtk_' + res.status);
+  }
   const j = await res.json();
   let code = '';
   try { code = new URL(j.oobLink).searchParams.get('oobCode') || ''; } catch (e) { /* ignore */ }
@@ -72,11 +75,11 @@ export async function createVerifyLink(env, request, email, continueUrl) {
   return { code, oobLink: String(j.oobLink) };
 }
 
-// Which link goes in the email. 'firebase' = Firebase's own hosted page (Google's domain, far better trusted by mail filters
-// than a pages.dev address); 'branded' = our own page (auth-action.html) on the site address.
-export function pickVerifyLink({ mode, oobLink, code, siteUrl }) {
+// Which link goes in the email. 'firebase' = Firebase's own hosted page; 'branded' = our page (auth-action.html) with a
+// 1-hour token (see emaillinks.js).
+export function pickVerifyLink({ mode, oobLink, token, siteUrl }) {
   if (mode !== 'branded' && /^https:\/\//.test(oobLink || '')) return oobLink;
-  return `${siteUrl}/auth-action?mode=verifyEmail&oobCode=${encodeURIComponent(code)}`;
+  return `${siteUrl}/auth-action?mode=verifyEmail&t=${token}`;
 }
 
 export function _resetTokenCache() { cached = { token: null, exp: 0 }; }

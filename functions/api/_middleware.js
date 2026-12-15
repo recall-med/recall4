@@ -2,7 +2,7 @@
 // valid Firebase token with a verified email address; the user id is taken
 // from the token only. An unverified token is refused here, before any route
 // (and so before touchUser) runs: unverified sign-ups create no D1 rows. The only exception is
-// /api/send-verification, which writes nothing to D1 and emails only the address inside the token.
+// /api/send-verification, which writes no user row and emails only the address inside the token.
 
 import { verifyClaims } from '../_lib/auth.js';
 import { HttpError, errorResponse } from '../_lib/http.js';
@@ -13,6 +13,8 @@ export async function onRequest(context) {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path === '/api/health') return await next();
     if (!env.DB) throw new HttpError(500, 'server_misconfigured', 'Database is not bound');
+    // Signed-out routes: the reset email (rate limited) and trading an emailed token for its code.
+    if (path === '/api/send-reset' || path === '/api/email-link') return await next();
     const claims = await verifyClaims(request, env);
     // The one route an UNVERIFIED person may call: asking for their own verification email (it only ever emails the token's address).
     const verifyRoute = path === '/api/send-verification';

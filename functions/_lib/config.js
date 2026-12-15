@@ -10,7 +10,6 @@ export const DEFAULTS = {
   difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
   adminStudentsCacheMinutes: 2,   // the Students list is kept this long (and dropped when an admin removes or promotes someone)
   verifyLinkMode: 'branded',      // verification email link: 'firebase' (Firebase's own page) or 'branded' (our auth-action page)
-  emailVariant: 'full',           // 'full', 'html' (no picture) or 'plain': temporary, to find what spam filters dislike
   siteUrl: 'https://recall-med.pages.dev',   // the site address used in the verification email (https, no trailing slash)
 };
 const RANGE = {
@@ -40,8 +39,8 @@ export async function loadServerConfig(env, request) {
       if (c[k] === undefined) continue;
       if (Number.isFinite(c[k]) && c[k] >= lo && c[k] <= hi) out[k] = Math.floor(c[k]); else bad.push(k);
     }
+    out.customVerifyEmail = c.customVerifyEmail === true;   // Recall's own emails; otherwise Firebase's
     if (c.verifyLinkMode !== undefined) { if (c.verifyLinkMode === 'firebase' || c.verifyLinkMode === 'branded') out.verifyLinkMode = c.verifyLinkMode; else bad.push('verifyLinkMode'); }
-    if (c.emailVariant !== undefined) { if (['full', 'html', 'plain'].includes(c.emailVariant)) out.emailVariant = c.emailVariant; else bad.push('emailVariant'); }
     if (c.siteUrl !== undefined) { if (typeof c.siteUrl === 'string' && /^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{2,5})?$/i.test(c.siteUrl)) out.siteUrl = c.siteUrl; else bad.push('siteUrl'); }
     if (bad.length) out.problem = 'Ignored invalid value(s) in sync-config.json, using the defaults for: ' + bad.join(', ') + '.';
   } catch (e) {

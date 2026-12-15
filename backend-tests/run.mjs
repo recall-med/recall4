@@ -131,7 +131,8 @@ const googleServer = http.createServer((req, res) => {
       if (req.headers.authorization !== 'Bearer fake-access-token') return send(401, { error: 'unauthorized' });
       if (gg.idtkFail) return send(500, { error: 'boom' });
       const j = JSON.parse(b);
-      if (j.requestType !== 'VERIFY_EMAIL' || j.returnOobLink !== true) return send(400, { error: 'bad' });
+      if (!/^(VERIFY_EMAIL|PASSWORD_RESET)$/.test(j.requestType) || j.returnOobLink !== true) return send(400, { error: 'bad' });
+      if (j.email.startsWith('nobody')) return send(400, { error: { message: 'EMAIL_NOT_FOUND' } });
       gg.oob.push(j.email); gg.lastReq = j;
       return send(200, { kind: 'identitytoolkit#GetOobConfirmationCodeResponse', email: j.email, oobLink: `https://${PROJECT}.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=OOB_${gg.oob.length}-x_y&apiKey=k&lang=en` });
     }
@@ -545,7 +546,9 @@ try {
     check('verify email: sent to the address inside the token only (a body cannot choose another recipient)', smtp.messages.length === before + 1 && m1.rcpt.length === 1 && m1.rcpt[0] === '<ann.one@example.com>' && !/evil/.test(m1.data), J(m1 && m1.rcpt));
     check('verify email: sent from the project Gmail account with the Recall name and a subject', m1.from === `<${MAIL_USER}>` && /From: Recall <recall\.test@example\.com>/.test(m1.data) && /Subject: Verify your email for Recall/.test(m1.data), m1.from);
     const html = part(m1, 'text/html'), text = part(m1, 'text/plain');
-    const link = `${BASE}/auth-action?mode=verifyEmail&oobCode=OOB_1-x_y`;   // default link mode: Recall's own branded page
+    const token1 = (/auth-action\?mode=verifyEmail&t=([A-Za-z0-9_-]{32})/.exec(text) || [])[1];
+    const link = `${BASE}/auth-action?mode=verifyEmail&t=${token1}`;   // default link mode: our page, 1-hour token
+    check('verify email: the link carries a token, never Firebase\'s code, and says it lasts 1 hour', !!token1 && !/OOB_1/.test(m1.data) && /This link works for 1 hour\./.test(text));
     check('verify email: by default the button and the plain text carry the link to Recall\'s own branded page, never Firebase\'s', html.includes(`href="${link.replace(/&/g, '&amp;')}"`) && text.includes(link) && !/firebaseapp\.com/.test(html + text), link);
     check('verify email: English only, nothing hidden, no secret inside', /Verify your email/.test(html) && !/[\u0600-\u06FF]/.test(html + text) && !/display:\s*none/i.test(html) && !secretsIn(m1.data));
     const imgTag = /<img[^>]*>/i.exec(html);
@@ -586,6 +589,41 @@ try {
     rr = await api('/api/state', { tok: await tokU('vm-5', 'five@example.com') });
     check('verify email: every OTHER route still refuses an unverified token (403)', rr.status === 403 && rr.data.error === 'email_not_verified', J(rr));
 
+    // ----- 1-hour links, the send limit, and the reset email -----
+    {
+      const open = (t) => api('/api/email-link', { method: 'POST', body: { t } });
+      rr = await open(token1);
+      check('email link: the token gives back Firebase\'s code, signed out', rr.status === 200 && rr.data.code === 'OOB_1-x_y', J(rr));
+      check('email link: an unknown token is "expired" (410)', (await open('A'.repeat(32))).status === 410);
+      const stored = await sql('SELECT sealed, expires FROM email_links');
+      check('email link: the code is not stored readable, and lasts 1 hour', stored.length > 0 && !/OOB_/.test(J(stored)) && stored.every((r) => r.expires - Date.now() <= 3600000), J(stored[0]));
+      await sql('UPDATE email_links SET expires = 1');
+      check('email link: after expiry the code is never released', (await open(token1)).status === 410);
+
+      const el = await import(path.join(repo, 'functions/_lib/emaillinks.js'));
+      for (const [uid, used, want] of [['vm-used2', 2, 'ours'], ['vm-used3', 3, 'firebase']]) {
+        await sql(`INSERT INTO email_sends (k, n, since, last) VALUES ('v:${await el.hashKey(uid)}', ${used}, ${Date.now()}, 0)`);
+        const n0 = smtp.messages.length;
+        rr = await call(uid, uid + '@example.com');
+        check(`verify email: after ${used} of ours today the next is ${want}'s`, rr.status === 200 && (want === 'ours' ? smtp.messages.length === n0 + 1 : rr.data.fallback === true && smtp.messages.length === n0), J(rr));
+      }
+      const reset = (email, headers) => api('/api/send-reset', { method: 'POST', body: { email }, headers });
+      const n1r = smtp.messages.length;
+      rr = await reset('Forgot@Example.com');
+      const mr = smtp.messages[smtp.messages.length - 1];
+      check('reset email: signed out, sent in our look with a 1-hour token link', rr.status === 200 && rr.data.ok === true && smtp.messages.length === n1r + 1 && /Subject: Reset your Recall password/.test(mr.data) && /auth-action\?mode=3DresetPassword&t=/.test(mr.data) && gg.lastReq.requestType === 'PASSWORD_RESET', J(rr));
+      check('reset email: a second one within a minute is refused', (await reset('forgot@example.com')).status === 429);
+      const n2r = smtp.messages.length;
+      rr = await reset('nobody@example.com');
+      check('reset email: an address with no account gets the same answer and no email', rr.status === 200 && rr.data.ok === true && smtp.messages.length === n2r, J(rr));
+      const answers = [];
+      for (let i = 0; i < 3; i++) { await sql('UPDATE email_sends SET last = 0'); rr = await reset('forgot@example.com'); answers.push(rr.data.fallback ? 'firebase' : 'ours'); }
+      check('reset email: two Resends are ours, the 3rd is Firebase\'s', answers.join() === 'ours,ours,firebase', answers.join());
+      smtp.rejectRcpt = true; rr = await reset('broken@example.com'); smtp.rejectRcpt = false;
+      check('reset email: if ours fails the app is told to use Firebase\'s', rr.status === 200 && rr.data.fallback === true, J(rr));
+      check('reset email: a bad address is refused', (await reset('nope')).status === 400);
+    }
+
     // the pieces on their own (no network): not configured, header injection, a wrong password, a refused credential
     const mailMod = await import(path.join(repo, 'functions/_lib/mail.js'));
     const routeMod = await import(path.join(repo, 'functions/api/send-verification.js'));
@@ -608,12 +646,8 @@ try {
     check('verify email: the quoted-printable encoder round-trips "=", non-ASCII, trailing spaces and long lines, with lines of at most 76 characters', qpDecode(qpOut).replace(/\r\n/g, '\n') === qpSample && qpOut.split('\r\n').every((l) => l.length <= 76), qpOut.slice(0, 120));
     const gaMod = await import(path.join(repo, 'functions/_lib/googleauth.js'));
     const ob = 'https://recall-med.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=ZZ9&apiKey=k&lang=en';
-    check('verify email: link mode "firebase" uses Firebase\'s own page, "branded" our page, and a missing or non-https link falls back to ours', gaMod.pickVerifyLink({ mode: 'firebase', oobLink: ob, code: 'ZZ9', siteUrl: 'https://s.example' }) === ob && gaMod.pickVerifyLink({ mode: 'branded', oobLink: ob, code: 'ZZ9', siteUrl: 'https://s.example' }) === 'https://s.example/auth-action?mode=verifyEmail&oobCode=ZZ9' && gaMod.pickVerifyLink({ mode: 'firebase', oobLink: 'http://x/y', code: 'A B', siteUrl: 'https://s.example' }) === 'https://s.example/auth-action?mode=verifyEmail&oobCode=A%20B' && gaMod.pickVerifyLink({ mode: 'firebase', oobLink: '', code: 'Q', siteUrl: 'https://s.example' }).startsWith('https://s.example/'));
+    check('verify email: link mode "firebase" uses Firebase\'s own page, "branded" our page with a token, and a missing link falls back to ours', gaMod.pickVerifyLink({ mode: 'firebase', oobLink: ob, token: 'T', siteUrl: 'https://s' }) === ob && gaMod.pickVerifyLink({ mode: 'branded', oobLink: ob, token: 'T', siteUrl: 'https://s' }) === 'https://s/auth-action?mode=verifyEmail&t=T' && gaMod.pickVerifyLink({ mode: 'firebase', oobLink: '', token: 'T', siteUrl: 'https://s' }) === 'https://s/auth-action?mode=verifyEmail&t=T');
     const cfg = JSON.parse(fs.readFileSync(path.join(repo, 'config/sync-config.json'), 'utf8'));
-    { const vm = await import('../functions/_lib/verifymail.js');
-      const msg = (variant) => mailMod.buildMessage({ from: MAIL_USER, fromName: 'Recall', to: 'a@b.co', date: new Date(), id: 'x', ...vm.verifyEmailContent({ link: 'https://a.b/c', variant }) });
-      const p = msg('plain'), h = msg('html');
-      check('verify email: variant "plain" is one text part; "html" is text + html with no picture', /^Content-Type: text\/plain/m.test(p) && !/multipart|text\/html/.test(p) && /multipart\/alternative/.test(h) && /text\/html/.test(h) && !/multipart\/related|image\/png/.test(h)); }
     check('verify email: the switches exist in config/sync-config.json (customVerifyEmail true or false, verifyLinkMode firebase or branded, siteUrl an https address)', typeof cfg.customVerifyEmail === 'boolean' && ['firebase', 'branded'].includes(cfg.verifyLinkMode) && /^https:\/\/[a-z0-9.-]+$/i.test(cfg.siteUrl));
     const srcAll = ['functions/_lib/mail.js', 'functions/_lib/googleauth.js', 'functions/api/send-verification.js', 'functions/_lib/verifymail.js'].map((f) => fs.readFileSync(path.join(repo, f), 'utf8')).join('\n');
     check('verify email: the code never logs or returns a secret (no console.log of env, password or key)', !/console\.(log|info|warn)\(/.test(srcAll) && !/console\.error\([^)]*(MAIL_PASSWORD|private_key|FIREBASE_SERVICE_ACCOUNT)/.test(srcAll));

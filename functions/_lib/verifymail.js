@@ -6,31 +6,33 @@
 import { LOGO_PNG_BASE64 } from './emaillogo.js';
 
 export const LOGO_CID = 'recall-logo';
-export const VARIANTS = ['full', 'html', 'plain'];   // 'html' and 'plain' are temporary, to find what spam filters dislike
 
-const SUBJECT = 'Verify your email for Recall';
-const HEAD = 'Verify your email';
-const BODY = 'Thanks for creating your Recall account. Confirm this email address to turn on cloud sync, so your progress follows you from one device to the next.';
-const BUTTON = 'Verify email';
+const WORDS = {
+  verify: { subject: 'Verify your email for Recall', head: 'Verify your email', button: 'Verify email', open: 'Open this link to verify:',
+    body: 'Thanks for creating your Recall account. Confirm this email address to turn on cloud sync, so your progress follows you from one device to the next.',
+    ignore: 'Did not create a Recall account? You can safely ignore this email. Nothing is shared, and the account stays unverified.' },
+  reset: { subject: 'Reset your Recall password', head: 'Reset your password', button: 'Choose a new password', open: 'Open this link to choose a new password:',
+    body: 'We received a request to reset the password of your Recall account. Use the button below to choose a new one.',
+    ignore: 'Did not ask for this? You can safely ignore this email. Your password stays the same.' }
+};
 const FALLBACK = 'Button not working? Copy this link into your browser:';
-const IGNORE = 'Did not create a Recall account? You can safely ignore this email. Nothing is shared, and the account stays unverified.';
+const HOUR = 'This link works for 1 hour.';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const FONT = "font-family:'DM Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 
-export function verifyEmailContent({ link, variant = 'full' }) {
+export const verifyEmailContent = ({ link }) => content(WORDS.verify, link);
+export const resetEmailContent = ({ link }) => content(WORDS.reset, link);
+
+function content(w, link) {
   const href = esc(link);
-  const text = [HEAD, '', BODY, '', 'Open this link to verify:', link, '', IGNORE, '', 'Recall - ZNU Medicine'].join('\n');
-  if (variant === 'plain') return { subject: SUBJECT, text };
-  const full = variant !== 'html';
-  // width="100%" + max-width: the picture can shrink, so a blocked image never makes the message wider than a phone.
-  const brand = full
-    ? `<img src="cid:${LOGO_CID}" width="100%" alt="Recall by Kareem Farouk" style="display:block;margin:0 auto;border:0;width:100%;max-width:260px;height:auto;color:#ffffff;${FONT}font-size:16px;text-align:center;">`
-    : `<span style="${FONT}font-size:22px;font-weight:bold;color:#ffffff;">Recall</span>`;
+  const hour = /[?&]t=/.test(link) ? HOUR : '';   // Firebase's own link (firebase mode) lasts longer
+  const text = [w.head, '', w.body, '', w.open, link, ...(hour ? ['', hour] : []), '', w.ignore, '', 'Recall - ZNU Medicine'].join('\n');
+  const brand = `<img src="cid:${LOGO_CID}" width="100%" alt="Recall by Kareem Farouk" style="display:block;margin:0 auto;border:0;width:100%;max-width:260px;height:auto;color:#ffffff;${FONT}font-size:16px;text-align:center;">`;
   const p = (cls, extra, inner) => `<p class="${cls}" style="margin:0;${FONT}${extra}">${inner}</p>`;
 
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${SUBJECT}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${w.subject}</title>
 <style>
 @media (prefers-color-scheme: dark) {
   .bg { background:#0c1117 !important; }
@@ -52,18 +54,18 @@ export function verifyEmailContent({ link, variant = 'full' }) {
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:520px;background:#ffffff;border:1px solid #dbe4f0;border-radius:20px;">
   <tr><td align="center" bgcolor="#1b3a6b" style="background:#1b3a6b;padding:18px 16px;border-radius:19px 19px 0 0;">${brand}</td></tr>
   <tr><td style="padding:30px 24px 28px;">
-    <h1 class="h1" style="margin:0 0 12px;${FONT}font-size:22px;line-height:1.3;color:#0d1b2e;">${HEAD}</h1>
-    ${p('p', 'font-size:16px;line-height:1.6;color:#253858;', BODY)}
-    <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto;"><tr><td class="btn" align="center" bgcolor="#1b3a6b" style="border-radius:9px;background:#1b3a6b;"><a href="${href}" style="display:inline-block;padding:14px 40px;${FONT}font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:9px;">${BUTTON}</a></td></tr></table>
+    <h1 class="h1" style="margin:0 0 12px;${FONT}font-size:22px;line-height:1.3;color:#0d1b2e;">${w.head}</h1>
+    ${p('p', 'font-size:16px;line-height:1.6;color:#253858;', w.body)}
+    <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto;"><tr><td class="btn" align="center" bgcolor="#1b3a6b" style="border-radius:9px;background:#1b3a6b;"><a href="${href}" style="display:inline-block;padding:14px 40px;${FONT}font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:9px;">${w.button}</a></td></tr></table>
     ${p('muted', 'font-size:13px;line-height:1.5;color:#5a6e87;', FALLBACK)}
     ${p('muted', 'font-size:12px;line-height:1.55;color:#5a6e87;word-break:break-all;margin-top:6px;', `<a href="${href}" class="lnk" style="color:#2a5298;text-decoration:underline;">${href}</a>`)}
-    ${p('muted', 'font-size:13px;line-height:1.6;color:#5a6e87;margin-top:22px;', IGNORE)}
+    ${p('muted', 'font-size:13px;line-height:1.6;color:#5a6e87;margin-top:22px;', (hour ? hour + ' ' : '') + w.ignore)}
   </td></tr>
  </table>
  ${p('muted', 'font-size:12px;color:#5a6e87;padding-top:16px;', 'Recall &middot; ZNU Medicine')}
 </td></tr></table>
 </body></html>`;
 
-  const images = full ? [{ cid: LOGO_CID, type: 'image/png', filename: 'recall-logo.png', base64: LOGO_PNG_BASE64 }] : [];
-  return { subject: SUBJECT, text, html, images };
+  const images = [{ cid: LOGO_CID, type: 'image/png', filename: 'recall-logo.png', base64: LOGO_PNG_BASE64 }];
+  return { subject: w.subject, text, html, images };
 }

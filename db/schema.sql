@@ -94,3 +94,7 @@ BEGIN
     correct = correct + excluded.correct, time_sec = time_sec + excluded.time_sec;
   INSERT OR IGNORE INTO user_weeks (uid, week) VALUES (NEW.uid, NEW.created_at / 604800000);
 END;
+
+-- Email links (1 hour) and send counters. No email address or one-time code is stored in readable form.
+CREATE TABLE IF NOT EXISTS email_links (id TEXT PRIMARY KEY, sealed TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS email_sends (k TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL, last INTEGER NOT NULL);

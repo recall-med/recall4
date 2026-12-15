@@ -959,10 +959,6 @@
     var left = VERIFY_COOLDOWN_MS - (now() - r.t);
     return left > 0 ? Math.ceil(left / 1000) : 0;
   }
-  function verifyAlreadySent() {
-    var r = parseJson(lsGet(VERIFY_SENT_KEY), null);
-    return !!(r && r.e === String((user && user.email) || '').toLowerCase());
-  }
   function markVerifySent(email) { lsSet(VERIFY_SENT_KEY, JSON.stringify({ e: String(email || '').toLowerCase(), t: now() })); }
   function applyVerifyCooldownUi() {
     var btn = $('acct-resend-btn');
@@ -976,22 +972,56 @@
   }
   // One verification email, from our own server when switched on, otherwise (or if anything goes wrong) from Firebase.
   // A "too soon" answer means one was just sent: no second email from the fallback.
-  async function sendVerificationEmail(preferFirebase) {
-    if (customVerifyEmail && !preferFirebase && provider.getToken) {
+  async function sendVerificationEmail() {
+    if (customVerifyEmail && provider.getToken) {
       try {
-        await Promise.race([api('/send-verification', 'POST'), new Promise(function (_, rej) { setTimeout(function () { rej(new SyncError('timeout', 0)); }, 20000); })]);
-        return 'custom';
+        var r = await Promise.race([api('/send-verification', 'POST'), new Promise(function (_, rej) { setTimeout(function () { rej(new SyncError('timeout', 0)); }, 20000); })]);
+        if (!(r && r.fallback)) return 'custom';   // fallback: our 3 emails for today are used up
       }
       catch (e) { if (e && e.code === 'too_soon') return 'custom'; /* any other problem: Firebase's own email */ }
     }
     await provider.sendVerification();
     return 'firebase';
   }
+  // Password reset: Recall's own email, with Firebase's as the back-up (on any problem, or after 3 in a day).
+  async function sendResetEmail(email) {
+    if (customVerifyEmail) {
+      try {
+        var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 20000);
+        var res = await fetch('/api/send-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }), signal: stop.signal });
+        clearTimeout(timer);
+        if (res.status === 429) return 'custom';   // one went out less than a minute ago
+        var d = await res.json();
+        if (res.ok && d && d.ok) return 'custom';
+      } catch (e) { /* Firebase's own email */ }
+    }
+    await provider.resetPassword(email);
+    return 'firebase';
+  }
+  var langBusy = false;
+  function switchVerifyLang() {
+    if (langBusy) return;
+    var view0 = $('account-view'), box = view0 && view0.closest('.modal-box');
+    function swap() { lsSet(VERIFY_LANG_KEY, verifyLang() === 'ar' ? 'en' : 'ar'); renderAccount(); }
+    if (!box || !box.animate) { swap(); return; }
+    langBusy = true;
+    var h0 = box.offsetHeight, ease = 'cubic-bezier(.23, 1, .32, 1)';
+    var out = box.animate([{ filter: 'blur(0)', opacity: 1 }, { filter: 'blur(0.5rem)', opacity: 0.8 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    var done = function () {
+      swap();
+      var h1 = box.offsetHeight;   // the two languages differ in height: glide between them while blurred
+      var back = box.animate([{ filter: 'blur(0.5rem)', opacity: 0.8, height: h0 + 'px' }, { filter: 'blur(0)', opacity: 1, height: h1 + 'px' }], { duration: 380, easing: ease });
+      out.cancel();
+      back.onfinish = back.oncancel = function () { langBusy = false; };
+    };
+    out.onfinish = done;
+    out.oncancel = function () { langBusy = false; };
+  }
   async function sendVerify() {
     if (!provider || !isUnverified() || busy || verifyCooldownLeft() > 0) return;
     setFormError(''); verifyHint(''); setBusyUi(true);
     try {
-      await sendVerificationEmail(verifyAlreadySent());   // the first email is ours; a Resend means it may not have arrived, so Firebase's own email goes out instead (a different sender)
+      await sendVerificationEmail();   // the server counts: from the 3rd Resend it is Firebase's email
       markVerifySent(user && user.email);
       setBusyUi(false);
       verifyHint(vt('sent'));
@@ -1415,7 +1445,7 @@
     try {
       if (mode === 'signin') await provider.signInEmail(email, pw);
       else if (mode === 'signup') { setPendingName(email, nm); await provider.signUpEmail(email, pw); }
-      else { await provider.resetPassword(email); setBusyUi(false); view = 'reset-sent'; renderAccount(); return; }
+      else { await sendResetEmail(email); setBusyUi(false); view = 'reset-sent'; renderAccount(); return; }
       if (mode === 'signup') {   // a new email account must prove the address: send the link, then explain
         var sendErr = null;
         try { await sendVerificationEmail(); markVerifySent(email); } catch (e2) { sendErr = e2; }
@@ -1555,7 +1585,7 @@
       lastManualSync = now(); lsSet(MANUAL_SYNC_KEY, String(lastManualSync)); applyCooldownUi();
       setStatus('syncing'); syncNow('force');
     }
-    else if (a === 'verify-lang') { lsSet(VERIFY_LANG_KEY, verifyLang() === 'ar' ? 'en' : 'ar'); renderAccount(); }
+    else if (a === 'verify-lang') switchVerifyLang();
     else if (a === 'verify-check') checkVerified(true);
     else if (a === 'verify-resend') sendVerify();
     else if (a === 'signout') doSignOut(false);
@@ -1563,7 +1593,7 @@
     else if (a === 'send-reset') {
       var email = (S.profile && S.profile.email) || (user && user.email) || '';
       setBusyUi(true);
-      provider.resetPassword(email).then(function () { setBusyUi(false); setFormError(''); if (UI && UI.toast) UI.toast('Reset link sent. Check your email.', 'success'); })
+      sendResetEmail(email).then(function () { setBusyUi(false); setFormError(''); if (UI && UI.toast) UI.toast('Reset link sent. Check your email.', 'success'); })
         .catch(function (err) { setBusyUi(false); setFormError(authMessage(err)); });
     }
   }

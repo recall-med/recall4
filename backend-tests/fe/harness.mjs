@@ -152,9 +152,12 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, h
         if (rec) calls.push(rec);
         // dev.net.verifyRoute: answer /api/send-verification locally ('ok' | 'toosoon' | 'fail'); unset = the real local backend
         if (isApi && url.includes('/api/send-verification') && dev.net.verifyRoute) {
-          const [st, body] = { ok: [200, { ok: true }], toosoon: [429, { ok: false, error: 'too_soon' }], fail: [502, { ok: false, error: 'email_failed' }] }[dev.net.verifyRoute];
+          const [st, body] = { ok: [200, { ok: true }], toosoon: [429, { ok: false, error: 'too_soon' }], fail: [502, { ok: false, error: 'email_failed' }], fallback: [200, { fallback: true }] }[dev.net.verifyRoute];
           rec.status = st; rec.auth = (init.headers || {}).Authorization || '';
           return new Response(JSON.stringify(body), { status: st, headers: { 'content-type': 'application/json' } });
+        }
+        if (url.includes('/api/send-reset') && dev.net.resetRoute) {
+          return new Response(JSON.stringify(dev.net.resetRoute === 'ok' ? { ok: true } : { fallback: true }), { status: 200, headers: { 'content-type': 'application/json' } });
         }
         if (isApi && dev.net.delayMs) await sleep(dev.net.delayMs);
         if (isApi && dev.net.offline) throw new TypeError('Failed to fetch');

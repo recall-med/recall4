@@ -184,7 +184,7 @@ try {
     V.w.eval('Storage.clearAllIncorrect()');
 
     check('v6 old page styles are gone: no .review-item, results .result-item, .score-ring, .topic-action-btn, .wide-exam-breakdown, .results-summary in code or CSS', !/review-item|(?<!search-)result-item|score-ring|topic-action-btn|wide-exam-breakdown|results-summary|review-filters/.test(ui + css + app));
-    check('v6 topic badge CSS: fixed width while closed, dashed edge, blurred text; open = solid edge, no blur; reduced motion respected', /\.topic-veil \{[^}]*width:\s*7\.5rem/.test(css) && /\.topic-veil \{[^}]*border:\s*1px dashed/.test(css) && /\.topic-veil__text \{[^}]*filter:\s*blur\(0\.3rem\)/.test(css) && /\.topic-veil\.is-open \.topic-veil__text \{[^}]*filter:\s*none/.test(css) && /prefers-reduced-motion[\s\S]{0,200}\.topic-veil/.test(css));
+    check('v6 topic badge CSS: fixed width while closed, dashed edge, blurred text; open = solid edge, no blur; animations always on', /\.topic-veil \{[^}]*width:\s*7\.5rem/.test(css) && /\.topic-veil \{[^}]*border:\s*1px dashed/.test(css) && /\.topic-veil__text \{[^}]*filter:\s*blur\(0\.3rem\)/.test(css) && /\.topic-veil\.is-open \.topic-veil__text \{[^}]*filter:\s*none/.test(css) && !/@media \(prefers-reduced-motion/.test(css));
     check('v6 phone dashboard badge numbers are semibold (600), not bold', /\.quick-icon-btn__badge \{[^}]*font-weight:\s*600/.test(css));
     check('v6 review rows: closed body is not focusable (visibility hidden) and opens by grid rows 0fr to 1fr', /\.rv__body(?:, \.case-card__body)? \{[^}]*grid-template-rows:\s*0fr[^}]*visibility:\s*hidden/.test(css) && /\.rv\.is-open \.rv__body(?:, \.case-card\.is-open \.case-card__body)? \{[^}]*1fr/.test(css));
 
@@ -442,7 +442,7 @@ try {
 
     // --- style: the card reuses the review rows' reveal, press tint and reduced-motion rule ---
     check('case card: opens and closes with the review rows\' own reveal (shared .rv__body / .rv__inner rules, grid rows 0fr to 1fr, closed body hidden)', /\.rv__body, \.case-card__body \{[^}]*grid-template-rows:\s*0fr[^}]*visibility:\s*hidden/.test(css) && /\.rv\.is-open \.rv__body, \.case-card\.is-open \.case-card__body \{[^}]*1fr/.test(css) && /\.rv__inner, \.case-card__inner \{[^}]*overflow:\s*hidden/.test(css) && /\.case-card\.is-open \.case-card__chev \{[^}]*rotate\(180deg\)/.test(css));
-    check('case card: the head follows the pressing rule (tint overlay, no scale), the reveal respects reduced motion, and nothing uses a px length or an ad- class name', /button\.case-card__head::after[^}]*var\(--press-tint\)/.test(css) && /prefers-reduced-motion[\s\S]{0,400}\.case-card__body/.test(css) && !/case-card[^{}]*\{[^}]*[^a-z0-9.-](?:[3-9]|\d{2,})px\b/.test(css) && !/\.ad-/.test(css));
+    check('case card: the head follows the pressing rule (tint overlay, no scale), the reveal always animates, and nothing uses a px length or an ad- class name', /button\.case-card__head::after[^}]*var\(--press-tint\)/.test(css) && !/@media \(prefers-reduced-motion/.test(css) && !/case-card[^{}]*\{[^}]*[^a-z0-9.-](?:[3-9]|\d{2,})px\b/.test(css) && !/\.ad-/.test(css));
     check('README documents the case question format and the card', /### Case-based questions/.test(readme) && /Case <number>: <title>/.test(readme));
 
     const V = await boot({ cloud: false });
@@ -605,7 +605,7 @@ try {
     check('action page: English only (no Arabic text anywhere in the page or its stylesheet)', !/[\u0600-\u06FF]/.test(html + css));
     check('action page: no emoji anywhere (SVG icons only)', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2705}\u{274C}]/u.test(html + css));
     check('action page: auth.js exposes only the four action helpers it needs (no sign-in side effects)', /verifyEmailCode/.test(ah) && /checkResetCode/.test(ah) && /confirmReset/.test(ah) && /recoverEmailCode/.test(ah) && /applyActionCode/.test(ah) && /verifyPasswordResetCode/.test(ah));
-    check('action page: respects reduced motion and has 44 px buttons', /prefers-reduced-motion/.test(css) && /min-height: 2\.75rem/.test(css));
+    check('action page: animations always on and 44 px buttons', !/@media \(prefers-reduced-motion/.test(css) && /min-height: 2\.75rem/.test(css));
   }
 
 

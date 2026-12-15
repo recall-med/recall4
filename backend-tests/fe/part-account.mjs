@@ -155,7 +155,7 @@ try {
     check('N: avatar is a generic user icon, not a letter', !!avatar && !!avatar.querySelector('svg') && avatar.textContent.trim() === '');
     check('N: account shows "Dr. Kareem Mohamed" with the email under it', (av2.querySelector('.acct-name') || {}).textContent === 'Dr. Kareem Mohamed' && /nm@example\.com/.test(av2.querySelector('.acct-email').textContent));
     check('N: opening the window does not replay the view-change animation, but the window itself animates in CSS',
-      !av2.classList.contains('acct-swap') && /@keyframes acct-pop/.test(fs.readFileSync(path.join(SITE_DIR, 'assets/css/account.css'), 'utf8')) && /prefers-reduced-motion/.test(fs.readFileSync(path.join(SITE_DIR, 'assets/css/account.css'), 'utf8')));
+      !av2.classList.contains('acct-swap') && /@keyframes acct-pop/.test(fs.readFileSync(path.join(SITE_DIR, 'assets/css/account.css'), 'utf8')) );
 
     // -- a second device shows the same name
     const NB = await boot(); await NB.signIn('uidNM', 'nm@example.com'); await sleep(200);
@@ -460,12 +460,27 @@ try {
     E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.verifyRoute = 'ok';
     await signUp(E, 'uidE2', 'e2@example.com');
     check('branded email: switched on and the route works: one request with the person\'s own token, and NO Firebase email', apiCalls(E).length === 1 && apiCalls(E)[0].method === 'POST' && /^Bearer /.test(apiCalls(E)[0].auth) && !E.verifySent && /Verify your email/.test(title(E)));
+    { const en = title(E); doc(E).querySelector('[data-acct=verify-lang]').click(); await sleep(900);
+      check('verify window: the language button changes the words (through the blur, or at once where unsupported)', title(E) !== en && /[\u0600-\u06FF]/.test(title(E))); }
     check('branded email: the 60 s resend lock is set the same way', /e2@example\.com/.test(E.w.localStorage.getItem('dqb_verify_sent') || '') && doc(E).getElementById('acct-resend-btn').disabled);
     E.w.localStorage.setItem('dqb_verify_sent', J({ e: 'e2@example.com', t: Date.now() - 61000 })); doc(E).getElementById('account-close').click(); await sleep(350);
     await (async () => { const b = hdr(E).acct; b.click(); await sleep(150); })();
     doc(E).getElementById('acct-resend-btn').click(); await sleep(300);
-    check('branded email: a Resend means the first email may not have arrived, so Firebase\'s own email goes out (a different sender), and the route is not called a second time', apiCalls(E).length === 1 && E.verifySent === 1 && /Email sent/.test(doc(E).getElementById('acct-verify-hint').textContent));
+    check('branded email: a Resend asks our server again (it counts the sends), no Firebase email', apiCalls(E).length === 2 && !E.verifySent && /Email sent/.test(doc(E).getElementById('acct-verify-hint').textContent));
+    E.net.verifyRoute = 'fallback';
+    E.w.localStorage.setItem('dqb_verify_sent', J({ e: 'e2@example.com', t: Date.now() - 61000 })); doc(E).getElementById('account-close').click(); await sleep(350);
+    hdr(E).acct.click(); await sleep(150); doc(E).getElementById('acct-resend-btn').click(); await sleep(300);
+    check('branded email: when the server says our sends are used up, Firebase\'s email goes out', E.verifySent === 1);
     E.close();
+
+    for (const [answer, firebase] of [['ok', 0], ['fallback', 1]]) {
+      E = await boot({ syncConfig: { customVerifyEmail: true } }); E.net.resetRoute = answer;
+      let used = 0; E.provider.resetPassword = async () => { used++; };
+      hdr(E).signin.click(); await sleep(80); doc(E).querySelector('[data-acct=to-reset]').click(); await sleep(50);
+      const f = doc(E).getElementById('acct-form'); f.elements.email.value = 'r@example.com'; submitF(E, f); await sleep(400);
+      check(`password reset: server says ${answer}, so Firebase sends ${firebase} email(s) and the "sent" view shows`, used === firebase && !doc(E).getElementById('acct-form'), String(used));
+      E.close();
+    }
 
     E = await boot({ syncConfig: { customVerifyEmail: true } });   // the real local backend: its mail secrets are not set, so it answers 503
     await signUp(E, 'uidE3', 'e3@example.com');

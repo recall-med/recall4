@@ -140,6 +140,8 @@ Topic page, full-exam start, results, Incorrect, Saved rebuilt (`.launch`, `.sco
 - New 2026-12-01: quota risks (section 16): reads per pull grow with every attempt saved (possible database outage late in the semester), the admin summary scans the full attempts table (an uncached refresh costs about one thirteenth of a day's read cap at 60,000 attempts [Guessing]), and index rows were missing from the write estimates. Follow the standing quota rules in every round.
 
 ## 8. How to work with this owner
+
+**Motion rule (owner, 2026-12-15, replaces every earlier 'respect reduced motion' note):** animations always play, including when the device asks for reduced motion. Keep them few, subtle and elegant, never cartoonish, and only where they explain a change. Do not add `prefers-reduced-motion` overrides.
 - Dense and structured answers; headings and bullets; direct corrections with reasoning; label facts vs inference ([Certain] / [Likely] / [Guessing]); the uncomfortable truth first. No "Great question"-style openers.
 - Read the code before suggesting; clone first. Deliver only new/changed files (a small zip with folder paths preserved) and say exactly where each goes and what to run in D1/Cloudflare first. Never a full-project zip. Before packaging, `git fetch` and compare against `origin/main`: the owner commits between rounds, and the dashboard itself commits question edits.
 - **Update `README.md`, `BACKEND_GUIDE.md` and the tests in every round that changes behaviour**, not only the code. Run the suites (front end in parts, see section 2) before delivering and report the counts honestly; never claim a pass that did not finish.
@@ -520,7 +522,7 @@ Added 2026-12-01. The same text is in plan section 22.
 
 - **Calm and restrained:** one accent colour taken from the existing design tokens, soft contrast (no harsh pure white on pure black), generous spacing, consistent radii, borders and shadows, no decoration for its own sake.
 - **Plain and short:** one primary action per view; say what happened and what to do next; no technical terms; no emoji (inline SVG icons only); English first and Arabic where the plan says so, with `dir="auto"`.
-- **Predictable:** the same component for the same job (heading notice, toast, modal, confirmation), the same positions, no layout shift, skeletons instead of spinners where possible, minimal motion that respects `prefers-reduced-motion`.
+- **Predictable:** the same component for the same job (heading notice, toast, modal, confirmation), the same positions, no layout shift, skeletons instead of spinners where possible, subtle motion that always plays (see the motion rule in section 8; no `prefers-reduced-motion` overrides).
 - **Accessible:** AA contrast in light and dark mode, touch targets of at least 44 px, visible focus, real links and buttons, labelled inputs, readable at 200% text size.
 - **Exam rule:** nothing new appears on the exam screen; any message is quiet, never blocking, and never asks the student to do extra work.
 - **Global switches need care:** maintenance mode and similar one-tap global actions get a clear confirm step with a preview of what students will see, so they cannot be triggered by accident.
@@ -638,3 +640,9 @@ Added 2026-12-01. The same text is in plan section 22.
 - **Counts [Certain]:** backend 317, front end account 127, 0 failed. Other parts and quota not run (no code they cover changed). Rendered in Chromium at 320 and 360 px, light and dark, image loaded and blocked: no sideways overflow.
 - **Not verified:** Gmail app rendering and inbox placement. How to test: BACKEND_GUIDE 5j (update 2026-12-14). Remove `emailVariant` once the cause is known.
 - **Open:** Resend still sends Firebase's unbranded email.
+
+## 28. Round log (2026-12-15: resend rule, branded reset email, 1-hour links, blur language switch, motion rule)
+- Built as approved; details in BACKEND_GUIDE 5j (update 2026-12-15). **Owner step first:** run `db/migrate-email-links.sql` in D1, then upload.
+- **Counts [Certain]:** backend 329; front end account 131, pages 332, sync 56, admin 134, nav 85, import 23; 0 failed. Quota meter not run.
+- **Not verified:** real inbox placement of the reset email, the blur on a phone.
+- Unverified sign-ups now create small rows in `email_sends` / `email_links` (no readable address or code).

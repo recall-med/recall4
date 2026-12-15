@@ -59,7 +59,8 @@ window.__provReady = new Promise(function (resolve) { window.Sync = { attachAuth
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-const mode = q.get('mode') || '', code = q.get('oobCode') || '';
+const mode = q.get('mode') || '', token = q.get('t') || '';
+let code = q.get('oobCode') || '';   // Firebase's own emails carry the code; ours carry a 1-hour token
 // Only a link back into this same site is used; anything else falls back to the home page.
 const home = (() => { try { const u = new URL(q.get('continueUrl') || '/', location.origin); return u.origin === location.origin ? u.pathname + u.search : '/'; } catch (e) { return '/'; } })();
 $('open').setAttribute('href', home);
@@ -91,6 +92,7 @@ const T = {
   noLink:  { kind: 'warn', title: 'This page opens from the email links', text: 'Use the link in the email Recall sent you. You can also open Recall and ask for a new email from your account.', open: true },
   badLink: { kind: 'warn', title: 'This link can\u2019t be used', text: 'It may have expired or already been used. If you already verified your email, just open Recall. Otherwise sign in to Recall and press Resend email.', open: true },
   badReset:{ kind: 'warn', title: 'This link can\u2019t be used', text: 'It may have expired or already been used. Open Recall, choose Forgot password and ask for a new email.', open: true },
+  expired: { kind: 'warn', title: 'This link has expired', text: 'Links last 1 hour. Open Recall and ask for a new email.', open: true },
   offline: { kind: 'warn', title: 'No connection', text: 'Check your internet connection and try again.', retry: true },
   verified:{ kind: 'ok', title: 'Email verified', text: 'Your account is ready. Open Recall and cloud sync will start by itself.', open: true },
   recovered:{ kind: 'ok', title: 'Email address restored', text: 'Your sign-in email was changed back. If you did not ask for the change, reset your password in Recall.', open: true },
@@ -108,7 +110,15 @@ async function getProvider() {
 
 async function run() {
   render(T.busy);
-  if (!code || !/^(verifyEmail|resetPassword|recoverEmail)$/.test(mode)) { render(T.noLink); return; }
+  if (!(code || token) || !/^(verifyEmail|resetPassword|recoverEmail)$/.test(mode)) { render(T.noLink); return; }
+  if (token && !code) {
+    try {
+      const res = await fetch('/api/email-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token }) });
+      if (res.status === 410) { render(T.expired); return; }
+      if (!res.ok) throw new Error('server');
+      code = (await res.json()).code;
+    } catch (e) { render(T.offline); return; }
+  }
   let p;
   try { p = await getProvider(); } catch (e) { render(T.loadFail); return; }
   try {

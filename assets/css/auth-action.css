@@ -23,6 +23,8 @@
 .aa-badge--busy { border: 3px solid var(--border); border-top-color: var(--primary-light); animation: aaSpin .9s linear infinite; }
 .aa-ico { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes aaSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aa-badge--busy { animation-duration: 2.4s; } }
+
 .aa-title { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.65rem; line-height: 1.2; color: var(--text); padding: 0; }
 .aa-text { margin: 1rem 0 0; font-size: .92rem; line-height: 1.6; color: var(--text-2); overflow-wrap: anywhere; }
 .aa-form { margin-top: 1.25rem; text-align: left; }

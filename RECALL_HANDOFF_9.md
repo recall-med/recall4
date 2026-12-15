@@ -141,7 +141,7 @@ Topic page, full-exam start, results, Incorrect, Saved rebuilt (`.launch`, `.sco
 
 ## 8. How to work with this owner
 
-**Motion rule (owner, 2026-12-15, replaces every earlier 'respect reduced motion' note):** animations always play, including when the device asks for reduced motion. Keep them few, subtle and elegant, never cartoonish, and only where they explain a change. Do not add `prefers-reduced-motion` overrides.
+**Motion rule (owner, 2026-12-15; guidance for future work):** add animation where it explains a change (opening, closing, switching content, confirming an action), and nowhere as decoration. Keep it elegant and professional like the rest of the app: short (about 150 to 400 ms), soft easing, fades, blur and small movement; no bounce, overshoot or anything cartoonish. Match the existing animations first. Wanting an elegant animation is not overruled by 'minimal motion'. The existing `prefers-reduced-motion` CSS stays as it is; do not remove or change it unless the owner asks.
 - Dense and structured answers; headings and bullets; direct corrections with reasoning; label facts vs inference ([Certain] / [Likely] / [Guessing]); the uncomfortable truth first. No "Great question"-style openers.
 - Read the code before suggesting; clone first. Deliver only new/changed files (a small zip with folder paths preserved) and say exactly where each goes and what to run in D1/Cloudflare first. Never a full-project zip. Before packaging, `git fetch` and compare against `origin/main`: the owner commits between rounds, and the dashboard itself commits question edits.
 - **Update `README.md`, `BACKEND_GUIDE.md` and the tests in every round that changes behaviour**, not only the code. Run the suites (front end in parts, see section 2) before delivering and report the counts honestly; never claim a pass that did not finish.
@@ -522,7 +522,7 @@ Added 2026-12-01. The same text is in plan section 22.
 
 - **Calm and restrained:** one accent colour taken from the existing design tokens, soft contrast (no harsh pure white on pure black), generous spacing, consistent radii, borders and shadows, no decoration for its own sake.
 - **Plain and short:** one primary action per view; say what happened and what to do next; no technical terms; no emoji (inline SVG icons only); English first and Arabic where the plan says so, with `dir="auto"`.
-- **Predictable:** the same component for the same job (heading notice, toast, modal, confirmation), the same positions, no layout shift, skeletons instead of spinners where possible, subtle motion that always plays (see the motion rule in section 8; no `prefers-reduced-motion` overrides).
+- **Predictable:** the same component for the same job (heading notice, toast, modal, confirmation), the same positions, no layout shift, skeletons instead of spinners where possible, elegant motion where it belongs (see the motion rule in section 8).
 - **Accessible:** AA contrast in light and dark mode, touch targets of at least 44 px, visible focus, real links and buttons, labelled inputs, readable at 200% text size.
 - **Exam rule:** nothing new appears on the exam screen; any message is quiet, never blocking, and never asks the student to do extra work.
 - **Global switches need care:** maintenance mode and similar one-tap global actions get a clear confirm step with a preview of what students will see, so they cannot be triggered by accident.
@@ -646,3 +646,8 @@ Added 2026-12-01. The same text is in plan section 22.
 - **Counts [Certain]:** backend 329; front end account 131, pages 332, sync 56, admin 134, nav 85, import 23; 0 failed. Quota meter not run.
 - **Not verified:** real inbox placement of the reset email, the blur on a phone.
 - Unverified sign-ups now create small rows in `email_sends` / `email_links` (no readable address or code).
+
+## 29. Round log (2026-12-15: motion CSS restored; owner test results)
+- The `prefers-reduced-motion` CSS removed in round 28 is restored (only the docs were meant to change). Pages 332 and account tests rerun.
+- **Owner-tested [Certain]:** verify and reset emails both miss Gmail spam. Outlook puts them in Junk: owner accepts this; do not change the email to fix it.
+- Android Gmail sometimes shows the logo only after reopening the app: owner accepts; no change.

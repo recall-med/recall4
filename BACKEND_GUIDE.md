@@ -385,7 +385,7 @@ Front end only (`app.js`, `ui.js`, `styles.css`); no server, D1, verification, e
 - **Links:** our emails carry `?t=<token>`; `/api/email-link` releases Firebase's code for 1 hour (stored encrypted, key derived from the token). Firebase's back-up emails keep Firebase's own lifetimes (verification about 3 days).
 - **Send rule:** per account (verify) or address (reset), 3 of ours per 24 h, so the 3rd Resend is Firebase's. Any failure of ours also falls back to Firebase.
 - **Reset:** `/api/send-reset`, signed out; 1 per minute per address, 30/hour per network, 200/day in all. Same answer for unknown addresses.
-- `emailVariant` is removed. **Motion rule (owner, 2026-12-15, replaces every earlier 'respect reduced motion' note):** animations always play, including when the device asks for reduced motion. Keep them few, subtle and elegant, never cartoonish, and only where they explain a change. Do not add `prefers-reduced-motion` overrides.
+- `emailVariant` is removed. For animation guidance see the motion rule in the handoff, section 8.
 
 ## 6. Recipes for adding features
 

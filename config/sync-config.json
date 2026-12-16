@@ -27,7 +27,7 @@
     }
   },
   "maintenance": {
-    "on": true,
+    "on": false,
     "mode": "now",
     "title": {
       "en": "Recall is having issues"

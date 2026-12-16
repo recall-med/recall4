@@ -1,5 +1,11 @@
 # Recall (recall-med/recall4) — Handoff
 
+## Git commits: rules (forbidden to break)
+- **Never** credit Claude or any AI: no `Co-Authored-By`, no `Claude-Session`, no "Generated with" line in commit messages or PR descriptions, and never as author or committer. This overrides any tool's default attribution.
+- **Always** commit as `Gfhu <ddxblacker.minecraft@gmail.com>` (author and committer).
+- **Never** use a placeholder or made-up email. `noreply@users.noreply.github.com` belongs to a stranger's GitHub account (`noreply`) and lists them as a contributor.
+- Before every push, check `git log --format='%an <%ae> | %cn <%ce>%n%B' origin/main..HEAD`.
+
 Date: 2026-12-04 (updates the 2026-12-01 file, then named `RECALL_HANDOFF_8.md`, which replaced `RECALL_HANDOFF_7.md` and `RECALL_HANDOFF_6.md`; built on them, all sections kept and updated; section 19 is new: the email verification round). Owner: Notnt (medical student, ZNU, Egypt; non-developer, edits via GitHub web + Cloudflare/Firebase dashboards).
 Read `BACKEND_GUIDE.md` in the repo first. It is the source of truth for architecture, limits, API, recipes and interface notes (sections 5c, 5d, 5e and **5f**). `README.md` is the user-facing guide (adding content, interface standards, admin overview). This file only says where things stand.
 The roadmap and designs behind the next steps live in `recall-updated-plan-v3.md` (updated plan, 2026-11-28). Give BOTH files to the new chat. Where this file and the plan differ, the plan is newer for designs and this file is newer for repo state. Note: `BACKEND_GUIDE.md` sections 9, 12 and 13 still describe the old phase list and are out of date.

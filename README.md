@@ -624,6 +624,15 @@ Rules the interface follows. Keep them when you change anything.
 - **Maintenance mode**: a full-screen page for students and a server stop, admins exempt. Scheduled or now; preview and a confirmation before it goes live. Do not use it during exam week unless you must.
 - Changes reach students about 2 minutes after the site updates (the settings file is part of the site).
 
+## Bad-file protection and the watchdog
+
+Every setting file (`config/*.json`) and question file (`data/**/*.json`) is checked by one shared schema (`functions/_lib/schema.mjs`):
+- the admin pages refuse to save a change that would leave a file invalid;
+- `node scripts/validate-config.mjs` is the Cloudflare Pages build command, so a bad file fails the build and the previous deployment stays live (to switch it off in an emergency, clear the Build command in Pages settings);
+- `.github/workflows/watchdog.yml` runs on every push and every 3 hours, checks the live site, API, settings, question files, the maintenance switch and D1 usage, and emails (GitHub failed-run email, optional Telegram) only when something new goes wrong.
+
+Setup steps are in `BACKEND_GUIDE.md` section 5o. Tests: `cd backend-tests && node watchdog.mjs`.
+
 ## Troubleshooting
 
 **Questions don't load / "No questions available"**

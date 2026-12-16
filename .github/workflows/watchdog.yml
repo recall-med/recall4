@@ -1,0 +1,58 @@
+# Recall watchdog (BACKEND_GUIDE 5o). Free: this repository is public, so GitHub Actions minutes are not charged.
+# Runs on every push to main and every 3 hours. It checks the files in the repository, the live settings and question files, the
+# site, the API and database, that the maintenance switch matches the settings file, and today's D1 usage.
+# It FAILS (and GitHub emails you about the failed run) only when a NEW problem appears; the same outage is not reported again at
+# every run, and the first clean run afterwards says "recovered". Details are in the run's Summary tab.
+name: Recall watchdog
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recall-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The last result is kept in the Actions cache (a few bytes), so a run knows what was already reported.
+      # If the cache is ever evicted the next run just treats everything as new, so at worst one extra email.
+      - name: Restore the last result
+        uses: actions/cache/restore@v4
+        with:
+          path: watchdog-state.json
+          key: watchdog-state-restore-only-${{ github.run_id }}
+          restore-keys: |
+            watchdog-state-
+
+      - name: Run the watchdog
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/watchdog.mjs --state watchdog-state.json
+
+      - name: Save the result for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: watchdog-state.json
+          key: watchdog-state-${{ github.run_id }}-${{ github.run_attempt }}

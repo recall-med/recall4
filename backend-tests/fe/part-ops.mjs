@@ -95,6 +95,9 @@ try {
   {
     const P = await start({ syncConfig: { highLoad: { on: true, sync: 'slow' } } });
     check('high-load slow: the dashboard shows a short message in the heading', head(P).dataset.heading === 'notice' && /Busy right now/.test(head(P).textContent) && /running slowly/.test(subl(P).textContent));
+    // phone layout: the heading block can shrink and wrap, so a long notice never pushes the two round buttons onto their own row
+    const cssAll = ['styles.css', 'ops.css'].map((f) => fs.readFileSync(path.join(tmp, 'assets', 'css', f), 'utf8')).join('\n');
+    check('dashboard layout: the heading block has its own class and may shrink (flex 1 1 0, min-width 0), the buttons stay at the top right', !!doc(P).querySelector('.dashboard__intro > .dashboard__heading') && /\.dashboard__heading\s*\{[^}]*flex:\s*1 1 0[^}]*min-width:\s*0/.test(cssAll) && /\.dashboard__intro > \.dashboard__quickactions\s*\{[^}]*align-self:\s*flex-start/.test(cssAll) && /\.dashboard__greeting--notice > span\s*\{[^}]*min-width:\s*0/.test(cssAll));
     await P.signIn('uopsA'); await sleep(1200);
     await P.exam('larynx', [1, 1, 0], [4]);
     await sleep(4500);

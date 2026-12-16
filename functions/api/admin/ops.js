@@ -11,8 +11,7 @@ import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
 import { gh, readFile, writeFile } from '../../_lib/github.js';
 import { cached, analytics, builds, lastRefresh, CAPS, USAGE_TTL_MS, BUILDS_TTL_MS } from '../../_lib/opsusage.js';
-import { parseSyncConfig } from '../../_lib/config.js';
-import { checkHighLoad, checkNotice, checkMaintenance, isoMs } from '../../_lib/opsconfig.js';
+import { parseSyncConfig, checkHighLoad, checkNotice, checkMaintenance, isoMs } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
 import { readFlag, writeFlag, isActive } from '../../_lib/maintenance.js';
 
 const FILE = 'config/sync-config.json';

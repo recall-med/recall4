@@ -416,6 +416,30 @@ Front end only (`app.js`, `ui.js`, `styles.css`); no server, D1, verification, e
 
 ---
 
+## 5o. Watchdog round: bad-file protection and the watchdog (2026-12-16)
+
+Owner requirement (plan section 21): be told when a setting or JSON file is bad or corrupt, and never let one reach students. Four layers.
+
+**Layer 1: one schema.** `functions/_lib/schema.mjs` (pure, no imports, `.mjs` so any Node runs it) holds the rules for `config/sync-config.json`, `config/modules.json` and every `data/**/*.json` question file. `opsconfig.js` and the check helpers of `config.js` only re-export from it. The admin endpoints `ops.js`, `config.js`, `commit.js` and `question.js` check the whole resulting file before they commit (422 `invalid_config` / `invalid_file`, nothing written). The build check and the watchdog use the same file, so they cannot drift. Strictness rule: refuse only what would really break the app. Unknown extra keys are fine; an out-of-date `meta.totalQuestions` or `nextId` is a warning, never an error.
+
+**Layer 2: the build check.** `scripts/validate-config.mjs` (no dependencies, Node 18 or newer). Cloudflare Pages build command: `node scripts/validate-config.mjs`; leave the output directory as it is. If anything is wrong the build fails and Cloudflare keeps the previous deployment live. Verified from this project's own history [Certain]: the three failed production builds of 2026-10-28 show `build:failure` with `deploy:idle` (never deployed), the successful builds either side are unchanged and the live deployment is always the newest successful one. This project is on build image v3, which runs Node 22 [Certain]. It also checks that every topic in `modules.json` has its file (hidden topics: warning only) and warns about data files nothing lists.
+- Escape hatch if the check itself blocks a deploy that must go out: Pages, Settings, Builds, Build configuration, clear the Build command, save. Restore it afterwards.
+
+**Layer 3: the watchdog.** `.github/workflows/watchdog.yml` runs `scripts/watchdog.mjs` on every push to main, every 3 hours and by hand. Checks: `repo-files`, `live-config` (the live settings files pass the schema), `site`, `api` (`/api/health?db=1`, one retry), `maintenance-match` (the server switch from `/api/health?db=1` equals the live maintenance setting; a difference, or an old health endpoint, is re-checked every 60 s for up to 10 minutes before it fails), `d1-usage` (today's rows against the free caps: 50% warns, 70% fails; skipped without the secrets), `questions-live` (every topic file listed in the live `modules.json` is fetched and checked; static files, no function requests).
+- **Alert only on a state change.** The last result is kept in the Actions cache. A run exits 1 (GitHub emails the failed run) only when a failing key appears that was not failing before; keys are per check and, for file checks, per file. The same outage on the next runs exits 0 with a warning annotation; the first clean run says RECOVERED and exits 0. If the cache is evicted the next run treats everything as new (at worst one extra email). Telegram is optional and sends on the same two events.
+- `/api/health?db=1` now also returns `maintenance:{on,active}` from the existing 30-second cached flag (no extra database read). Plain `/api/health` is unchanged.
+- The Cloudflare analytics query was run against this account and returns real numbers [Certain] (field names `rowsRead`, `rowsWritten` confirmed). The token in the GitHub secret needs Account Analytics read [Likely]; the token behind `CF_API_TOKEN` in Pages already does the same job for the usage card.
+
+**Owner steps (in this order).**
+1. Cloudflare, Workers and Pages, `recall-med`, Settings, Builds, Build configuration: Build command `node scripts/validate-config.mjs`. Leave Build output directory empty as it is.
+2. GitHub, repo, Settings, Secrets and variables, Actions, New repository secret: `CF_API_TOKEN` (read-only analytics), `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID`. Optional: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Never paste them in a chat or a file.
+3. GitHub, your profile, Settings, Notifications, Actions: email for failed workflow runs (and "only failed workflows" if you want less mail). Also optional: Cloudflare, Notifications, add a Pages "deployment failed" email [Likely].
+4. Actions tab, Recall watchdog, Run workflow once. Open the run's Summary: every line should be OK, `d1-usage` should show numbers (if it says refused or 403, the token lacks analytics read; to turn the check off, delete the secret and it is skipped).
+5. Proof that a broken file fails the build and production stays live: on GitHub create a branch `test-broken-json`; on that branch only, open `config/sync-config.json`, delete the last few lines, commit. This project builds previews for all branches [Certain], so Cloudflare, Deployments, shows a preview build that FAILS with "validate-config: FAILED" in its log. Open `recall-med.pages.dev`: it loads, and the Production deployment keeps the same id and time. The watchdog run for that branch does not run (it watches main). Delete the branch.
+6. (Optional, same proof on production) Do not do this on a real class day.
+
+**Phone dashboard fix (same round, owner request).** The heading block (`.dashboard__heading`) may shrink and wrap, and the two round buttons are top-right (`align-self:flex-start`), so a long notice goes onto more lines and the buttons do not move or drop to their own row. Measured at 390 px: the buttons stay at the same position with the normal heading, a short notice and a long one, with no sideways overflow.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -478,6 +502,9 @@ The front-end suite uses a fake sign-in provider and a simulated browser (jsdom)
 Test-harness lessons: jsdom does not run `type="module"` scripts (the admin test extracts the inline module script and evals it); all tests share one local D1, so seeded test data must use ids/scopes no other test touches; `pkill -f <name>` inside the same shell command kills the shell; backgrounded processes do not survive between separate tool calls, so run a suite in the foreground; jsdom's loader reads the middle dot as two characters, so tests match it loosely; the front-end suite uses the real `config/modules.json` with a tiny fixture `data/` (larynx = 6, pharynx = 4 questions), so a test must never hard-code which module is ongoing (it changes from the admin page).
 
 ---
+
+### Watchdog round suites (2026-12-16, current counts)
+Run one part per call, in this order: `node run.mjs` (backend, 424), `node quota.mjs` (49), `node watchdog.mjs` (118, no wrangler or browser, seconds), then `node run-frontend.mjs sync` (56), `import` (23), `account` (131), `admin` (134), `nav` (85), `pages` (332), `ops` (83). `watchdog.mjs` covers: the build check on every kind of bad file (truncated JSON, wrong types, unknown mode, missing title or message, bad date, bad question) and on things that must pass, the schema being defined in one file only, the workflow file, and dry runs of the watchdog against fixtures (state change, recovery, maintenance mismatch and settling, D1 thresholds, bad live files, Telegram). The front-end harness now starts from blank ops settings so the real committed notice or maintenance wording cannot break the ops part.
 
 ## 9. Where we are
 

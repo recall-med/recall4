@@ -10,6 +10,7 @@ import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
 import { gh, readFile, writeFile, listDataFiles } from '../../_lib/github.js';
 import { applyConfigOp, bad } from '../../_lib/adminops.js';
+import { modulesConfigErrors } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
 
 const CFG = 'config/modules.json';
 async function load(g) {
@@ -31,6 +32,8 @@ export async function onRequest({ request, env, data }) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const c = await load(g);
       const r = applyConfigOp(c.cfg, b);
+      const ce = modulesConfigErrors(c.cfg);   // never commit a file the build check would refuse (nothing is written, not even the new data file)
+      if (ce.length) throw new HttpError(422, 'invalid_config', 'This change would leave config/modules.json invalid, so nothing was saved: ' + ce.slice(0, 3).join('; ') + '.');
       if (r.file && !fileMade) {   // the data file goes in first; until the config names it, nobody can see it
         if (await readFile(g, r.file.path, true)) throw new HttpError(409, 'exists', 'A data file with that name already exists in the repository');
         await writeFile(g, r.file.path, r.file.text, null, 'Admin: create ' + r.file.path);

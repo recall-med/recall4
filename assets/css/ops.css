@@ -25,8 +25,10 @@
 @keyframes maint-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* The dashboard heading when it carries a notice: same two elements, an icon in front of the title. */
-.dashboard__greeting--notice { display: flex; align-items: center; gap: .5rem; }
-.dashboard__greeting--notice .notice-icon { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: var(--primary-light); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard__greeting--notice { display: flex; align-items: flex-start; gap: .5rem; }
+.dashboard__greeting--notice > span { min-width: 0; }
+.dashboard__greeting--notice { line-height: 1.25; }
+.dashboard__greeting--notice .notice-icon { flex: none; width: 1.15em; height: 1.15em; margin-top: .18em; fill: none; stroke: var(--primary-light); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dashboard__greeting--admin .notice-icon { stroke: var(--danger); }
 .dashboard__ar { display: block; margin-top: .15rem; font-weight: 600; }
 h1.dashboard__greeting .dashboard__ar { font-size: 1.05rem; color: var(--text-2); }

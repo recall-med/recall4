@@ -4,22 +4,8 @@
 // Ops round: also reads highLoad / notice / maintenance (see opsconfig.js). A high-load window that is on and not expired makes
 // `lowLoadMode` true here, so the admin caches stretch the same way the students' pulls do.
 
-import { checkOps, notExpired } from './opsconfig.js';
-
-export const DEFAULTS = {
-  lowLoadMode: false,
-  adminSummaryCacheMinutes: 30,    // how long the dashboard summary is kept
-  adminRefreshGapMinutes: 10,      // the Refresh button recomputes at most this often
-  difficultyCacheMinutes: 60,      // question statistics (answers and saved counts) are kept this long
-  difficultyMaxAttempts: 3000,    // question statistics read at most this many of the newest exams
-  adminStudentsCacheMinutes: 2,   // the Students list is kept this long (and dropped when an admin removes or promotes someone)
-  verifyLinkMode: 'branded',      // verification email link: 'firebase' (Firebase's own page) or 'branded' (our auth-action page)
-  siteUrl: 'https://recall-med.pages.dev',   // the site address used in the verification email (https, no trailing slash)
-};
-const RANGE = {
-  adminSummaryCacheMinutes: [1, 1440], adminRefreshGapMinutes: [1, 1440],
-  difficultyCacheMinutes: [5, 1440], difficultyMaxAttempts: [500, 50000], adminStudentsCacheMinutes: [1, 60],
-};
+import { DEFAULTS, parseSyncConfig } from './schema.mjs';
+export { DEFAULTS, parseSyncConfig };   // the checks live in schema.mjs (shared with the build check and the watchdog)
 
 // Where the admin Students list is cached; student.js drops it after any action.
 export const studentsCacheKey = (origin) => new Request(origin + '/api/admin/students?v=2');
@@ -27,28 +13,6 @@ export async function dropStudentsCache(origin) { try { if (typeof caches !== 'u
 
 let memo = null;   // { at, value }: kept 60 seconds inside one running instance
 export function _resetConfigMemo() { memo = null; }
-
-// Checks a parsed config/sync-config.json. Returns { out, bad } where `out` is the usable values (defaults where a value is wrong)
-// and `bad` names every wrong value. Used by loadServerConfig and by the admin save, which refuses a file with anything in `bad`.
-export function parseSyncConfig(c, nowMs = Date.now()) {
-  const out = { ...DEFAULTS, problem: '' };
-  if (c === null || typeof c !== 'object' || Array.isArray(c)) return { out, bad: ['the file is not an object'] };
-  const bad = [];
-  if (c.lowLoadMode !== undefined) { if (typeof c.lowLoadMode === 'boolean') out.lowLoadMode = c.lowLoadMode; else bad.push('lowLoadMode'); }
-  for (const [k, [lo, hi]] of Object.entries(RANGE)) {
-    if (c[k] === undefined) continue;
-    if (Number.isFinite(c[k]) && c[k] >= lo && c[k] <= hi) out[k] = Math.floor(c[k]); else bad.push(k);
-  }
-  out.customVerifyEmail = c.customVerifyEmail === true;   // Recall's own emails; otherwise Firebase's
-  if (c.verifyLinkMode !== undefined) { if (c.verifyLinkMode === 'firebase' || c.verifyLinkMode === 'branded') out.verifyLinkMode = c.verifyLinkMode; else bad.push('verifyLinkMode'); }
-  if (c.siteUrl !== undefined) { if (typeof c.siteUrl === 'string' && /^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{2,5})?$/i.test(c.siteUrl)) out.siteUrl = c.siteUrl; else bad.push('siteUrl'); }
-  const ops = checkOps(c);
-  for (const e of ops.errors) bad.push(e);
-  out.highLoadActive = !ops.errors.some((e) => e.startsWith('highLoad')) && ops.value.highLoad.on && notExpired(ops.value.highLoad.until, nowMs);
-  out.highLoadSync = ops.value.highLoad.sync;
-  if (out.highLoadActive) out.lowLoadMode = true;
-  return { out, bad };
-}
 
 export async function loadServerConfig(env, request) {
   if (memo && Date.now() - memo.at < 60000) return memo.value;

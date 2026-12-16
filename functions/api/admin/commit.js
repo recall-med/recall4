@@ -19,6 +19,7 @@ import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
 import { gh, getHead, readAt, commitFiles } from '../../_lib/github.js';
 import { applyConfigOp, qListOf, checkPatch, bad } from '../../_lib/adminops.js';
+import { modulesConfigErrors, questionFileErrors } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
 
 const CFG = 'config/modules.json';
 const PATH_RE = /^data\/[\w-]+\/[\w-]+\/[\w-]+\/[\w-]+\.json$/;
@@ -88,6 +89,12 @@ async function run(g, ops) {
     } else throw bad('unknown op');
     f.touched = true;
   }
+
+  // Nothing is committed unless every file this save touches would pass the build check (scripts/validate-config.mjs).
+  const invalid = (p, errs) => new HttpError(422, 'invalid_config', p + ' would not be valid, so nothing was saved: ' + errs.slice(0, 3).join('; ') + '.');
+  const dropped = new Set(removals);
+  if (cfgTouched) { const ce = modulesConfigErrors(cfg); if (ce.length) throw invalid(CFG, ce); }
+  for (const f of files.values()) { if (!f.touched || dropped.has(f.path)) continue; const qe = questionFileErrors(f.doc).errors; if (qe.length) throw invalid(f.path, qe); }
 
   const out = [];
   if (cfgTouched) out.push({ path: CFG, text: JSON.stringify(cfg, null, 2) + (cf.text.endsWith('\n') ? '\n' : '') });

@@ -1265,6 +1265,51 @@ try {
     r = await api(CFGP, { method: 'POST', tok: tA, body: { action: 'set_dashboard', title: 'Welcome, Batch #4.', subtitle: 'By Your Professors.' } });
     check('dashboard heading: can be set back', r.status === 200);
 
+    // ---- watchdog round: the one shared schema stops a bad file at save, and /api/health reports the maintenance switch ----
+    {
+      const tAw = tA, putsBase = () => gh.cfgPuts.length + gh.puts.length;
+      let hr = await api('/api/health?db=1');
+      check('health ?db=1 reports the maintenance switch (off): { on:false, active:false }', hr.status === 200 && hr.data.db === true && hr.data.maintenance && hr.data.maintenance.on === false && hr.data.maintenance.active === false, J(hr.data));
+      hr = await api('/api/health');
+      check('plain /api/health stays {ok:true} with no database read and no maintenance field', hr.status === 200 && hr.data.ok === true && hr.data.maintenance === undefined && hr.data.db === undefined, J(hr.data));
+      await sql(`UPDATE app_settings SET value='{"on":true}' WHERE key='maintenance'`);
+      hr = await api('/api/health?db=1');
+      check('health ?db=1 reports the switch ON and active', hr.status === 200 && hr.data.maintenance.on === true && hr.data.maintenance.active === true, J(hr.data));
+      await sql(`UPDATE app_settings SET value='{"on":true,"from":${Date.now() + 3600000}}' WHERE key='maintenance'`);
+      hr = await api('/api/health?db=1');
+      check('health ?db=1 reports a scheduled switch as on but not active yet', hr.status === 200 && hr.data.maintenance.on === true && hr.data.maintenance.active === false, J(hr.data));
+      await sql(`UPDATE app_settings SET value='{"on":false}' WHERE key='maintenance'`);
+      hr = await api('/api/health?db=1');
+      check('health ?db=1 is back to off', hr.data.maintenance.on === false && hr.data.maintenance.active === false, J(hr.data));
+
+      // modules.json: a save that would leave the file invalid (two ongoing modules) is refused and nothing is written
+      const keepCfg = gh.files[CFG_URL];
+      const badCfg = JSON.parse(keepCfg.text); badCfg.modules[1].ongoing = true; badCfg.modules[2].ongoing = true;
+      gh.files[CFG_URL] = { text: JSON.stringify(badCfg, null, 2) + '\n', sha: 'cfg-bad' };
+      let b0 = putsBase();
+      r = await api('/api/admin/config', { method: 'POST', tok: tAw, body: { action: 'set_dashboard', title: 'Another heading', subtitle: '' } });
+      check('schema at save: config.js refuses to commit a modules.json the build check would refuse (422 invalid_config, nothing written)', r.status === 422 && r.data.error === 'invalid_config' && /more than one module is marked ongoing/.test(r.data.message) && putsBase() === b0, `${r.status} ${J(r.data)}`);
+      gh.files[CFG_URL] = keepCfg;
+
+      // sync-config.json: a wrong type already in the file stops an ops save too (same schema)
+      const keepSync = gh.files[SYNC_URL];
+      const badSync = JSON.parse(keepSync.text); badSync.pullGapSeconds = '60';
+      gh.files[SYNC_URL] = { text: JSON.stringify(badSync, null, 2) + '\n', sha: 'sc-bad' };
+      b0 = putsBase();
+      r = await api('/api/admin/ops', { method: 'POST', tok: tAw, body: { action: 'save', highLoad: { on: true, sync: 'slow' } } });
+      check('schema at save: ops.js refuses to commit a sync-config.json with a wrong type (pullGapSeconds as text)', r.status === 422 && /pullGapSeconds/.test(r.data.message) && putsBase() === b0, `${r.status} ${J(r.data)}`);
+      gh.files[SYNC_URL] = keepSync;
+
+      // a question file: an edit that leaves the file invalid (an older bad question in it) is refused
+      const keepText = gh.text, keepSha = gh.sha, QP = 'data/CPM/final_exam/anatomy/pharynx.json';
+      const dbad = JSON.parse(keepText); dbad.questions.push({ id: 9, question: 'Broken?', options: ['A', 'B'], answer: 7, explanation: '' });
+      gh.text = JSON.stringify(dbad, null, 2) + '\n'; gh.sha = 'sha-bad';
+      b0 = putsBase();
+      r = await api('/api/admin/question', { method: 'POST', tok: tAw, body: { action: 'edit', path: QP, sha: 'sha-bad', id: dbad.questions[0].id, question: 'Changed?' } });
+      check('schema at save: question.js refuses to commit a topic file the build check would refuse (422 invalid_file, nothing written)', r.status === 422 && r.data.error === 'invalid_file' && /answer must be the number of one of the options/.test(r.data.message) && putsBase() === b0, `${r.status} ${J(r.data)}`);
+      gh.text = keepText; gh.sha = keepSha;
+    }
+
     // ---- a missing table must never take the API down ----
     await sql('DROP TABLE app_settings');
     r = await api('/api/state', { tok: tS });

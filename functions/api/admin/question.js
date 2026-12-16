@@ -7,6 +7,7 @@ import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
 import { gh, b64e, readFile } from '../../_lib/github.js';
 import { qListOf as listOf, target, checkPatch } from '../../_lib/adminops.js';
+import { questionFileErrors } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
 
 const PATH_RE = /^data\/[\w-]+\/[\w-]+\/[\w-]+\/[\w-]+\.json$/;
 const ID_RE = /^\d{1,6}$/;
@@ -58,6 +59,8 @@ export async function onRequest({ request, env, data }) {
       }
     }
     if (!Array.isArray(doc) && doc.meta && typeof doc.meta === 'object') doc.meta.totalQuestions = list.length;   // keep the meta count true
+    const qe = questionFileErrors(doc).errors;   // never commit a file the build check would refuse
+    if (qe.length) throw new HttpError(422, 'invalid_file', 'This change would leave the topic file invalid, so nothing was saved: ' + qe.slice(0, 3).join('; ') + '.');
     const indent = f.text.trim().includes('\n') ? ((/\n([ \t]+)"/.exec(f.text) || [])[1] || 2) : 0;
     const out = JSON.stringify(doc, null, indent) + (f.text.endsWith('\n') ? '\n' : '');
     const r = await fetch(g.url(b.path), {

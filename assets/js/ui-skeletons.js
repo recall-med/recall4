@@ -38,7 +38,7 @@ Object.assign(UI, {
     return `
     <div class="dashboard">
       <div class="dashboard__intro">
-        <div>
+        <div class="dashboard__heading">
           ${this._skel('10.625rem', '1.75rem', '0.375rem')}
           <div style="margin-top:0.5625rem">${this._skel('14.375rem', '0.8125rem', '0.25rem')}</div>
         </div>

@@ -262,7 +262,7 @@ const UI = {
     return `
     <div class="dashboard">
       <div class="dashboard__intro">
-        <div>
+        <div class="dashboard__heading">
           ${UI.dashboardHeadingHTML(config)}
         </div>
         <div class="dashboard__quickactions">

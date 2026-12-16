@@ -45,6 +45,13 @@ fs.copyFileSync(path.join(SITE_DIR, 'admin.html'), path.join(tmp, 'admin.html'))
   cj.modules.forEach((m) => clear(m.subSubjects));
   fs.writeFileSync(cp, JSON.stringify(cj, null, 2) + '\n');
 }
+// Same for config/sync-config.json: the owner's real file can carry saved notice / maintenance wording (admin saves keep the words).
+// The suite starts from blank ops settings so a test that expects an empty form does not depend on what is committed today.
+{
+  const sp = path.join(tmp, 'config/sync-config.json'), sj = JSON.parse(fs.readFileSync(sp, 'utf8'));
+  sj.highLoad = { on: false, sync: 'slow' }; sj.notice = { on: false }; sj.maintenance = { on: false, mode: 'now' };
+  fs.writeFileSync(sp, JSON.stringify(sj, null, 2) + '\n');
+}
 // small synthetic question files (the real question bank is not needed)
 function qfile(sub, n) {
   const dir = path.join(tmp, 'data/CPM/final_exam/anatomy'); fs.mkdirSync(dir, { recursive: true });

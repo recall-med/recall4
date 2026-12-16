@@ -718,6 +718,10 @@ img { max-width: 100%; display: block; }
   gap:             1rem;
   flex-wrap:       wrap;
 }
+/* The heading block may shrink and wrap, so a long notice goes onto more lines instead of pushing the two round buttons onto their own row.
+   The buttons stay at the top right; the text is centred against the row, so with the normal heading nothing moves. */
+.dashboard__heading { flex: 1 1 0; min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.dashboard__intro > .dashboard__quickactions { align-self: flex-start; }
 .dashboard__greeting {
   font-size:      1.5rem;
   font-weight:    800;

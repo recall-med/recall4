@@ -416,17 +416,17 @@
             {
               "id": "adrenal_gland",
               "label": "Adrenal Gland",
-              "hidden": true
+              "professor": "Dr. Eman Abdelraouf"
             },
             {
               "id": "regulation_of_body_temperature",
               "label": "Regulation of Body Temperature",
-              "hidden": true
+              "professor": "Dr. Eman Abdelraouf"
             },
             {
               "id": "male_reproductive_system",
               "label": "Male Reproductive System",
-              "hidden": true
+              "professor": "Dr. Eman Abdelraouf"
             }
           ],
           "biochemistry": [],

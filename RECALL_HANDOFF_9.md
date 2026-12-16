@@ -692,3 +692,4 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - Owner steps: upload, then run the phone checklist in plan section 23. Open: Google sign-in inside the installed app is unverified; fallback `sw.js` only if a browser offers no Install.
 
 - After the round, every suite was run one part per call: the baseline counts above unchanged, plus pwa 22. 0 failed.
+- Fix after first phone check: v1 maskable icons looked too zoomed and off-centre in Brave. Replaced by `-v2` (84% size, re-centred). v1 files are unused and can be deleted. Re-ran pwa 22 and watchdog 118 only (no code change).

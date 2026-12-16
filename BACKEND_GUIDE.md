@@ -443,7 +443,7 @@ Owner requirement (plan section 21): be told when a setting or JSON file is bad 
 ## 5p. PWA round: install and app icon (2026-12-16)
 
 - `manifest.webmanifest` (linked from `index.html` only): standalone, `id`/`start_url`/`scope` = `/`, colours = light `--bg` #f0f4f9 (also the splash).
-- Icons: `any` 192 (a byte copy of `favicon-192.png`) and 512 (same crop and corners, from the logo); `maskable` 192 and 512 (the full logo, no padding). Farthest point of the mark is 0.32 of the width from the centre; the safe zone allows 0.40. Never use `"any maskable"`.
+- Icons: `any` 192 (a byte copy of `favicon-192.png`) and 512 (same crop and corners, from the logo); `maskable` 192 and 512 (`-v2`: logo at 84%, re-centred, background extended). Android shows only the central 72/108 (67%) of a maskable icon, so the mark fills about 57% of the visible tile. Preview changes with that crop, not the 80% safe zone. Never use `"any maskable"`.
 - `apple-touch-icon` and the favicon links are unchanged.
 - `theme-color` is one meta tag set from the app theme (head script and `App._toggleTheme`), because the theme is a toggle, not the system setting. Values are `--bg`: #f0f4f9 light, #0c1117 dark. It replaced #1B3A6B, which also tints the phone browser's address bar.
 - `?cloud=1` is stored in `localStorage`, so an app installed from the same browser should keep it (not verified on a phone).

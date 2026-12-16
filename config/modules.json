@@ -444,14 +444,12 @@
             {
               "id": "lecture_extra_thyroid_parathyroid",
               "label": "Lecture Extra: Thyroid & Parathyroid",
-              "professor": "Dr. Maha Zayed",
-              "hidden": true
+              "professor": "Dr. Maha Zayed"
             },
             {
               "id": "extra_testis",
               "label": "Extra: Testis",
-              "professor": "Prof. Hala Soliman",
-              "hidden": true
+              "professor": "Prof. Hala Soliman"
             }
           ]
         },

@@ -27,13 +27,13 @@
     }
   },
   "maintenance": {
-    "on": false,
+    "on": true,
     "mode": "now",
     "title": {
-      "en": ""
+      "en": "Recall is having issues"
     },
     "message": {
-      "en": ""
+      "en": "We'll be back and running soon (This is a test)"
     }
   }
 }

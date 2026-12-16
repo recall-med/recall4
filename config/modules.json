@@ -415,15 +415,18 @@
           "physiology": [
             {
               "id": "adrenal_gland",
-              "label": "Adrenal Gland"
+              "label": "Adrenal Gland",
+              "hidden": true
             },
             {
               "id": "regulation_of_body_temperature",
-              "label": "Regulation of Body Temperature"
+              "label": "Regulation of Body Temperature",
+              "hidden": true
             },
             {
               "id": "male_reproductive_system",
-              "label": "Male Reproductive System"
+              "label": "Male Reproductive System",
+              "hidden": true
             }
           ],
           "biochemistry": [],
@@ -431,11 +434,13 @@
             {
               "id": "thyroid_parathyroid_2",
               "label": "Thyroid & Parathyroid 2",
-              "professor": "Dr. Sally Selim"
+              "professor": "Dr. Sally Selim",
+              "hidden": true
             },
             {
               "id": "male_reproductive_system",
-              "label": "Male Reproductive System"
+              "label": "Male Reproductive System",
+              "hidden": true
             }
           ]
         },

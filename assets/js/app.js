@@ -116,6 +116,8 @@ const App = {
       this.config = await this._loadConfig();
       clearTimeout(bootTimer);
       document.title = this.config.siteTitle;
+      // Ops round: wait (at most 1.5 s) for the settings file so a maintenance gate or a notice is there from the first paint, not after a flash.
+      try { if (window.Ops) await Ops.ready(1500); } catch (e) { /* the app starts anyway */ }
     } catch (e) {
       clearTimeout(bootTimer);
       UI.setContent(`<div class="error-screen">

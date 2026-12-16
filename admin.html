@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="assets/css/styles.css" />
 <link rel="stylesheet" href="assets/css/account.css" />
 <link rel="stylesheet" href="assets/css/console.css" />
+<link rel="stylesheet" href="assets/css/ops.css" />
 <script src="assets/js/ui.js"></script>
 </head>
 <body class="rc-body">
@@ -203,10 +204,11 @@ async function load(refresh) {
   if (loading) return; loading = true;
   try {
     const r = await adminFetch('/api/admin/summary' + (refresh ? '?refresh=1' : ''));
-    if (r.status === 403) { root.innerHTML = '<div class="rc-msg">This account is not an administrator.<br><button class="btn btn--ghost" id="so" style="margin-top:12px">Sign out</button></div>'; $('so').onclick = () => window.__prov.signOut(); return; }
+    if (r.status === 403) { try { localStorage.removeItem('dqb_is_admin'); } catch (e) { /* ignore */ } root.innerHTML = '<div class="rc-msg">This account is not an administrator.<br><button class="btn btn--ghost" id="so" style="margin-top:12px">Sign out</button></div>'; $('so').onclick = () => window.__prov.signOut(); return; }
     if (!r.body || !r.body.ok) throw new Error('bad');
     skew = (r.body.serverNow || Date.now()) - Date.now();
-    data = r.body; if (refresh && r.body.refreshedTooSoon) toast('Already up to date. The next refresh is possible in ' + Math.max(1, Math.ceil((r.body.retryAfterSec || 60) / 60)) + ' min.'); if (refresh) { baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
+    data = r.body; try { localStorage.setItem('dqb_is_admin', '1'); } catch (e) { /* only a hint: the server checks every call */ }
+    if (refresh && r.body.refreshedTooSoon) toast('Already up to date. The next refresh is possible in ' + Math.max(1, Math.ceil((r.body.retryAfterSec || 60) / 60)) + ' min.'); if (refresh) { baseCfg = null; cfg = null; Object.keys(qcache).forEach((k) => delete qcache[k]); }
     if (refresh && $('pane')) { stamp(); show(true); }   // a manual Refresh keeps the page, the menu and the scroll position; only changed content is redrawn
     else { const back = restore(myUid); renderShell(); renderBar(); if (back) toast('Restored ' + plural(back, 'unsaved change') + ' from this browser.'); show(); }
   } catch (e) {
@@ -903,16 +905,153 @@ function retention() {
     '<div class="rc-card rc-scroll"><h2>Weekly signup cohorts: studied again in week…</h2><table class="rc-t"><thead><tr><th>Week of</th><th class="n">Signed up</th><th class="n">Week 0</th><th class="n">Week 1</th><th class="n">Week 2</th><th class="n">Week 3</th></tr></thead><tbody>' +
     (cr || '<tr><td class="rc-low" colspan="6">No signups in the last 8 weeks.</td></tr>') + '</tbody></table><p>"Studied" means finished at least one exam that week. Weeks run Thursday to Wednesday (UTC). With few students, treat single percentages loosely.</p></div></div>';
 }
+// ---------- ops tools (System tab): usage, High-load mode, dashboard notice, maintenance, dashboard heading ----------
+// Every word that came from the server or from a form goes through esc() before it is put in the page.
+let opsData = null, opsAt = 0, opsErr = '';
+async function loadOps(force) {
+  if (!force && opsData && Date.now() - opsAt < 5 * 60 * 1000) return;
+  const r = await adminFetch('/api/admin/ops');
+  if (r.status === 200 && r.body.ok) { opsData = r.body; opsAt = Date.now(); opsErr = ''; }
+  else opsErr = r.body.message || 'Could not load the operations tools.';
+  try { await loadCfg(); } catch (e) { /* the heading card then says so */ }
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+const toLocalInput = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : ''; };
+const fromLocalInput = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString() : null; };
+const whenText = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+const pctLevel = (p) => (p > 70 ? 'bad' : p >= 50 ? 'warn' : 'ok');   // green under 50, amber 50 to 70, red over 70
+const pctOf = (used, cap) => Math.min(100, Math.round((used / cap) * 1000) / 10);
+
+function problemCard() {
+  return data && data.configProblem ? '<div class="rc-notice rc-notice--bad" role="alert"><div><b>Config problem</b>' + esc(data.configProblem) + ' Students are running on the safe defaults until it is fixed.</div></div>' : '';
+}
+function meterRow(label, used, cap, why) {
+  if (used == null) return '<div class="ops-row"><span>' + esc(label) + '</span><span class="rc-sub">Not available' + (why ? ': ' + esc(why) : '') + '</span></div>';
+  const p = pctOf(used, cap);
+  return '<div class="ops-row"><span>' + esc(label) + '</span><b>' + fmt(used) + ' <small class="rc-sub">of ' + fmt(cap) + ' (' + p + '%)</small></b></div>' +
+    '<div class="rc-meter rc-meter--' + pctLevel(p) + '" role="img" aria-label="' + esc(label + ': ' + p + ' percent of the free limit') + '"><i style="width:' + p + '%"></i></div>';
+}
+function usageCard() {
+  const u = opsData && opsData.usage; if (!u) return '';
+  const a = u.analytics || {}, d1 = a.d1 || {}, fn = a.functions || {}, bu = u.builds || {}, lr = u.lastRefresh, c = u.caps || {};
+  const vals = [[d1.available ? d1.rowsRead : null, c.d1ReadsPerDay], [d1.available ? d1.rowsWritten : null, c.d1WritesPerDay], [fn.available ? fn.requests : null, c.requestsPerDay], [bu.available ? bu.commits : null, c.buildsPerMonth]];
+  const worst = Math.max(0, ...vals.filter((v) => v[0] != null).map((v) => pctOf(v[0], v[1])));
+  const hlOn = !!(opsData.file && opsData.file.highLoad && opsData.file.highLoad.on);
+  return '<div class="rc-card" id="ops-usage"><h2 class="section__title">Usage against the free limits</h2>' +
+    meterRow('Database reads today', vals[0][0], c.d1ReadsPerDay, d1.error) + meterRow('Database writes today', vals[1][0], c.d1WritesPerDay, d1.error) +
+    meterRow('Function requests today', vals[2][0], c.requestsPerDay, fn.error) + meterRow('Builds this month (commits to main, an upper bound)', vals[3][0], c.buildsPerMonth, bu.error) +
+    '<p class="rc-sub">' + (lr ? 'The last Overview recount read ' + fmt(lr.rowsRead) + ' rows' + (lr.accounts ? ' for ' + fmt(lr.accounts) + ' accounts' : '') + '.' : 'No Overview recount is stored yet, so there is no recount figure.') +
+    ' Stored now: ' + fmt(data.totals.users) + ' users, ' + fmt(data.totals.attempts) + ' exams, ' + fmt(data.totals.scopes) + ' topic rows.</p>' +
+    '<p class="rc-sub">' + (a.at ? 'Counted ' + esc(whenText(a.at)) + ' and kept for 30 minutes. ' : '') + 'Daily limits reset at 00:00 UTC.</p>' +
+    (worst >= 50 && !hlOn ? '<div class="rc-actions"><button class="btn btn--primary" type="button" data-act="ops-hl-quick">Turn on High-load mode (slow)</button></div>' : '') + '</div>';
+}
+const fld = (id, label, val, max, extra) => '<label class="rc-field"><span>' + esc(label) + '</span><input class="rc-in" id="' + id + '" type="text" maxlength="' + max + '" value="' + esc(val || '') + '" ' + (extra || '') + '></label>';
+const fldDate = (id, label, iso) => '<label class="rc-field"><span>' + esc(label) + '</span><input class="rc-in" id="' + id + '" type="datetime-local" value="' + esc(toLocalInput(iso)) + '"></label>';
+function highLoadCard(h) {
+  return '<div class="rc-card" id="ops-hl"><h2 class="section__title">High-load mode</h2><p class="rc-sub">For the nights before exams. Slow: students sync at most every 5 minutes and uploads are batched. Off: no cloud sync at all; progress stays on each device and uploads afterwards. Nobody loses anything.</p>' +
+    '<div class="ops-line">' + tog(h.on, 'id="hl-on"', 'High-load mode') + '<span>High-load mode is <b>' + (h.on ? 'ON' : 'off') + '</b></span></div>' +
+    '<label class="rc-field"><span>Level</span><select class="rc-in" id="hl-sync"><option value="slow"' + (h.sync === 'slow' ? ' selected' : '') + '>Slow (recommended)</option><option value="off"' + (h.sync === 'off' ? ' selected' : '') + '>Off (no sync calls)</option></select></label>' +
+    fldDate('hl-until', 'Ends automatically at (optional, your local time)', h.until) +
+    '<div class="rc-actions"><button class="btn btn--primary" type="button" data-act="ops-hl-save">Save</button></div></div>';
+}
+function noticeCard(n) {
+  return '<div class="rc-card" id="ops-notice"><h2 class="section__title">Dashboard notice</h2><p class="rc-sub">Replaces the heading on the students\u2019 dashboard. It never appears on the exam screen. Arabic is optional: type it yourself if you want it.</p>' +
+    '<div class="ops-line">' + tog(n.on, 'id="nt-on"', 'Show the notice') + '<span>The notice is <b>' + (n.on ? 'ON' : 'off') + '</b></span></div>' +
+    fld('nt-title', 'Title (English, 80 characters at most)', n.title.en, 80) + fld('nt-title-ar', 'Title (Arabic, optional)', n.title.ar || '', 80, 'dir="auto"') +
+    fld('nt-sub', 'Line under it (English, 140 at most)', n.subtitle.en, 140) + fld('nt-sub-ar', 'Line under it (Arabic, optional)', n.subtitle.ar || '', 140, 'dir="auto"') +
+    fldDate('nt-until', 'Hide automatically at (optional, your local time)', n.until) +
+    '<div class="rc-actions"><button class="btn btn--primary" type="button" data-act="ops-notice-save">Save</button><button class="btn btn--ghost" type="button" data-act="ops-notice-off">Turn off</button></div></div>';
+}
+function gateInner(t, m, backIso) {
+  return '<div class="maint-gate__card" style="box-shadow:none"><h1 class="maint-gate__title">' + esc(t.en) + '</h1>' + (t.ar ? '<p class="maint-gate__ar" dir="auto">' + esc(t.ar) + '</p>' : '') +
+    '<p class="maint-gate__msg">' + esc(m.en) + '</p>' + (m.ar ? '<p class="maint-gate__ar" dir="auto">' + esc(m.ar) + '</p>' : '') +
+    (backIso ? '<p class="maint-gate__back">Expected back around ' + esc(whenText(backIso)) + '.</p>' : '') + '<p class="maint-gate__safe">Your saved progress on this device is safe.</p></div>';
+}
+function maintCard(m, flag) {
+  const on = !!m.on, sched = m.mode === 'scheduled';
+  return '<div class="rc-card" id="ops-maint"><h2 class="section__title">Maintenance mode</h2>' +
+    (on ? '<div class="rc-notice rc-notice--bad"><div><b>Maintenance is ON' + (flag && flag.active ? '' : ' (not started yet)') + '</b>' + (sched && m.from ? 'Starts ' + esc(whenText(m.from)) + '. ' : '') + 'Students see the maintenance page and the server refuses their requests. You can still use the app and this dashboard.</div></div>' : '<p class="rc-sub">Shows students a full-screen maintenance page and makes the server refuse their requests. Admins are never blocked. Use it for database work or a risky update.</p>') +
+    '<fieldset class="ops-radios"><legend class="rc-sub">When</legend><label><input type="radio" name="mt-mode" value="now"' + (sched ? '' : ' checked') + '> Now (stops students at once; an open exam is saved and resumes afterwards)</label>' +
+    '<label><input type="radio" name="mt-mode" value="scheduled"' + (sched ? ' checked' : '') + '> Scheduled (heads-up on the dashboard first; waits for students who are mid-exam, up to 10 minutes)</label></fieldset>' +
+    fldDate('mt-from', 'Starts at (scheduled only, your local time)', m.from) + fldDate('mt-back', 'Expected back (optional)', m.back) +
+    fld('mt-title', 'Title (English, 80 at most)', m.title.en, 80) + fld('mt-title-ar', 'Title (Arabic, optional)', m.title.ar || '', 80, 'dir="auto"') +
+    fld('mt-msg', 'Message (English, 300 at most)', m.message.en, 300) + fld('mt-msg-ar', 'Message (Arabic, optional)', m.message.ar || '', 300, 'dir="auto"') +
+    '<div class="rc-actions"><button class="btn btn--ghost" type="button" data-act="ops-maint-preview">Preview</button>' +
+    (on ? '<button class="btn btn--primary" type="button" data-act="ops-maint-on">Update</button><button class="btn btn--danger" type="button" data-act="ops-maint-off">Turn off maintenance</button>'
+        : '<button class="btn btn--danger" type="button" data-act="ops-maint-on">Turn on maintenance</button>') + '</div></div>';
+}
+function dashCard() {
+  const c = baseCfg || cfg || {};
+  return '<div class="rc-card" id="ops-dash"><h2 class="section__title">Dashboard heading</h2><p class="rc-sub">The two lines at the top of the students\u2019 dashboard when no notice is showing.</p>' +
+    fld('dh-title', 'Heading (80 at most)', c.dashboardTitle != null ? c.dashboardTitle : 'Welcome, Batch #4.', 80) + fld('dh-sub', 'Line under it (140 at most, may be empty)', c.dashboardSubtitle != null ? c.dashboardSubtitle : 'By Your Professors.', 140) +
+    '<div class="rc-actions"><button class="btn btn--primary" type="button" data-act="ops-dash-save"' + (cfgErr ? ' disabled' : '') + '>Save</button></div></div>';
+}
 function system() {
   const t = data.totals, next = new Date(); next.setUTCHours(24, 0, 0, 0);
   const hrs = Math.round((next - Date.now()) / 36e5 * 10) / 10;
-  return '<div class="page rc-wide"><header class="page__header"><div><h1 class="page__title">System</h1><p class="page__subtitle">Usage and limits</p></div></header><div class="stats-strip rc-strip">' + kpi('Users', fmt(t.users)) + kpi('Exams stored', fmt(t.attempts)) + kpi('Topic rows', fmt(t.scopes)) + kpi('Daily limits reset in', hrs + ' h', '00:00 UTC') + '</div>' +
-    '<div class="rc-card rc-links"><h2>Live usage (needs your Cloudflare and Firebase login)</h2>' +
+  const f = opsData && opsData.file;
+  const tools = f ? usageCard() + '<div class="rc-cols">' + highLoadCard(f.highLoad) + noticeCard(f.notice) + '</div><div class="rc-cols">' + maintCard(f.maintenance, opsData.flag) + dashCard() + '</div>'
+    : (opsData ? usageCard() : '') + '<div class="rc-notice"><div><b>The operations tools are not available</b>' + esc(opsErr || (opsData && opsData.fileError) || 'The settings file could not be read from GitHub.') + '</div></div>';
+  return '<div class="page rc-wide"><header class="page__header"><div><h1 class="page__title">System</h1><p class="page__subtitle">Usage, limits and switches</p></div></header>' + problemCard() +
+    '<div class="stats-strip rc-strip">' + kpi('Users', fmt(t.users)) + kpi('Exams stored', fmt(t.attempts)) + kpi('Topic rows', fmt(t.scopes)) + kpi('Daily limits reset in', hrs + ' h', '00:00 UTC') + '</div>' + tools +
+    '<div class="rc-card rc-links"><h2>Live usage in Cloudflare and Firebase</h2>' +
     '<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare: Workers &amp; Pages, Usage</a><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare: D1, Metrics</a>' +
     '<a href="https://console.firebase.google.com/project/recall-med/authentication/users" target="_blank" rel="noopener">Firebase: Authentication</a>' +
-    '<p>Request counts and database reads and writes are not available here, because reading them would need an extra secret. Editing content uses a GitHub token stored only as an encrypted Cloudflare variable. Free-plan reminders: 60 exam uploads per hour per account; D1 allows 100,000 row writes per day.</p></div></div>';
+    '<p>The usage card above shows the numbers when the three Cloudflare variables exist (BACKEND_GUIDE 5n). Editing content uses a GitHub token stored only as an encrypted Cloudflare variable. Free-plan reminders: 60 exam uploads per hour per account; D1 allows 100,000 row writes per day.</p></div></div>';
 }
-const VIEWS = { overview: async () => overview(), content, students, retention: async () => retention(), system: async () => system() };
+async function opsSave(body, doneMsg, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await adminFetch('/api/admin/ops', { method: 'POST', body: JSON.stringify(Object.assign({ action: 'save' }, body)) });
+    if (r.status !== 200 || !r.body.ok) { toast(r.body.message || 'That did not save.', true); return false; }
+    toast(doneMsg); opsData = null; await loadOps(true); show(true); return true;
+  } catch (e) { toast('Could not reach the server. Nothing was changed.', true); return false; }
+  finally { if (btn) btn.disabled = false; }
+}
+const val = (id) => { const e = $(id); return e ? e.value : ''; };
+const SITE_WAIT = ' Students get it about 2 minutes after the site updates.';
+async function opsAct(act, btn) {
+  if (act === 'ops-hl-quick') {
+    if (await confirmDialog({ title: 'Turn on High-load mode?', message: 'Cloud sync will run slowly for everyone: at most one refresh every 5 minutes and uploads batched. Nothing is lost.', ok: 'Turn on' })) await opsSave({ highLoad: { on: true, sync: 'slow' } }, 'High-load mode is ON (slow).' + SITE_WAIT, btn);
+    return;
+  }
+  if (act === 'ops-hl-save') {
+    const on = $('hl-on').checked, sync = val('hl-sync');
+    if (on && sync === 'off' && !(await confirmDialog({ title: 'Switch cloud sync off?', message: 'No student device will talk to the server until you turn this off or its end time passes. Progress stays on each device.', ok: 'Switch off sync', danger: true }))) return;
+    await opsSave({ highLoad: { on, sync, until: fromLocalInput(val('hl-until')) } }, on ? 'High-load mode saved: ON.' + SITE_WAIT : 'High-load mode saved: off.' + SITE_WAIT, btn); return;
+  }
+  if (act === 'ops-notice-save' || act === 'ops-notice-off') {
+    const on = act === 'ops-notice-save' ? $('nt-on').checked : false;
+    await opsSave({ notice: { on, title: { en: val('nt-title'), ar: val('nt-title-ar') }, subtitle: { en: val('nt-sub'), ar: val('nt-sub-ar') }, until: fromLocalInput(val('nt-until')) } }, on ? 'Notice saved.' + SITE_WAIT : 'Notice is off.' + SITE_WAIT, btn); return;
+  }
+  const mt = () => { const r = document.querySelector('input[name=mt-mode]:checked'); return { mode: r ? r.value : 'now', from: fromLocalInput(val('mt-from')), back: fromLocalInput(val('mt-back')), title: { en: val('mt-title'), ar: val('mt-title-ar') }, message: { en: val('mt-msg'), ar: val('mt-msg-ar') } }; };
+  if (act === 'ops-maint-preview') {
+    const m = mt(); openLayer({ kind: 'dialog', title: 'Preview: what students will see', body: gateInner(m.title.en ? m.title : { en: 'Title goes here', ar: '' }, m.message.en ? m.message : { en: 'Message goes here', ar: '' }, m.back) }); return;
+  }
+  if (act === 'ops-maint-on') {
+    const m = mt();
+    if (!m.title.en.trim() || !m.message.en.trim()) { toast('Write the title and the message first.', true); return; }
+    if (m.mode === 'scheduled' && !m.from) { toast('Choose when the scheduled maintenance starts.', true); return; }
+    const ok = await confirmDialog({ title: m.mode === 'now' ? 'Stop students now?' : 'Schedule maintenance?', ok: m.mode === 'now' ? 'Turn on maintenance' : 'Schedule it', danger: true,
+      message: m.mode === 'now' ? 'Students are locked out of Recall at once and the server refuses their requests until you turn this off. Admins are not blocked. Open exams are saved and resume afterwards.'
+        : 'Students see a heads-up on the dashboard now. At the start time they are locked out until you turn this off; anyone mid-exam gets up to 10 minutes first.' });
+    if (ok) await opsSave({ maintenance: Object.assign({ on: true }, m) }, m.mode === 'now' ? 'Maintenance is ON. The server stopped students now.' + SITE_WAIT : 'Maintenance scheduled.' + SITE_WAIT, btn);
+    return;
+  }
+  if (act === 'ops-maint-off') {
+    if (await confirmDialog({ title: 'End maintenance?', message: 'Students can use Recall again.', ok: 'Turn off' })) await opsSave({ maintenance: Object.assign({ on: false }, mt()) }, 'Maintenance is off.' + SITE_WAIT, btn);
+    return;
+  }
+  if (act === 'ops-dash-save') {
+    btn.disabled = true;
+    try {
+      const r = await adminFetch('/api/admin/config', { method: 'POST', body: JSON.stringify({ action: 'set_dashboard', title: val('dh-title'), subtitle: val('dh-sub') }) });
+      if (r.status !== 200 || !r.body.ok) { toast(r.body.message || 'That did not save.', true); return; }
+      baseCfg = null; await loadCfg(); toast('Heading saved.' + SITE_WAIT); show(true);
+    } catch (e) { toast('Could not reach the server. Nothing was changed.', true); } finally { btn.disabled = false; }
+  }
+}
+const VIEWS = { overview: async () => problemCard() ? '<div class="page rc-wide" style="padding-bottom:0">' + problemCard() + '</div>' + overview() : overview(), content, students, retention: async () => retention(), system: async () => { await loadOps(); return system(); } };
 
 // ---------- clicks ----------
 function stagedToggle(fn, msg) { fn(); toast(msg); show(true); }
@@ -922,6 +1061,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act],[data-add],[data-sf],' + STUDENT_BTN);
   if (b) {
     const d = b.dataset;
+    if (d.act && d.act.startsWith('ops-')) return opsAct(d.act, b);
     if (d.act === 'edit') return openEditor(d.key);
     if (d.act === 'del') return removeQuestion(d.key);
     if (d.act === 'undel') { const f = byKey(d.key); if (f) { undoOp('qd:' + f.t.path + '#' + f.q.id); show(true); } return; }

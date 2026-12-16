@@ -26,7 +26,7 @@ export async function onRequest({ request, env, data }) {
     if (request.method === 'GET') { const c = await load(g); return json({ ok: true, config: c.cfg, sha: c.sha, files: await listDataFiles(g) }); }
     if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Use GET or POST');
     const b = await readJson(request);
-    if (!['set_module', 'set_topic', 'add_topic'].includes(b.action)) throw bad('unknown action');
+    if (!['set_module', 'set_topic', 'add_topic', 'set_dashboard'].includes(b.action)) throw bad('unknown action');
     let fileMade = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       const c = await load(g);

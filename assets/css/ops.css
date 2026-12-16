@@ -1,0 +1,45 @@
+/* Ops round: the maintenance gate and the dashboard heading notice. Uses only the app's own tokens, so dark mode follows by itself. */
+.maint-open { overflow: hidden; }
+.maint-gate {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--bg); color: var(--text); overflow-y: auto; overscroll-behavior: contain;
+}
+.maint-gate__card {
+  width: 100%; max-width: 27rem; margin: auto; text-align: center;
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg); padding: 2rem 1.5rem 1.5rem;
+}
+.maint-gate__icon { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--primary-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: .75rem; }
+.maint-gate__title { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; outline: none; overflow-wrap: anywhere; }
+.maint-gate__msg { margin-top: .6rem; color: var(--text-2); font-size: .95rem; line-height: 1.55; overflow-wrap: anywhere; }
+.maint-gate__ar { margin-top: .5rem; color: var(--text-2); font-size: .95rem; line-height: 1.7; overflow-wrap: anywhere; }
+.maint-gate__back { margin-top: .9rem; font-weight: 700; font-size: .9rem; color: var(--text); }
+.maint-gate__safe { margin-top: .9rem; font-size: .82rem; color: var(--text-3); }
+.maint-gate__btn { margin-top: 1.25rem; width: 100%; justify-content: center; min-height: 2.75rem; }
+.maint-gate__status { min-height: 1.2rem; margin-top: .6rem; font-size: .82rem; color: var(--text-3); }
+.maint-gate__admin { display: inline-block; margin-top: .75rem; padding: .35rem .6rem; font-size: .75rem; color: var(--text-4); text-decoration: none; border-radius: var(--radius-sm); }
+.maint-gate__admin:hover, .maint-gate__admin:focus-visible { color: var(--text-2); text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { .maint-gate { animation: maint-in .18s ease-out; } }
+@keyframes maint-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* The dashboard heading when it carries a notice: same two elements, an icon in front of the title. */
+.dashboard__greeting--notice { display: flex; align-items: center; gap: .5rem; }
+.dashboard__greeting--notice .notice-icon { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: var(--primary-light); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard__greeting--admin .notice-icon { stroke: var(--danger); }
+.dashboard__ar { display: block; margin-top: .15rem; font-weight: 600; }
+h1.dashboard__greeting .dashboard__ar { font-size: 1.05rem; color: var(--text-2); }
+
+/* Admin System tab: usage meters, rows, the red notice and the form lines. */
+.rc-notice--bad { border-color: var(--danger-border); background: var(--danger-bg); }
+.ops-row { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-top: .85rem; font-size: .9rem; }
+.rc-meter { height: .5rem; margin-top: .3rem; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+.rc-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--success); }
+.rc-meter--warn > i { background: var(--warning); }
+.rc-meter--bad > i { background: var(--danger); }
+.ops-line { display: flex; align-items: center; gap: .75rem; margin: .75rem 0 1rem; font-size: .92rem; }
+.ops-radios { border: 0; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .5rem; font-size: .9rem; }
+.ops-radios legend { padding: 0; margin-bottom: .35rem; }
+.ops-radios label { display: flex; gap: .5rem; align-items: flex-start; line-height: 1.4; }
+.rc-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }

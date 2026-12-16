@@ -29,8 +29,8 @@ try {
   {
     const rd = (f) => fs.readFileSync(path.join(SITE_DIR, f), 'utf8');
     const css = rd('assets/css/styles.css'), ui = rd('assets/js/ui.js'), app = rd('assets/js/app.js');
-    const served = ['assets/js/app.js', 'assets/js/ui.js', 'assets/js/ui-skeletons.js', 'assets/js/exam.js', 'assets/js/storage.js', 'assets/js/sync.js', 'assets/js/layers.js', 'assets/js/auth.js',
-      'index.html', 'admin.html', 'assets/css/styles.css', 'assets/css/account.css', 'assets/css/console.css'].map(rd).join('\n');
+    const served = ['assets/js/app.js', 'assets/js/ui.js', 'assets/js/ui-skeletons.js', 'assets/js/exam.js', 'assets/js/storage.js', 'assets/js/sync.js', 'assets/js/ops.js', 'assets/js/layers.js', 'assets/js/auth.js',
+      'index.html', 'admin.html', 'assets/css/styles.css', 'assets/css/account.css', 'assets/css/console.css', 'assets/css/ops.css'].map(rd).join('\n');
     const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/u;
     check('no emoji in any script, page or stylesheet the site serves (icons are inline SVG)', !emoji.test(served), (served.match(emoji) || [''])[0]);
     const cfgText = rd('config/modules.json');

@@ -32,8 +32,17 @@
   var lowLoadMode = false;           // true: pulls are spaced 5 times further apart and the tab-return refresh waits 15 minutes
   var conditionalPull = true;        // false: every pull asks for the full state (the old behaviour)
   var FULL_PULL_MS = 24 * 3600 * 1000;   // a full pull at least this often as a self-check, even when the version never changes
-  function pullGapMs() { return PULL_MIN_GAP_MS * (lowLoadMode ? 5 : 1); }
-  function returnGapMs() { return (lowLoadMode ? 15 : 5) * 60 * 1000; }
+  // High-load mode (config/sync-config.json "highLoad", switched from the admin System tab; read through assets/js/ops.js).
+  // "slow": pulls at least 5 minutes apart, the tab-return refresh waits 15 minutes, uploads are batched at least 30 seconds.
+  // "off": no sync calls at all; progress stays on the device and uploads when the mode ends. A wrong setting means normal.
+  function highLoad() { try { return window.Ops && Ops.highLoad ? Ops.highLoad() : null; } catch (e) { return null; } }
+  function opsBlocked() {   // no calls at all: high-load "off", or the maintenance gate is stopping this person
+    var h = highLoad();
+    try { if (window.Ops && Ops.gated && Ops.gated()) return true; } catch (e) { /* ignore */ }
+    return !!(h && h.sync === 'off');
+  }
+  function pullGapMs() { var g = PULL_MIN_GAP_MS * (lowLoadMode ? 5 : 1); return highLoad() ? Math.max(g, 5 * 60 * 1000) : g; }
+  function returnGapMs() { return (lowLoadMode || highLoad() ? 15 : 5) * 60 * 1000; }
   var REFRESHABLE = ['dashboard', 'module', 'subject', 'subsubject', 'wide-exam-start'];
 
   // ─── Small helpers ───────────────────────────────────────────────────────
@@ -578,17 +587,18 @@
 
   // ─── Sync loop ───────────────────────────────────────────────────────────
   function canSync() {
-    return !!(active && !deleting && provider && user && user.emailVerified !== false && S.uid && user.uid === S.uid && navigator.onLine !== false);
+    return !!(active && !opsBlocked() && !deleting && provider && user && user.emailVerified !== false && S.uid && user.uid === S.uid && navigator.onLine !== false);
   }
   function schedule(ms) {
     if (!tracking() || !active) { renderStatusIfOpen(); return; }
     clearTimeout(timer);
+    if (highLoad()) ms = Math.max(ms, 30000);   // high-load mode batches uploads
     timer = setTimeout(function () { syncNow(); }, ms);
     renderStatusIfOpen();
   }
 
   async function syncNow(reason) {
-    if (!canSync()) { setStatus(navigator.onLine === false ? 'offline' : 'idle'); return false; }
+    if (!canSync()) { setStatus(navigator.onLine === false ? 'offline' : (active && opsBlocked() ? 'highload' : 'idle')); return false; }
     if (syncing) { again = true; return false; }
     syncing = true; setStatus('syncing');
     try {
@@ -1196,15 +1206,20 @@
   }
   function statusText() {
     var n = pendingCount();
-    switch (status.kind) {
+    var hl0 = highLoad();
+    var kind = status.kind;
+    if (hl0 && hl0.sync === 'off' && kind === 'idle') kind = 'highload';   // the sign-in pull may have just ended 'idle'
+    switch (kind) {
       case 'syncing': return 'Syncing…';
       case 'offline': return 'Offline. ' + (n ? n + ' change' + (n === 1 ? '' : 's') + ' will upload when you are back online.' : 'Changes will upload when you are back online.');
+      case 'highload': return 'High-load mode: cloud sync is paused for a while. Your progress is saved on this device and uploads automatically afterwards.';
       case 'paused': return 'Cloud sync is paused. Your progress is saved on this device and will upload automatically.';
       case 'auth': return 'Please sign in again to continue syncing.';
       case 'unverified': return 'Verify your email to enable cloud sync.';
       case 'blocked': return 'This account has been disabled by the administrator. Your progress stays on this device.';
       case 'error': return 'Sync hit a problem and will retry shortly.';
       default:
+        if (highLoad()) return 'High-load mode: cloud sync is running slowly' + (n ? ', ' + n + ' change' + (n === 1 ? '' : 's') + ' waiting to upload' : '') + '. Your progress is saved on this device.';
         if (n) return n + ' change' + (n === 1 ? '' : 's') + ' waiting to upload.';
         return 'Up to date. Last sync ' + ago(S.lastSync || S.lastPull) + '.';
     }
@@ -1632,17 +1647,32 @@
     bindUi();
     renderHeader();
     if (active) loadAuthModule();
-    fetch('config/sync-config.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (c) {
-        if (c && typeof c.customVerifyEmail === 'boolean') customVerifyEmail = c.customVerifyEmail;
-        if (c && typeof c.lowLoadMode === 'boolean') lowLoadMode = c.lowLoadMode;
-        if (c && typeof c.conditionalPull === 'boolean') conditionalPull = c.conditionalPull;
-        if (c && Number.isFinite(c.pullGapSeconds)) PULL_MIN_GAP_MS = Math.min(3600, Math.max(30, Math.floor(c.pullGapSeconds))) * 1000;
-        if (c && Number.isFinite(c.fullPullHours)) FULL_PULL_MS = Math.min(168, Math.max(1, c.fullPullHours)) * 3600 * 1000;
-        if (c && typeof c.cloudEnabled === 'boolean') applyFlag(c.cloudEnabled);
-      })
-      .catch(function () { /* offline: keep the last known setting */ });
+    // One shared fetch of config/sync-config.json lives in assets/js/ops.js (which refetches it every 15 minutes while the page is
+    // visible); without it (an old page) this file reads the file itself, once.
+    var wasBlocked = false;
+    function applyConfig(c) {
+      if (c && typeof c.customVerifyEmail === 'boolean') customVerifyEmail = c.customVerifyEmail;
+      if (c && typeof c.lowLoadMode === 'boolean') lowLoadMode = c.lowLoadMode;
+      if (c && typeof c.conditionalPull === 'boolean') conditionalPull = c.conditionalPull;
+      if (c && Number.isFinite(c.pullGapSeconds)) PULL_MIN_GAP_MS = Math.min(3600, Math.max(30, Math.floor(c.pullGapSeconds))) * 1000;
+      if (c && Number.isFinite(c.fullPullHours)) FULL_PULL_MS = Math.min(168, Math.max(1, c.fullPullHours)) * 3600 * 1000;
+      if (c && typeof c.cloudEnabled === 'boolean') applyFlag(c.cloudEnabled);
+      var blocked = opsBlocked();
+      if (blocked !== wasBlocked) {   // the mode just started or ended: show it, and catch up at once when it ended
+        wasBlocked = blocked;
+        if (!blocked && canSync() && pendingCount()) schedule(2000 + Math.floor(Math.random() * 8000));
+        renderStatusIfOpen();
+      }
+    }
+    if (window.Ops && Ops.load) {
+      Ops.onChange(function () { applyConfig(Ops.raw()); });
+      Ops.load().then(function (c) { applyConfig(c); });
+    } else {
+      fetch('config/sync-config.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(applyConfig)
+        .catch(function () { /* offline: keep the last known setting */ });
+    }
   }
 
   window.Sync = {

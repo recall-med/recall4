@@ -144,6 +144,37 @@ const UI = {
 
   // ─── Dashboard ────────────────────────────────────────────────────────────
 
+  // The dashboard heading and the line under it. The words live in config/modules.json (dashboardTitle, dashboardSubtitle; the admin
+  // System tab edits them). While a notice, high-load message or maintenance heads-up is on (assets/js/ops.js) it takes their place,
+  // in the same two elements, so nothing else on the page moves. Every word goes through esc(); nothing is inserted as HTML.
+  dashboardHeadingHTML(config) {
+    const cfg = config || {};
+    const title = typeof cfg.dashboardTitle === 'string' && cfg.dashboardTitle ? cfg.dashboardTitle : 'Welcome, Batch #4.';
+    const sub = typeof cfg.dashboardSubtitle === 'string' ? cfg.dashboardSubtitle : 'By Your Professors.';
+    const n = (typeof Ops !== 'undefined' && Ops.heading) ? Ops.heading() : null;
+    const ic = '<svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    const ar = (t) => (t && t.ar ? `<span class="dashboard__ar" dir="auto" lang="ar">${UI.esc(t.ar)}</span>` : '');
+    if (n) {
+      return `<h1 class="dashboard__greeting dashboard__greeting--notice dashboard__greeting--${UI.esc(n.kind)}" data-heading="notice">${ic}<span>${UI.esc(n.title.en)}${ar(n.title)}</span></h1>
+          <p class="dashboard__subgreeting" data-heading="notice">${UI.esc(n.subtitle.en)}${ar(n.subtitle)}</p>`;
+    }
+    return `<h1 class="dashboard__greeting" data-heading="normal">${UI.esc(title)}</h1>
+          ${sub ? `<p class="dashboard__subgreeting" data-heading="normal">${UI.esc(sub)}</p>` : ''}`;
+  },
+
+  // Swaps the heading in place when the settings file changes while the dashboard is open (no re-render, no flash).
+  refreshHeading() {
+    const h = document.querySelector('.dashboard__intro .dashboard__greeting');
+    if (!h || typeof App === 'undefined' || App.currentPage !== 'dashboard') return;
+    const wrap = h.parentElement, p = wrap.querySelector('.dashboard__subgreeting');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = UI.dashboardHeadingHTML(App.config);
+    const nh = tmp.querySelector('h1'), np = tmp.querySelector('p');
+    if (nh && nh.outerHTML === h.outerHTML && ((!np && !p) || (np && p && np.outerHTML === p.outerHTML))) return;
+    h.replaceWith(nh);
+    if (p) { if (np) p.replaceWith(np); else p.remove(); } else if (np) nh.after(np);
+  },
+
   renderDashboard(config, progressMap, stats, countMap = null, resumeBannerHTML = '') {
     const accuracy  = stats.totalAttempted > 0
       ? Math.round((stats.totalCorrect / stats.totalAttempted) * 100) : 0;
@@ -232,8 +263,7 @@ const UI = {
     <div class="dashboard">
       <div class="dashboard__intro">
         <div>
-          <h1 class="dashboard__greeting">Welcome, Batch #4.</h1>
-          <p class="dashboard__subgreeting">By Your Professors.</p>
+          ${UI.dashboardHeadingHTML(config)}
         </div>
         <div class="dashboard__quickactions">
           ${reviewBtn}

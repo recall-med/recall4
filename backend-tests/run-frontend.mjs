@@ -1,6 +1,6 @@
 // Front-end tests, in independent parts (each boots its own local site + D1 on its own ports, so they can run side by side).
 //   node run-frontend.mjs                 all parts (side by side when the machine has 4+ cores, one after another otherwise)
-//   node run-frontend.mjs pages           only the named part(s): sync import account admin pages nav
+//   node run-frontend.mjs pages           only the named part(s): sync import account admin pages nav ops
 //   FE_PARALLEL=1 / FE_PARALLEL=0         force side by side / one after another
 // A part can also be run alone: node fe/part-pages.mjs   (the part that matters after a page or style change is `pages`, about 15 s)
 import { spawn } from 'node:child_process';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here  = path.dirname(fileURLToPath(import.meta.url));
-const ALL   = ['sync', 'import', 'account', 'admin', 'pages', 'nav'];
+const ALL   = ['sync', 'import', 'account', 'admin', 'pages', 'nav', 'ops'];
 const asked = process.argv.slice(2).filter((a) => ALL.includes(a));
 const parts = asked.length ? asked : ALL;
 const parallel = process.env.FE_PARALLEL ? process.env.FE_PARALLEL !== '0' : os.cpus().length >= 4;

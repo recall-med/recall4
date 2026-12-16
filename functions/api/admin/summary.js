@@ -39,18 +39,23 @@ export async function onRequest({ request, env, data }) {
     const day = 86400000, W = 7 * day;
     const sinceDay = Math.floor((now - 30 * day) / day);
     const q = (sql, ...args) => db.prepare(sql).bind(...args);
+    // The ops usage card shows what this recount cost: D1 reports the exact rows read for each statement.
+    let cost = 0;
+    const meter = (r) => { cost += (r && r.meta && Number(r.meta.rows_read)) || 0; return r; };
+    const one = async (stmt) => (meter(await stmt.all()).results[0] || null);
+    const many = async (stmt) => meter(await stmt.all());
     const [people, rollup, allExams, scopeRows, signups, weekly] = await Promise.all([
       // ONE pass over users (bounded by the number of accounts) answers accounts, activity, new sign-ups and who studied.
-      q('SELECT COUNT(*) AS n, SUM(last_seen > ?) AS d1, SUM(last_seen > ?) AS d7, SUM(created_at > ?) AS new1, SUM(created_at > ?) AS new7, ' +
+      one(q('SELECT COUNT(*) AS n, SUM(last_seen > ?) AS d1, SUM(last_seen > ?) AS d7, SUM(created_at > ?) AS new1, SUM(created_at > ?) AS new7, ' +
         'SUM(last_exam_at > ?) AS s1, SUM(last_exam_at > ?) AS s7, SUM(last_exam_at > ?) AS s30 FROM users',
-        now - day, now - 7 * day, now - day, now - 7 * day, now - day, now - 7 * day, now - 30 * day).first(),
+        now - day, now - 7 * day, now - day, now - 7 * day, now - day, now - 7 * day, now - 30 * day)),
       // The last 30 days from the rollup (a few hundred rows), instead of eight scans of every exam ever stored.
-      q('SELECT day, hour, module, subject, exams, attempted, correct, time_sec FROM daily WHERE day >= ?', sinceDay).all(),
-      q('SELECT COALESCE(SUM(exams), 0) AS n FROM daily').first(),
+      many(q('SELECT day, hour, module, subject, exams, attempted, correct, time_sec FROM daily WHERE day >= ?', sinceDay)),
+      one(q('SELECT COALESCE(SUM(exams), 0) AS n FROM daily')),
       // An upper bound that needs no scan: rows are numbered in the order they were written (deleted accounts leave gaps).
-      q('SELECT COALESCE(MAX(rowid), 0) AS n FROM scopes').first(),
-      q('SELECT uid, created_at, first_exam_at FROM users WHERE created_at > ?', now - 8 * W).all(),
-      q('SELECT w.uid AS uid, w.week AS w FROM user_weeks w WHERE w.uid IN (SELECT uid FROM users WHERE created_at > ?)', now - 8 * W).all(),
+      one(q('SELECT COALESCE(MAX(rowid), 0) AS n FROM scopes')),
+      many(q('SELECT uid, created_at, first_exam_at FROM users WHERE created_at > ?', now - 8 * W)),
+      many(q('SELECT w.uid AS uid, w.week AS w FROM user_weeks w WHERE w.uid IN (SELECT uid FROM users WHERE created_at > ?)', now - 8 * W)),
     ]);
 
     // Everything the old eight queries produced, from the one rollup result.
@@ -129,6 +134,7 @@ export async function onRequest({ request, env, data }) {
       note: 'Approximate: counters come from client-submitted attempts. Totals keep exams of deleted accounts (no identity is kept); Topic rows is an upper bound.',
       configProblem: cfgFile.problem,
       lowLoadMode: cfgFile.lowLoadMode,
+      refreshCostRows: cost,   // exact rows read by THIS recount (shown on the System tab usage card)
     };
     if (cache) {
       await cache.put(cacheKey, new Response(JSON.stringify(body), {

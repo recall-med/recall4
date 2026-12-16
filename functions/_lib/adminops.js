@@ -45,6 +45,12 @@ export function slug(label) {
 
 // Applies one action to the parsed config. Returns { msg, topicId?, file? } (file = a data file to create first).
 export function applyConfigOp(cfg, b) {
+  if (b.action === 'set_dashboard') {   // the heading and the line under it on the students' dashboard (config/modules.json: dashboardTitle, dashboardSubtitle)
+    const title = clean(b.title, 80, 'The heading', true), subtitle = clean(b.subtitle, 140, 'The line under the heading');
+    if (cfg.dashboardTitle === title && cfg.dashboardSubtitle === subtitle) throw bad('Nothing to change');
+    cfg.dashboardTitle = title; cfg.dashboardSubtitle = subtitle;
+    return { msg: 'Admin: change the dashboard heading' };
+  }
   const m = moduleOf(cfg, b.moduleId);
   if (b.action === 'set_module') {
     if (b.ongoing === undefined && b.hidden === undefined) throw bad('Nothing to change');

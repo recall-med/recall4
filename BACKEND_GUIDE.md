@@ -28,9 +28,9 @@ Do not add a root `package.json` or a root `wrangler.toml` to the repo. Either c
 ## 2. Repository map (cloud-related files)
 
 ```
-config/sync-config.json         the on/off switch
+config/sync-config.json         the on/off switch, quota switches, and (ops round) highLoad / notice / maintenance
 _headers                        security headers for the static site (Cloudflare Pages)
-db/schema.sql                   the three tables (already applied to recall-db)
+db/schema.sql                   the tables (applied to recall-db); db/migrate-*.sql are the one-off upgrades, newest: migrate-ops-round.sql
 functions/
   _lib/adminops.js              pure helpers shared by the admin endpoints (validate/apply one config or question change)
   api/admin/commit.js           staged edits -> one commit (see section 4)
@@ -48,7 +48,13 @@ functions/
   api/session.js                in-progress exam transfer (server done, no front end yet)
   api/account.js                POST {confirm:"delete"}: delete everything for the user
   api/profile.js                POST {firstName, lastName?}: save the display name
-  api/admin/summary.js          admin totals (server done, no front end yet)
+  api/admin/summary.js          admin totals (also reports the exact rows its last recount read)
+  api/admin/ops.js              ops tools: usage card data, saves High-load mode / notice / maintenance (section 5n)
+  _lib/opsconfig.js             strict checker for the ops settings (admin save and server config)
+  _lib/maintenance.js           the maintenance switch (app_settings row), 30 s cache, fails open
+  _lib/opsusage.js              Cloudflare analytics, GitHub commit count, last recount cost
+assets/js/ops.js                browser side of the ops settings: one shared fetch of sync-config.json, notice, High-load, the maintenance gate
+assets/css/ops.css              the gate, the heading notice and the admin usage meters
 assets/js/sync.js               sync engine, account window, guest import, reset/delete flows, name, Sync now cooldown
 assets/js/names.js              name rules and blocklist (browser copy, generated from _lib/names.js; a test checks they agree)
 assets/js/auth.js               Firebase provider (loaded on demand)
@@ -110,7 +116,8 @@ All JSON. Everything except health needs `Authorization: Bearer <Firebase ID tok
 | `GET /api/admin/difficulty[?refresh=1]` | Admin only. `{items, saved}`: per-question answer counts (newest `difficultyMaxAttempts` exams, last 90 days) and questions saved by most students. Loaded only when the Content tab opens; cached `difficultyCacheMinutes` (60) and a refresh cannot shorten that |
 | `GET /api/admin/students` | Admin only. One row per account: name, email, joined, last exam, exams, accuracy, blocked, `is_admin`, `owner`; also `me.owner`. |
 | `POST /api/admin/student` | Admin only. `{uid, action: "remove" / "unblock" / "make_admin" / "remove_admin"}`. `make_admin` and `remove_admin` are **owner only** (owners are the uids in `ADMIN_UIDS`; their rights cannot be changed in the app). An admin account cannot be removed until its admin rights are taken away. Remove deletes the person's cloud data and blocks the account (`users.blocked = 1`): every API call then answers 403 `account_blocked`, and it cannot delete its own row to start over. An administrator cannot be removed. The Firebase login is not touched. |
-| `GET/POST /api/admin/config` | Admin only. GET returns `config/modules.json` fresh from GitHub plus its version. POST `{action}`: `set_module {moduleId, ongoing?, hidden?}` (ongoing is exclusive), `set_topic {moduleId, exam, subject, topicId, label?, professor?, hidden?}`, `add_topic {moduleId, exam, subject, label, professor?}` (creates an EMPTY data file first, then registers the topic with `hidden: true`). Read-modify-write on the newest file, retried once if someone committed in between. Names: 80 / 60 characters, `< > " ` \\` refused, straight apostrophe stored as a typographic one (the app puts names inside HTML attributes). Needs `GITHUB_TOKEN`. |
+| `GET/POST /api/admin/config` | Admin only. (POST also takes `set_dashboard {title, subtitle}` for the dashboard heading.) GET returns `config/modules.json` fresh from GitHub plus its version. POST `{action}`: `set_module {moduleId, ongoing?, hidden?}` (ongoing is exclusive), `set_topic {moduleId, exam, subject, topicId, label?, professor?, hidden?}`, `add_topic {moduleId, exam, subject, label, professor?}` (creates an EMPTY data file first, then registers the topic with `hidden: true`). Read-modify-write on the newest file, retried once if someone committed in between. Names: 80 / 60 characters, `< > " ` \\` refused, straight apostrophe stored as a typographic one (the app puts names inside HTML attributes). Needs `GITHUB_TOKEN`. |
+| `GET/POST /api/admin/ops` | Admin only (section 5n). GET: switch state, the ops part of `config/sync-config.json` read fresh from GitHub, usage numbers (cached 30 min). POST `{action:"save", highLoad?, notice?, maintenance?}`: checks each block strictly, checks the whole file again, commits it; maintenance also moves the server switch. |
 | `POST /api/admin/commit` | Admin only. `{ops:[...]}`: the staged edits of the admin dashboard as ONE commit on `main` through the Git Data API (read at the head commit, one tree, one commit, fast-forward only; retried once if `main` moved). Ops: `add_topic`, `set_module`, `set_topic`, `set_redline {moduleId,exam,url}` (https link; empty url removes it), `remove_topic {moduleId,exam,subject,topicId}` (config entry AND data file deleted in the same commit; already gone = ignored), `q_add`, `q_edit {path,id,patch,base}`, `q_del {path,id,base}`; applied in that fixed order. All or nothing. `q_edit`/`q_del` carry `base` (the values the admin saw); if GitHub no longer matches it, 409 `conflict` naming the question and nothing is committed. A removed id that is already gone is ignored; a topic may be emptied; ids are never renumbered. Max 300 ops and 256 kB per save (413/400 otherwise). Returns `{commit, changed, files, config, idMap}`. `GET /api/admin/config` also returns `files`: every `data/*.json` on `main` (one recursive tree call; null when GitHub cannot say). Shared checks live in `functions/_lib/adminops.js`. |
 | `GET/POST /api/admin/question` | Admin only. Edits, **adds** (`action:"add"`, next free id) or **removes** (`action:"delete"`, other ids are never renumbered, the last question of a topic cannot be removed, and a `nextId` counter in the file stops a removed id from ever being handed out again) ONE question in `data/<a>/<b>/<c>/<d>.json` through the GitHub API as one commit on `main`; Pages redeploys. GET without an id returns just the file version; `full=1` returns the whole topic fresh. `meta.totalQuestions` is kept true on add and delete. Needs `GITHUB_TOKEN`. 409 if the file changed since it was opened. Formatting of the file is kept. |
 
@@ -387,6 +394,28 @@ Front end only (`app.js`, `ui.js`, `styles.css`); no server, D1, verification, e
 - **Reset:** `/api/send-reset`, signed out; 1 per minute per address, 30/hour per network, 200/day in all. Same answer for unknown addresses.
 - `emailVariant` is removed. For animation guidance see the motion rule in the handoff, section 8.
 
+## 5n. Ops round: High-load mode, dashboard notice, maintenance, usage card (2026-12-15)
+
+**One-time setup, in this order.** (1) Run `db/migrate-ops-round.sql` in the D1 console (two statements, one at a time). (2) Optional, for the usage card: in Cloudflare, Workers & Pages, recall-med, Settings, Variables, add `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID` (plain) and `CF_API_TOKEN` (encrypted; a token with only *Account Analytics: Read*). Without them the card still shows everything free and says which numbers are missing. (3) Upload the files. The code works before the SQL is run: the maintenance check treats a missing table as "off".
+
+**Where the switches live.** `config/sync-config.json` has three new blocks, edited only from the admin System tab (a bad hand edit is ignored by students, and the dashboard shows a red Config problem card):
+
+- `highLoad {on, sync: "slow"|"off", until?}`. Slow: pulls at least 5 minutes apart, the tab-return refresh waits 15 minutes, uploads are batched at least 30 seconds, the admin caches stretch like `lowLoadMode`. Off: `canSync()` is false, so no sync calls; progress waits in the outbox and uploads when it ends. The one exception is the single `/api/state` read at sign-in, which attaches the right account to the device (it is user-started and needed for guest-import decisions). The old `lowLoadMode` boolean still works and means the same as slow without the notice. There are no cloud resume saves in the client yet, so nothing to switch for them.
+- `notice {on, title{en,ar?}, subtitle{en,ar?}, until?}`: replaces the dashboard heading (never shown on the exam screen).
+- `maintenance {on, mode: "now"|"scheduled", from?, back?, title, message}`: the full-screen gate.
+
+**Rules.** Every date is ISO with a zone and is judged by the server's clock (the `Date` header of the settings file), so a wrong phone clock changes nothing. The file is fetched once by `ops.js` (sync.js shares it) and again every 15 minutes while the page is visible (every minute while the gate is up). Anything wrong in the file means normal behaviour (fail open). Text from the file is inserted with `textContent`/`esc()` only. Arabic fields are optional and typed by the owner; the app ships no Arabic of its own for this.
+
+**The maintenance gate.** It is not a route: nothing is pushed to History, Back is not trapped, and it sits over whatever page is open (`inert` on everything behind it). Scheduled: the dashboard shows a heads-up first; at the start time students on the exam screen are not interrupted (up to 10 minutes). "Now": the exam is paused and saved first and the same exam resumes after the reload. Admins (device hint `dqb_is_admin`, set by the main app and by admin.html) are never stopped and see "Maintenance mode is ON" in the heading. When maintenance ends the gate lifts and the page reloads.
+
+**The server half.** `functions/api/_middleware.js` order: verify token, maintenance (503 `maintenance` for everyone but owners and database admins), then the email-verification rule (the `/api/send-verification` exemption belongs to that last step and is unchanged). The switch is one row in `app_settings`, read at most once per instance per 30 seconds; an admin check costs one read, kept 60 seconds. Turning maintenance ON writes the server switch first (instant) and then the file; turning it OFF writes the file first and then the switch, so a failed commit never leaves students locked out by a stale page. `from` in the row makes a scheduled maintenance start by itself. Env var `MAINTENANCE_CACHE_SECONDS` (0 to 300) exists for tests only.
+
+**Usage card** (`GET /api/admin/ops`, cached 30 minutes, builds 60): database reads and writes today and function requests today (Cloudflare GraphQL: `d1AnalyticsAdaptiveGroups`, `pagesFunctionsInvocationsAdaptiveGroups`; asked separately, so one refusal never hides the other), commits to main this month (an upper bound on builds), the exact rows the last Overview recount read, and table sizes. Green under 50% of the free limit, amber 50 to 70, red above 70. Limits reset at 00:00 UTC. The Pages Functions field names come from Cloudflare's documentation and have not been confirmed against a real account: if Cloudflare refuses the query the card shows its message.
+
+**Tests.** Backend (middleware order, fail-open, scheduled start, endpoint checks, commit order, usage numbers), quota meter (a refused request reads at most 2 rows, the next none; migration twice), FE `ops` part (heading, notice, server-clock end times, fail-open cases, High-load slow/off, gate, Back/History, exam-night waiting, admin System tab).
+
+---
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.
@@ -432,14 +461,14 @@ Both suites start a **local** Worker and a **local** database with `wrangler pag
 ```
 git clone https://github.com/recall-med/recall4.git site && cd site/backend-tests
 npm install
-node run.mjs            # backend: expect 314 passed, 0 failed
-node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 44 passed, 0 failed
+node run.mjs            # backend: expect 416 passed, 0 failed
+node quota.mjs          # quota meter on a seeded database (about 90 seconds): expect 49 passed, 0 failed
 node fe/probe-return.mjs   # prints what a tab return costs (API calls, file downloads, re-renders); ADMIN_HTML=path tries another admin.html
-node run-frontend.mjs   # front end in jsdom, all parts: expect 506 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
+node run-frontend.mjs   # front end in jsdom, all parts: expect 843 passed, 0 failed (about 8 minutes on one core; side by side on 4+ cores)
 node run-frontend.mjs pages   # only the part about pages and styles: expect 167 passed, about 25 seconds
 ```
 
-Front-end parts (`backend-tests/fe/`): `sync` 56, `import` 23, `account` 114, `admin` 133, `pages` 158. Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
+Front-end parts (`backend-tests/fe/`): `sync` 56, `import` 23, `account` 131, `admin` 134, `nav` 85, `pages` 332, `ops` 82 (ops takes about 150 seconds; pages about 280, so run the parts one per command). Each part boots its own local site and database on its own ports and creates what it needs, so any part can be run alone (`node fe/part-pages.mjs`) and in any order. After a change to pages or styles, `pages` is the one to run (and the others only when sync, account or admin code changed). Each part stays well under the 300 s limit of a single sandbox command. The runner runs the parts side by side when the machine has 4 or more cores (`FE_PARALLEL=1` / `0` forces it), prints a one-line summary per part, and exits non-zero if any failed. A part that stops on an exception now reports it as a failure instead of ending without a summary.
 
 ```
 ```

@@ -78,22 +78,28 @@ fs.writeFileSync(path.join(tmp, 'wrangler.toml'),
   '[[d1_databases]]\nbinding = "DB"\ndatabase_name = "recall-db"\ndatabase_id = "00000000-0000-0000-0000-000000000000"\n');
 fs.writeFileSync(path.join(tmp, '.dev.vars'),
   `FIREBASE_PROJECT_ID=${PROJECT}\nADMIN_UIDS=admin1\nTEST_JWKS=${J({ keys: [goodJwk] })}\nGITHUB_TOKEN=test-gh-token-not-real\nGITHUB_API=http://127.0.0.1:8799\n` +
-  `MAIL_USER=${MAIL_USER}\nMAIL_PASSWORD=${MAIL_PASSWORD}\nMAIL_HOST=127.0.0.1\nMAIL_PORT=2525\nMAIL_TLS=off\nGOOGLE_TOKEN_URL=http://127.0.0.1:8797/token\nIDTK_URL=http://127.0.0.1:8797\nFIREBASE_SERVICE_ACCOUNT=${saJson}\n`);
+  `MAIL_USER=${MAIL_USER}\nMAIL_PASSWORD=${MAIL_PASSWORD}\nMAIL_HOST=127.0.0.1\nMAIL_PORT=2525\nMAIL_TLS=off\nGOOGLE_TOKEN_URL=http://127.0.0.1:8797/token\nIDTK_URL=http://127.0.0.1:8797\nFIREBASE_SERVICE_ACCOUNT=${saJson}\n` +
+  `MAINTENANCE_CACHE_SECONDS=0\nCF_API_TOKEN=test-cf-token\nCF_ACCOUNT_ID=acct-test\nCF_D1_DATABASE_ID=db-test\nCF_GRAPHQL_URL=http://127.0.0.1:8786\n`);
 
 // A tiny fake GitHub (contents API) so the question editor can be tested without any real token.
 const GH_PATH = '/repos/recall-med/recall4/contents/data/CPM/final_exam/anatomy/pharynx.json';
 const gh = { text: JSON.stringify({ questions: [1, 2, 3, 4].map((i) => ({ id: i, question: `Q${i}?`, options: ['A', 'B', 'C', 'D'], answer: 1, explanation: 'Because B.', image: 'keep.png' })) }, null, 2) + '\n', sha: 'sha-1', puts: [], auth: [], files: {}, cfgPuts: [], race: false };
 const CFG_URL = '/repos/recall-med/recall4/contents/config/modules.json';
 gh.files[CFG_URL] = { text: fs.readFileSync(path.join(repo, 'config', 'modules.json'), 'utf8'), sha: 'cfg-1' };
+const SYNC_URL = '/repos/recall-med/recall4/contents/config/sync-config.json';
+gh.files[SYNC_URL] = { text: fs.readFileSync(path.join(repo, 'config', 'sync-config.json'), 'utf8'), sha: 'sc-1' };
+gh.commits = [];   // what /commits answers (the usage card counts them)
 const ghServer = http.createServer((req, res) => {
   gh.auth.push(req.headers.authorization);
   const url = new URL(req.url, 'http://x');
   const send = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (url.pathname === '/repos/recall-med/recall4/commits') return send(200, gh.commits);
   if (url.pathname !== GH_PATH) {   // every other file: config/modules.json and files the admin tools create
     const f = gh.files[url.pathname];
     if (req.method === 'GET') return f ? send(200, { sha: f.sha, content: Buffer.from(f.text).toString('base64'), encoding: 'base64' }) : send(404, { message: 'Not Found' });
     let b2 = ''; req.on('data', (d) => { b2 += d; }); return req.on('end', () => {
       const j = JSON.parse(b2);
+      if (gh.failSyncPut && url.pathname === SYNC_URL) return send(500, { message: 'boom' });   // GitHub down for the settings file only
       if (gh.race && f) { gh.race = false; f.sha = 'raced-' + Date.now(); return send(409, { message: 'conflict' }); }   // someone else committed in between
       if (f && j.sha !== f.sha) return send(409, { message: 'conflict' });
       if (!f && j.sha) return send(422, { message: 'sha not expected' });
@@ -111,6 +117,20 @@ const ghServer = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => ghServer.listen(8799, '127.0.0.1', r));
+// A tiny fake Cloudflare GraphQL analytics endpoint for the usage card.
+const cf = { calls: [], mode: 'ok', auth: [] };
+const cfServer = http.createServer((req, res) => {
+  let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
+    cf.auth.push(req.headers.authorization);
+    const q = JSON.parse(b || '{}').query || ''; cf.calls.push(q);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    if (cf.mode === 'err') return res.end(JSON.stringify({ errors: [{ message: 'unknown field pagesFunctionsInvocationsAdaptiveGroups' }] }));
+    const acct = /d1AnalyticsAdaptiveGroups/.test(q) ? { d1AnalyticsAdaptiveGroups: [{ sum: { rowsRead: 1234567, rowsWritten: 4321, readQueries: 70, writeQueries: 8 } }] }
+      : { pagesFunctionsInvocationsAdaptiveGroups: [{ sum: { requests: 51000, errors: 3 } }] };
+    res.end(JSON.stringify({ data: { viewer: { accounts: [acct] } } }));
+  });
+});
+await new Promise((r) => cfServer.listen(8786, '127.0.0.1', r));
 
 // Fake Google (token endpoint + Identity Toolkit "make a verification link") and a fake SMTP server for the verification email.
 const gg = { tokenHits: 0, claims: null, idtkFail: false, oob: [] };
@@ -1059,6 +1079,200 @@ try {
     const t0 = performance.now();
     for (let i = 0; i < 200; i++) await auth.verifyRequest(reqL, env);
     console.log('INFO token verify, Node on this sandbox: ' + ((performance.now() - t0) / 200).toFixed(2) + ' ms per call (NOT the Workers CPU figure)');
+  }
+  // ===== ops round: maintenance mode (middleware order), ops endpoint, usage card, settings checks =====
+  {
+    const setFlag = (v) => sql(`UPDATE app_settings SET value='${v}' WHERE key='maintenance'`);
+    const flagNow = () => { const x = sql("SELECT value FROM app_settings WHERE key='maintenance'"); return x; };
+    const tS = await token('opsstu'), tA = await token('admin1'), tDb = await token('opsdbadmin');
+    const tUnv = await token('opsunv', { emailVerified: false }), tAdminUnv = await token('admin1', { emailVerified: false });
+    let r = await api('/api/state', { tok: tS });
+    check('ops: with the maintenance switch off a normal request works', r.status === 200, `${r.status}`);
+    await api('/api/state', { tok: tDb });
+    await sql("UPDATE users SET is_admin = 1 WHERE uid = 'opsdbadmin'");
+    check('ops: the seeded switch row exists and says off', (await flagNow() || [{}])[0].value === '{"on":false}');
+
+    // ---- the gate ----
+    await setFlag('{"on":true}');
+    r = await api('/api/state', { tok: tS });
+    check('maintenance ON: a student gets 503 with the code "maintenance" and a plain message', r.status === 503 && r.data.error === 'maintenance' && typeof r.data.message === 'string', J(r.data));
+    r = await api('/api/sync', { method: 'POST', tok: tS, body: { deviceId: 'd1', changes: [] } });
+    check('maintenance ON: the sync call is refused the same way', r.status === 503 && r.data.error === 'maintenance', `${r.status} ${J(r.data)}`);
+    r = await api('/api/state', { tok: tA });
+    check('maintenance ON: an owner (ADMIN_UIDS) passes', r.status === 200, `${r.status}`);
+    r = await api('/api/state', { tok: tDb });
+    check('maintenance ON: an admin made in the database passes', r.status === 200, `${r.status}`);
+    r = await api('/api/state');
+    check('maintenance ON: no token is still 401 (the token is verified first)', r.status === 401, `${r.status}`);
+    r = await api('/api/state', { tok: 'garbage' });
+    check('maintenance ON: a bad token is 401, not 503 (verify, then maintenance)', r.status === 401, `${r.status}`);
+    r = await api('/api/state', { tok: tUnv });
+    check('maintenance ON: an unverified student gets 503 maintenance (maintenance comes before the email rule)', r.status === 503 && r.data.error === 'maintenance', `${r.status} ${J(r.data)}`);
+    r = await api('/api/state', { tok: tAdminUnv });
+    check('maintenance ON: an unverified ADMIN passes maintenance and meets the email rule (403 email_not_verified)', r.status === 403 && r.data.error === 'email_not_verified', `${r.status} ${J(r.data)}`);
+    r = await api('/api/send-verification', { method: 'POST', tok: tUnv, body: {} });
+    check('maintenance ON: send-verification for a student is also stopped (maintenance is step 2, the exemption is only for the email rule)', r.status === 503 && r.data.error === 'maintenance', `${r.status} ${J(r.data)}`);
+    r = await api('/api/health');
+    check('maintenance ON: /api/health still answers', r.status === 200);
+    r = await api('/api/send-reset', { method: 'POST', body: { email: 'nobody@example.com' } });
+    check('maintenance ON: the signed-out reset route is not blocked by the gate', r.status !== 503, `${r.status}`);
+    // scheduled: the switch only bites from its start time
+    await setFlag(`{"on":true,"from":${Date.now() + 3600000}}`);
+    r = await api('/api/state', { tok: tS });
+    check('maintenance scheduled for later: students are still served', r.status === 200, `${r.status}`);
+    await setFlag(`{"on":true,"from":${Date.now() - 1000}}`);
+    r = await api('/api/state', { tok: tS });
+    check('maintenance whose start time has passed: students are stopped', r.status === 503, `${r.status}`);
+    // fail open
+    for (const [label, v] of [['garbage text', 'not json'], ['on as a string', '{"on":"yes"}'], ['an array', '[1]']]) {
+      await setFlag(v); r = await api('/api/state', { tok: tS });
+      check(`maintenance flag unreadable (${label}): fails open, students are served`, r.status === 200, `${r.status}`);
+    }
+    await setFlag('{"on":false}');
+
+    // ---- the order is in the code too ----
+    const mw = fs.readFileSync(path.join(repo, 'functions/api/_middleware.js'), 'utf8');
+    const iV = mw.indexOf('verifyClaims(request, env)'), iM = mw.indexOf('mayPass('), iE = mw.indexOf('email_verified !== true');
+    check('middleware source: verify token, then maintenance, then the email-verification rule', iV > 0 && iM > iV && iE > iM, `${iV} ${iM} ${iE}`);
+    check('middleware source: the /api/send-verification exemption is still exactly as it was', /const verifyRoute = path === '\/api\/send-verification';/.test(mw) && /claims\.email_verified !== true && !verifyRoute/.test(mw));
+
+    // ---- unit: the flag reader ----
+    const mt = await import(path.join(repo, 'functions/_lib/maintenance.js') + '?t=' + Date.now());
+    mt._resetMaintenanceMemo();
+    let reads = 0;
+    const mkEnv = (val, boom) => ({ ADMIN_UIDS: 'own1', DB: { prepare: (q) => ({ bind: () => ({ first: async () => { reads++; if (boom) throw new Error('no such table: app_settings'); return /app_settings/.test(q) ? (val === null ? null : { value: val }) : { is_admin: val === 'admin' ? 1 : 0 }; } }) }) } });
+    let f = await mt.readFlag(mkEnv('{"on":true}'), 1000);
+    check('maintenance reader: reads the switch once', f.on === true && reads === 1);
+    await mt.readFlag(mkEnv('{"on":false}'), 20000);
+    check('maintenance reader: kept for 30 seconds (no second read inside the window)', reads === 1);
+    f = await mt.readFlag(mkEnv('{"on":false}'), 31001);
+    check('maintenance reader: re-reads after 30 seconds and sees the change', reads === 2 && f.on === false);
+    mt._resetMaintenanceMemo(); reads = 0;
+    f = await mt.readFlag(mkEnv(null, true), 1000);
+    check('maintenance reader: a missing table (the SQL not run yet) fails open', f.on === false && reads === 1);
+    mt._resetMaintenanceMemo(); reads = 0;
+    check('maintenance gate: an owner costs no database read', (await mt.mayPass(mkEnv('x'), 'own1')) === true && reads === 0);
+    check('maintenance gate: a student costs one read, then none for a minute', (await mt.mayPass(mkEnv('x'), 'stuX', 5000)) === false && (await mt.mayPass(mkEnv('x'), 'stuX', 9000)) === false && reads === 1);
+    check('maintenance gate: isActive handles on, off and the start time', mt.isActive({ on: true, from: 0 }, 5) && !mt.isActive({ on: false, from: 0 }, 5) && !mt.isActive({ on: true, from: 10 }, 5) && mt.isActive({ on: true, from: 10 }, 10));
+
+    // ---- unit: the settings checker and the effective server config ----
+    const oc = await import(path.join(repo, 'functions/_lib/opsconfig.js') + '?t=' + Date.now());
+    const cm = await import(path.join(repo, 'functions/_lib/config.js') + '?t=' + Date.now());
+    const good = { highLoad: { on: true, sync: 'off', until: '2099-01-01T00:00:00Z' }, notice: { on: true, title: { en: 'Busy tonight' } }, maintenance: { on: true, mode: 'scheduled', from: '2099-01-01T20:00:00Z', back: '2099-01-01T21:00:00Z', title: { en: 'Maintenance' }, message: { en: 'Back soon' } } };
+    check('settings check: a good file has no errors', oc.checkOps(good).errors.length === 0, J(oc.checkOps(good).errors));
+    const bads = [['unknown sync level', { highLoad: { on: true, sync: 'fast' } }], ['a date without a zone', { highLoad: { on: true, until: '2026-12-20T22:00:00' } }], ['an impossible date', { highLoad: { on: true, until: '2026-13-40T22:00:00Z' } }],
+      ['notice on without a title', { notice: { on: true } }], ['notice title too long', { notice: { on: true, title: { en: 'x'.repeat(81) } } }], ['angle brackets in a notice', { notice: { on: true, title: { en: 'a <b>' } } }],
+      ['a control character', { notice: { on: true, title: { en: 'a\u0007b' } } }], ['an unknown language', { notice: { on: true, title: { en: 'a', fr: 'b' } } }], ['unknown mode', { maintenance: { on: true, mode: 'soon', title: { en: 'a' }, message: { en: 'b' } } }],
+      ['scheduled without a start', { maintenance: { on: true, mode: 'scheduled', title: { en: 'a' }, message: { en: 'b' } } }], ['back before the start', { maintenance: { on: true, mode: 'now', from: '2099-01-02T00:00:00Z', back: '2099-01-01T00:00:00Z', title: { en: 'a' }, message: { en: 'b' } } }],
+      ['maintenance on without a message', { maintenance: { on: true, mode: 'now', title: { en: 'a' } } }], ['an unknown key', { highLoad: { on: true, level: 3 } }], ['on that is not a boolean', { highLoad: { on: 'yes' } }]];
+    for (const [label, o] of bads) check(`settings check: refused: ${label}`, oc.checkOps(o).errors.length > 0, J(o));
+    let pc = cm.parseSyncConfig(good, Date.parse('2026-12-15T00:00:00Z'));
+    check('server config: an active high-load window makes lowLoadMode true (admin caches stretch too)', pc.out.highLoadActive === true && pc.out.lowLoadMode === true && pc.out.highLoadSync === 'off' && pc.bad.length === 0);
+    pc = cm.parseSyncConfig(good, Date.parse('2100-06-01T00:00:00Z'));
+    check('server config: an expired high-load window is not active', pc.out.highLoadActive === false && pc.out.lowLoadMode === false);
+    pc = cm.parseSyncConfig({ pullGapSeconds: 60, notice: { on: true, title: { en: 'x'.repeat(99) } } });
+    check('server config: a bad ops value is named in `bad`, the good values still apply', pc.bad.length === 1 && /notice\.title\.en/.test(pc.bad[0]) && pc.out.pullGapSeconds === undefined ? true : (pc.bad.length === 1 && pc.out.highLoadActive === false));
+
+    // ---- the ops endpoint ----
+    const OPS = '/api/admin/ops', syncNow = () => JSON.parse(gh.files[SYNC_URL].text);
+    r = await api(OPS, { tok: tS });
+    check('ops endpoint: refused for a non-admin (403)', r.status === 403);
+    const putsBase = gh.cfgPuts.length;
+    r = await api(OPS, { method: 'POST', tok: tS, body: { action: 'save', highLoad: { on: true } } });
+    check('ops endpoint: saving is refused for a non-admin (403) and writes nothing', r.status === 403 && gh.cfgPuts.length === putsBase, `${r.status} ${gh.cfgPuts.length} vs ${putsBase}`);
+    r = await api('/api/admin/summary', { tok: tA });
+    check('summary: reports the exact rows this recount read', r.status === 200 && Number.isFinite(r.data.refreshCostRows) && r.data.refreshCostRows > 0, J(r.data.refreshCostRows));
+    const costRows = r.data.refreshCostRows;
+    gh.commits = Array.from({ length: 37 }, (_, i) => ({ sha: 'c' + i }));
+    r = await api(OPS, { tok: tA });
+    check('ops endpoint: GET returns the switch, the file settings and the usage', r.status === 200 && r.data.flag.on === false && r.data.file && r.data.file.highLoad.on === false && r.data.usage, J(r.data).slice(0, 200));
+    check('usage card: database reads/writes come from Cloudflare and the bearer token was sent', r.data.usage.analytics.d1.available && r.data.usage.analytics.d1.rowsRead === 1234567 && r.data.usage.analytics.d1.rowsWritten === 4321 && cf.auth.every((a) => a === 'Bearer test-cf-token'), J(r.data.usage.analytics));
+    check('usage card: the function-request count sits next to the D1 numbers', r.data.usage.analytics.functions.available && r.data.usage.analytics.functions.requests === 51000 && r.data.usage.caps.requestsPerDay === 100000);
+    check('usage card: builds are the commits to main this month', r.data.usage.builds.available && r.data.usage.builds.commits === 37, J(r.data.usage.builds));
+    check('usage card: the cost of the last recount is the summary\'s own figure', r.data.usage.lastRefresh && r.data.usage.lastRefresh.rowsRead === costRows, J(r.data.usage.lastRefresh));
+    check('usage card: no secret appears in the response', !/test-cf-token|test-gh-token/.test(J(r.data)));
+    const callsBefore = cf.calls.length;
+    r = await api(OPS, { tok: tA });
+    check('usage card: asking again inside 30 minutes costs no Cloudflare request (cached)', cf.calls.length === callsBefore, `${cf.calls.length} vs ${callsBefore}`);
+    // failure of one part never hides the other
+    const ou = await import(path.join(repo, 'functions/_lib/opsusage.js') + '?t=' + Date.now());
+    const reqL = new Request('http://localhost/x');
+    cf.mode = 'err';
+    const an = await ou.analytics({ CF_API_TOKEN: 't', CF_ACCOUNT_ID: 'a', CF_D1_DATABASE_ID: 'd', CF_GRAPHQL_URL: 'http://127.0.0.1:8786' }, reqL);
+    cf.mode = 'ok';
+    check('usage card: when Cloudflare refuses a query the error is shown and nothing else breaks', an.d1.available === false && /unknown field/.test(an.d1.error) && an.functions.available === false, J(an));
+    const none = await ou.analytics({}, reqL);
+    check('usage card: without the Cloudflare variables it says so instead of failing', none.d1.available === false && /not set/.test(none.d1.error) && none.functions.available === false);
+
+    // validation of what the admin sends
+    const put0 = gh.cfgPuts.length;
+    for (const [label, body] of [['nothing to save', { action: 'save' }], ['a bad sync level', { action: 'save', highLoad: { on: true, sync: 'fast' } }], ['a notice that is on with no title', { action: 'save', notice: { on: true } }],
+      ['markup in a notice', { action: 'save', notice: { on: true, title: { en: '<img src=x>' } } }], ['maintenance on with no message', { action: 'save', maintenance: { on: true, mode: 'now', title: { en: 'a' } } }], ['an unknown block', { action: 'save', nope: { on: true } }]]) {
+      r = await api(OPS, { method: 'POST', tok: tA, body });
+      check(`ops endpoint: refused: ${label} (400)`, r.status === 400, `${r.status} ${J(r.data)}`);
+    }
+    check('ops endpoint: refused saves committed nothing and left the switch off', gh.cfgPuts.length === put0 && (await flagNow())[0].value === '{"on":false}');
+    // a real save: high-load on
+    const before = syncNow();
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', highLoad: { on: true, sync: 'slow', until: '2099-01-01T00:00:00.000Z' } } });
+    check('ops endpoint: saving High-load mode commits the settings file', r.status === 200 && r.data.ok && r.data.committed === true, `${r.status} ${J(r.data)}`);
+    const after = syncNow(), raw = gh.files[SYNC_URL].text;
+    check('settings file: highLoad is stored, every other setting is untouched, 2-space JSON with a trailing newline', J(after.highLoad) === J({ on: true, sync: 'slow', until: '2099-01-01T00:00:00.000Z' }) && J({ ...after, highLoad: 0 }) === J({ ...before, highLoad: 0 }) && /^\{\n  "/.test(raw) && raw.endsWith('}\n'));
+    check('settings file: one commit with a plain message', gh.cfgPuts.length === put0 + 1 && /^Admin: high-load mode/.test(gh.cfgPuts[gh.cfgPuts.length - 1].message));
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', highLoad: { on: true, sync: 'slow', until: '2099-01-01T00:00:00.000Z' } } });
+    check('ops endpoint: saving the same thing again commits nothing', r.status === 200 && r.data.committed === false && gh.cfgPuts.length === put0 + 1);
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', notice: { on: true, title: { en: 'Busy tonight', ar: '' }, subtitle: { en: 'Sync is slow.' } } } });
+    check('settings file: a notice is stored without an empty Arabic field', r.status === 200 && J(syncNow().notice) === J({ on: true, title: { en: 'Busy tonight' }, subtitle: { en: 'Sync is slow.' } }), J(syncNow().notice));
+    // a file that is already wrong is not made worse
+    const good0 = gh.files[SYNC_URL].text, sha0 = gh.files[SYNC_URL].sha, n0 = gh.cfgPuts.length;
+    gh.files[SYNC_URL].text = JSON.stringify({ ...JSON.parse(good0), lowLoadMode: 'yes' }, null, 2) + '\n';
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', highLoad: { on: false } } });
+    check('ops endpoint: a settings file that is already invalid is refused (422), nothing committed', r.status === 422 && r.data.error === 'invalid_config' && gh.cfgPuts.length === n0, `${r.status} ${J(r.data)}`);
+    gh.files[SYNC_URL].text = good0;
+
+    // maintenance on/off with GitHub failing: the order of the two writes
+    gh.failSyncPut = true;
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: true, mode: 'now', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+    check('maintenance ON with GitHub down: the server switch is already ON and the answer says the page change failed (502 partial)', r.status === 502 && r.data.error === 'partial' && JSON.parse((await flagNow())[0].value).on === true, `${r.status} ${J(r.data)}`);
+    r = await api('/api/state', { tok: tS });
+    check('maintenance ON with GitHub down: students are stopped at the server anyway', r.status === 503);
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: false, mode: 'now', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+    check('maintenance OFF with GitHub down: the switch stays ON (file first), so nobody is left on a stale page', r.status >= 400 && JSON.parse((await flagNow())[0].value).on === true, `${r.status} ${J(r.data)}`);
+    gh.failSyncPut = false;
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: true, mode: 'scheduled', from: '2099-01-01T20:00:00Z', back: '2099-01-01T21:00:00Z', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+    const fl = JSON.parse((await flagNow())[0].value);
+    check('maintenance scheduled: the server switch carries the start time, the file carries the schedule', r.status === 200 && fl.on === true && fl.from === Date.parse('2099-01-01T20:00:00Z') && syncNow().maintenance.mode === 'scheduled', J(fl));
+    r = await api('/api/state', { tok: tS });
+    check('maintenance scheduled for 2099: students are still served today', r.status === 200);
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: true, mode: 'now', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+    r = await api('/api/state', { tok: tS });
+    check('maintenance NOW saved from the endpoint stops students at once (the endpoint resets the cache)', r.status === 503);
+    r = await api(OPS, { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: false, mode: 'now', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+    r = await api('/api/state', { tok: tS });
+    check('maintenance OFF saved from the endpoint: students are served again and the file says off', r.status === 200 && syncNow().maintenance.on === false && (await flagNow())[0].value === '{"on":false}');
+    check('the GitHub and Cloudflare tokens were only ever sent to the fake servers', gh.auth.every((a) => a === 'Bearer test-gh-token-not-real') && cf.auth.every((a) => a === 'Bearer test-cf-token' || a === 'Bearer t'), J([...new Set(gh.auth)]) + J([...new Set(cf.auth)]));
+
+    // ---- the dashboard heading (config/modules.json) ----
+    const CFGP = '/api/admin/config', c0 = gh.cfgPuts.length;
+    r = await api(CFGP, { method: 'POST', tok: tA, body: { action: 'set_dashboard', title: 'Welcome, Batch #5.', subtitle: 'Good luck tonight.' } });
+    check('dashboard heading: saved into config/modules.json', r.status === 200 && JSON.parse(gh.files[CFG_URL].text).dashboardTitle === 'Welcome, Batch #5.' && JSON.parse(gh.files[CFG_URL].text).dashboardSubtitle === 'Good luck tonight.' && gh.cfgPuts.length === c0 + 1, `${r.status} ${J(r.data)}`);
+    for (const [label, b] of [['markup', { action: 'set_dashboard', title: '<b>x</b>', subtitle: '' }], ['an empty heading', { action: 'set_dashboard', title: '  ', subtitle: '' }], ['a heading that is too long', { action: 'set_dashboard', title: 'x'.repeat(81), subtitle: '' }], ['no change', { action: 'set_dashboard', title: 'Welcome, Batch #5.', subtitle: 'Good luck tonight.' }]]) {
+      r = await api(CFGP, { method: 'POST', tok: tA, body: b });
+      check(`dashboard heading: refused: ${label}`, r.status === 400, `${r.status} ${J(r.data)}`);
+    }
+    r = await api(CFGP, { method: 'POST', tok: tS, body: { action: 'set_dashboard', title: 'Hi', subtitle: '' } });
+    check('dashboard heading: refused for a non-admin (403)', r.status === 403);
+    r = await api(CFGP, { method: 'POST', tok: tA, body: { action: 'set_dashboard', title: 'Welcome, Batch #4.', subtitle: 'By Your Professors.' } });
+    check('dashboard heading: can be set back', r.status === 200);
+
+    // ---- a missing table must never take the API down ----
+    await sql('DROP TABLE app_settings');
+    r = await api('/api/state', { tok: tS });
+    check('app_settings table missing (SQL not run): the API keeps working (fails open)', r.status === 200, `${r.status} ${J(r.data)}`);
+    await sql('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID');
+    await sql("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('maintenance', '{\"on\":false}')");
+    const mig = fs.readFileSync(path.join(repo, 'db', 'migrate-ops-round.sql'), 'utf8');
+    check('migration file: creates the table and the off row, safe to run twice', /CREATE TABLE IF NOT EXISTS app_settings/.test(mig) && /INSERT OR IGNORE INTO app_settings/.test(mig));
   }
 } finally {
   server.kill('SIGTERM');

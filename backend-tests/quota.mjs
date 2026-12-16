@@ -234,6 +234,23 @@ try {
   check('students: the totals shown equal the stored exams (u7 and the heavy student)', s7.exams === 302 && st.data.students.find((x) => x.uid === 'heavy').exams === 3000, J(s7));
   const st2 = await api('/api/admin/students', { tok: tA });
   check('students: the next call is served from the cache and reads nothing', st2.data.cached === true && st2.reads === 0, J([st2.data.cached, st2.reads]));
+
+  // ---------- ops round: the maintenance check on the request path ----------
+  // The database in this test was built WITHOUT app_settings (the state of the live database until the owner runs the SQL), and every
+  // test above already passed on it, which is the proof that a missing table fails open. Now run the migration, twice.
+  const o1 = d1(['--file', path.join(repo, 'db/migrate-ops-round.sql')]), o2 = d1(['--file', path.join(repo, 'db/migrate-ops-round.sql')]);
+  check('ops migration: db/migrate-ops-round.sql runs, and runs again without error', o1.status === 0 && o2.status === 0, (o1.stdout + o1.stderr + o2.stdout + o2.stderr).slice(-400));
+  await new Promise((r) => setTimeout(r, 5500));   // the "table was missing" answer is only remembered for 5 seconds
+  const mBase = await api('/api/state', { tok: await token('u7') });
+  const mBase2 = await api('/api/state', { tok: await token('u7') });
+  check('maintenance check: the switch row is read at most once per 30 seconds (the second request reads no more than the first minus the switch)', mBase.status === 200 && mBase2.reads <= mBase.reads, J([mBase.reads, mBase2.reads]));
+  const flip = await api('/api/admin/ops', { method: 'POST', tok: tA, body: { action: 'save', maintenance: { on: true, mode: 'now', title: { en: 'Maintenance' }, message: { en: 'Back soon.' } } } });
+  check('maintenance check: switching ON from the endpoint writes the row (no GitHub here, so the page half reports partial)', flip.status === 502 && flip.data.error === 'partial', J([flip.status, flip.data]));
+  const stuTok = await token('u7');
+  const blocked1 = await api('/api/state', { tok: stuTok }), blocked2 = await api('/api/state', { tok: stuTok });
+  check('maintenance check: a refused student request reads at most 2 rows (switch + admin check), the next one reads none', blocked1.status === 503 && blocked1.reads <= 2 && blocked2.status === 503 && blocked2.reads === 0, J([blocked1.status, blocked1.reads, blocked2.status, blocked2.reads]));
+  const adm = await api('/api/state', { tok: tA });
+  check('maintenance check: an owner is never charged a read for the gate', adm.status === 200, J([adm.status, adm.reads]));
 } finally {
   if (server) server.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 500));

@@ -53,7 +53,7 @@ function qfile(sub, n) {
 }
 qfile('larynx', 6); qfile('pharynx', 4);
 fs.writeFileSync(path.join(tmp, 'wrangler.toml'), 'name = "recall-fe"\npages_build_output_dir = "."\ncompatibility_date = "2026-10-24"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "recall-db"\ndatabase_id = "00000000-0000-0000-0000-000000000000"\n');
-fs.writeFileSync(path.join(tmp, '.dev.vars'), `FIREBASE_PROJECT_ID=${PROJECT}\nADMIN_UIDS=admin1\nTEST_JWKS=${J({ keys: [jwk] })}\nGITHUB_TOKEN=test-gh-token-not-real\nGITHUB_API=http://127.0.0.1:${GH_PORT}\n`);
+fs.writeFileSync(path.join(tmp, '.dev.vars'), `FIREBASE_PROJECT_ID=${PROJECT}\nADMIN_UIDS=admin1\nTEST_JWKS=${J({ keys: [jwk] })}\nGITHUB_TOKEN=test-gh-token-not-real\nGITHUB_API=http://127.0.0.1:${GH_PORT}\nMAINTENANCE_CACHE_SECONDS=0\nCF_API_TOKEN=test-cf-token\nCF_ACCOUNT_ID=acct-test\nCF_D1_DATABASE_ID=db-test\nCF_GRAPHQL_URL=http://127.0.0.1:${GH_PORT + 1}\n`);
 
 // Fake GitHub for the admin tools: serves and updates the temp site's own files, and logs each commit.
 const ghLog = [];
@@ -89,6 +89,7 @@ const ghGit = (req, res, pathname) => {
 };
 const ghServer = http.createServer((req, res) => {
   const send = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (new URL(req.url, 'http://x').pathname === '/repos/recall-med/recall4/commits') return send(200, Array.from({ length: 12 }, (_, i) => ({ sha: 'c' + i })));   // the usage card counts these
   if (new URL(req.url, 'http://x').pathname.startsWith('/repos/recall-med/recall4/git/')) return ghGit(req, res, new URL(req.url, 'http://x').pathname);
   const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace('/repos/recall-med/recall4/contents/', '');
   const fp = path.join(tmp, rel);
@@ -103,6 +104,15 @@ const ghServer = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => ghServer.listen(GH_PORT, '127.0.0.1', r));
+// Fake Cloudflare analytics for the usage card: reads 76% (red), requests 51% (amber), writes 4% (green).
+const cfServer = http.createServer((req, res) => {
+  let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
+    const q = JSON.parse(b || '{}').query || '';
+    const acct = /d1AnalyticsAdaptiveGroups/.test(q) ? { d1AnalyticsAdaptiveGroups: [{ sum: { rowsRead: 3800000, rowsWritten: 4321, readQueries: 70, writeQueries: 8 } }] } : { pagesFunctionsInvocationsAdaptiveGroups: [{ sum: { requests: 51000, errors: 3 } }] };
+    res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ data: { viewer: { accounts: [acct] } } }));
+  });
+});
+await new Promise((r) => cfServer.listen(GH_PORT + 1, '127.0.0.1', r));
 const wr = path.join(here, 'node_modules', '.bin', 'wrangler');
 const ex = spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--file', path.join(repo, 'db/schema.sql')], { cwd: tmp, encoding: 'utf8' });
 if (ex.status !== 0) { console.log(ex.stdout, ex.stderr); process.exit(2); }
@@ -122,10 +132,11 @@ class Loader extends ResourceLoader {
   fetch(url) { if (url.startsWith(BASE)) return super.fetch(url); return Promise.resolve(Buffer.from('')); }
 }
 let deviceCount = 0;
-async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {}, blockSession = false } = {}) {
+async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {}, blockSession = false, configDate = 0 } = {}) {
   const id = ++deviceCount;
   const calls = [];
-  const dev = { id, calls, net, uid: null, cb: null, errors: [] };
+  // dev.cfg is the live settings-file override (tests may change it and call Ops.refresh()); configDate shifts the server clock (ms) the Date header reports
+  const dev = { id, calls, net, uid: null, cb: null, errors: [], cfg: syncConfig || {}, configDate, cfgFetches: 0 };
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => dev.errors.push(String(e.message || e).slice(0, 200)));
   const dom = await JSDOM.fromFile(path.join(tmp, 'index.html'), {
@@ -145,8 +156,10 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, h
         // config/sync-config.json can be replaced per test (syncConfig option), e.g. { customVerifyEmail: true }
         // The real config file with customVerifyEmail pinned to false (the owner switches it on for real; the tests must not depend on that), plus any per-test values.
         if (/config\/sync-config\.json/.test(url)) {
+          dev.cfgFetches++;
+          if (dev.net.cfgFail) return new Response('nope', { status: 500 });
           let base = {}; try { base = await (await fetch(url, init)).json(); } catch (e) { /* use defaults */ }
-          return new Response(JSON.stringify({ ...base, customVerifyEmail: false, ...(syncConfig || {}) }), { status: 200, headers: { 'content-type': 'application/json' } });
+          return new Response(JSON.stringify({ ...base, customVerifyEmail: false, ...dev.cfg }), { status: 200, headers: { 'content-type': 'application/json', Date: new Date(Date.now() + dev.configDate).toUTCString() } });
         }
         const rec = isApi ? { url: url.replace(BASE, ''), method: init.method || 'GET' } : null;
         if (rec) calls.push(rec);

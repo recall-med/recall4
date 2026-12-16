@@ -98,3 +98,8 @@ END;
 -- Email links (1 hour) and send counters. No email address or one-time code is stored in readable form.
 CREATE TABLE IF NOT EXISTS email_links (id TEXT PRIMARY KEY, sealed TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS email_sends (k TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL, last INTEGER NOT NULL);
+
+-- Ops round: one row per global switch. `maintenance` holds {"on":bool,"from":<ms since 1970>|absent}; the API middleware reads it
+-- (cached 30 s per running instance) and answers 503 `maintenance` to everyone except administrators while it is on.
+CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+INSERT OR IGNORE INTO app_settings (key, value) VALUES ('maintenance', '{"on":false}');

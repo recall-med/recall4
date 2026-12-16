@@ -156,9 +156,11 @@ The question bank itself runs on any static host, including GitHub Pages. **Acco
 │   ├── css/
 │   │   ├── styles.css      All styles of the app (colours, fonts, the one scale value). Every length is rem
 │   │   ├── account.css     Account window, loading cover and notification colours
+│   │   ├── ops.css         Maintenance gate, dashboard notice, admin usage meters
 │   │   └── console.css     Admin dashboard only (class names start with rc-)
 │   └── js/
 │       ├── app.js          Main application controller and navigation
+│       ├── ops.js          Reads the ops switches in sync-config.json (High-load mode, notice, maintenance gate); loads before sync.js
 │       ├── sync.js         Cloud sync engine and account window (loads after exam.js)
 │       ├── layers.js       Pop-up windows: open/close motion, Back-button support, the confirmation window
 │       ├── auth.js         Firebase sign-in (loaded on demand by sync.js)
@@ -169,12 +171,12 @@ The question bank itself runs on any static host, including GitHub Pages. **Acco
 │
 ├── config/
 │   ├── modules.json        Site configuration, modules, subjects
-│   └── sync-config.json    Cloud sync on/off switch (cloudEnabled)
+│   └── sync-config.json    Cloud sync switch (cloudEnabled), quota switches, and the ops switches (highLoad, notice, maintenance: edit them from the admin System tab)
 │
 ├── functions/              Cloudflare Pages Functions (the /api backend)
 │   ├── _lib/               Shared code: auth, database, GitHub (incl. one-commit writes), admin change rules (adminops.js)
 │   └── api/                sync, session, account, reset and admin/ (summary, config, question, commit, students, retention)
-├── db/schema.sql           Database tables for Cloudflare D1
+├── db/schema.sql           Database tables for Cloudflare D1 (db/migrate-*.sql: one-off upgrades; newest migrate-ops-round.sql)
 ├── backend-tests/          Automated tests for the backend and the sync front end
 ├── BACKEND_GUIDE.md        How the backend works, how to extend it, project status
 │
@@ -462,6 +464,10 @@ Edit `config/modules.json`:
 
 Also update `<title>` in `index.html`.
 
+### Change the dashboard heading
+
+The two lines at the top of the students' dashboard are `dashboardTitle` and `dashboardSubtitle` in `config/modules.json`. Easiest: Admin dashboard, System tab, Dashboard heading card. An older file without these keys keeps the old words.
+
 ### Change colours
 
 Edit the CSS variables at the top of `assets/css/styles.css`:
@@ -609,6 +615,14 @@ Rules the interface follows. Keep them when you change anything.
 `admin.html` is for owners (`ADMIN_UIDS`) and admins made by an owner. Tabs: Overview, Content (modules, exam types, subjects, topics and questions, with Edit and Add and Remove, visibility switches and the Ongoing switch), Students (search, Remove, Unblock, make admin), Retention and System. **Edits are staged, not sent one by one.** Every change (a question edit, add or remove, a topic name, visibility, new topic or removal of a topic, a module's Ongoing and Visible switches, a Redline Data link) is added to a draft that is kept in this browser, so a refresh does not lose it. While the draft is not empty, a bar at the bottom of every tab says "Unsaved changes" with **Review**, **Discard** and **Save**. Review lists each change in words with an Undo each. **Save** sends the whole draft to `/api/admin/commit`, which records it as **one** commit on `main` (Cloudflare redeploys once). Discard asks first and throws everything away. Removing a topic (or a Last Year exam) deletes its data file in the same commit. Each exam type of a module has a "Redline Data link" row (Add, Edit, Remove; must start with `https://`). The dashboard re-reads the configuration and the list of files on GitHub every 15 seconds, marks a topic whose file was deleted there as "File missing" (with a Remove button), and drops unsaved changes for things that no longer exist. Closing or reloading the tab with unsaved changes shows the browser's leave warning. If another admin changed the same question in the meantime, the save is refused with a plain message and nothing is committed; your draft stays. It needs the encrypted Cloudflare variable `GITHUB_TOKEN`. The full setup, the D1 `ALTER TABLE` lines to run before uploading, the roles and the limits are in [BACKEND_GUIDE.md](BACKEND_GUIDE.md). The summary is read from small rollup tables and cached for 30 minutes; an "Updated N min ago" label sits next to Refresh, and during the 10 minutes after a recount the Refresh button shows a countdown (clicking it then only reloads the site content). Coming back to the tab does not redraw or re-download anything unless the content on GitHub really changed. The Students list is cached for 2 minutes and shows lifetime exam totals kept on each account. The question statistics in the Content tab load when that tab opens and are cached for an hour.
 
 ---
+
+### System tab: usage, High-load mode, notice, maintenance
+
+- **Usage card**: database reads and writes today, function requests today, builds this month, against the free limits (green under 50%, amber to 70%, red above). Needs the three Cloudflare variables in BACKEND_GUIDE 5n; without them it says what is missing.
+- **High-load mode** (slow or off) for the nights before exams: students keep studying, progress stays on their device and uploads afterwards.
+- **Dashboard notice**: replaces the dashboard heading with a short message, optionally ending by itself.
+- **Maintenance mode**: a full-screen page for students and a server stop, admins exempt. Scheduled or now; preview and a confirmation before it goes live. Do not use it during exam week unless you must.
+- Changes reach students about 2 minutes after the site updates (the settings file is part of the site).
 
 ## Troubleshooting
 

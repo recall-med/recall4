@@ -3,9 +3,14 @@
 // from the token only. An unverified token is refused here, before any route
 // (and so before touchUser) runs: unverified sign-ups create no D1 rows. The only exception is
 // /api/send-verification, which writes no user row and emails only the address inside the token.
+//
+// Order (do not change it): 1. verify the token, 2. maintenance mode (everyone but administrators gets 503 `maintenance` while the
+// switch in app_settings is on), 3. the email-verification rule. The maintenance check costs at most one row read per running
+// instance per 30 seconds and fails open (see _lib/maintenance.js).
 
 import { verifyClaims } from '../_lib/auth.js';
 import { HttpError, errorResponse } from '../_lib/http.js';
+import { readFlag, isActive, mayPass } from '../_lib/maintenance.js';
 
 export async function onRequest(context) {
   const { request, env, next, data } = context;
@@ -16,6 +21,9 @@ export async function onRequest(context) {
     // Signed-out routes: the reset email (rate limited) and trading an emailed token for its code.
     if (path === '/api/send-reset' || path === '/api/email-link') return await next();
     const claims = await verifyClaims(request, env);
+    if (isActive(await readFlag(env), Date.now()) && !(await mayPass(env, claims.sub))) {
+      throw new HttpError(503, 'maintenance', 'Recall is under maintenance. Your progress is saved on this device.');
+    }
     // The one route an UNVERIFIED person may call: asking for their own verification email (it only ever emails the token's address).
     const verifyRoute = path === '/api/send-verification';
     if (claims.email_verified !== true && !verifyRoute) {

@@ -1,6 +1,8 @@
 {
   "siteTitle": "Recall",
   "siteSubtitle": "Professional Medical Question Bank",
+  "dashboardTitle": "Welcome, Batch #4.",
+  "dashboardSubtitle": "By Your Professors.",
   "version": "2.0.0",
   "examSettings": {
     "defaultImmediateFeedback": false,

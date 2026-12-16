@@ -14,7 +14,7 @@
   "verifyLinkMode": "branded",
   "siteUrl": "https://recall-med.pages.dev",
   "highLoad": {
-    "on": false,
+    "on": true,
     "sync": "slow"
   },
   "notice": {

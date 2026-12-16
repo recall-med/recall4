@@ -1,0 +1,215 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "physiology",
+    "subSubject": "male_reproductive_system",
+    "totalQuestions": 17
+  },
+  "questions": [
+    {
+      "question": "What percentage of circulating plasma dihydrotestosterone (DHT) is directly synthesized by the testes?",
+      "options": [
+        "10%",
+        "20%",
+        "50%",
+        "80%"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. 20%",
+      "id": 1
+    },
+    {
+      "question": "Why is dihydrotestosterone (DHT) biologically more potent than testosterone in target tissues?",
+      "options": [
+        "Its plasma concentration is 10 times higher than testosterone",
+        "It circulates completely unbound to plasma proteins",
+        "DHT-receptor complexes are more stable than testosterone-receptor complexes",
+        "It is secreted directly in response to FSH"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. DHT-receptor complexes are more stable than testosterone-receptor complexes",
+      "id": 2
+    },
+    {
+      "question": "During fetal life, testosterone secretion by embryonic testes is primarily stimulated by:",
+      "options": [
+        "Fetal pituitary LH",
+        "Placental human chorionic gonadotropin (hCG)",
+        "Maternal estrogens",
+        "Fetal hypothalamic GnRH"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Placental human chorionic gonadotropin (hCG)",
+      "id": 3
+    },
+    {
+      "question": "Which statement accurately describes Gonadotropin-Releasing Hormone (GnRH) secretion in males?",
+      "options": [
+        "It is cyclic, peaking every 28 days",
+        "It is continuous rather than cyclic due to sexual differentiation of the hypothalamus",
+        "It acts via intracellular nuclear receptors to inhibit FSH",
+        "It is stimulated by high levels of circulating inhibin"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. It is continuous rather than cyclic due to sexual differentiation of the hypothalamus",
+      "id": 4
+    },
+    {
+      "question": "What is the primary mechanism by which the pampiniform plexus maintains optimal testicular temperature (~32°C)?",
+      "options": [
+        "Active vasoconstriction of the testicular artery",
+        "Counter-current heat exchange between warm arterial blood and cooler venous blood",
+        "Secretion of local vasodilator prostaglandins",
+        "Insulation via thick scrotal subcutaneous fat"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Counter-current heat exchange between warm arterial blood and cooler venous blood",
+      "id": 5
+    },
+    {
+      "question": "Which fraction of circulating testosterone in plasma is considered biologically active (free)?",
+      "options": [
+        "1–2%",
+        "33%",
+        "65%",
+        "98%"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. 1–2%",
+      "id": 6
+    },
+    {
+      "question": "Complete prepubertal testicular hypofunction (eunuchoidism) leads to taller adult stature primarily because of:",
+      "options": [
+        "Excessive growth hormone secretion",
+        "Delayed union (closure) of the epiphyses of long bones",
+        "Hyperthyroidism secondary to low testosterone",
+        "Increased calcium loss in urine"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Delayed union (closure) of the epiphyses of long bones",
+      "id": 7
+    },
+    {
+      "question": "In an azoospermic patient, what is the primary diagnostic purpose of performing a testicular biopsy?",
+      "options": [
+        "To measure 24-hour urinary 17-ketosteroids",
+        "To distinguish defective spermatogenesis from obstruction of the duct system",
+        "To evaluate hypothalamic GnRH pulse frequency",
+        "To determine plasma SHBG binding capacity"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. To distinguish defective spermatogenesis from obstruction of the duct system",
+      "id": 8
+    },
+    {
+      "question": "Which hormone promotes the early mitotic division of spermatogonia, explaining why its deficiency in pituitary dwarfism impairs spermatogenesis?",
+      "options": [
+        "Inhibin",
+        "Growth hormone (GH)",
+        "Dihydrotestosterone (DHT)",
+        "Prolactin"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Growth hormone (GH)",
+      "id": 9
+    },
+    {
+      "question": "How does thyroxine (T4) contribute to normal spermatogenesis?",
+      "options": [
+        "By stimulating Leydig cells to secrete estradiol",
+        "Via a stimulatory effect on general cell metabolism in the seminiferous tubules",
+        "By inhibiting hypothalamic GnIH secretion",
+        "By converting testosterone into 17-ketosteroids"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Via a stimulatory effect on general cell metabolism in the seminiferous tubules",
+      "id": 10
+    },
+    {
+      "question": "How do the cremasteric and dartos muscles respond during exposure to cold weather to protect spermatogenesis?",
+      "options": [
+        "They relax, drawing the testes further away from the abdominal wall",
+        "They contract, pulling the testes closer to the warm abdominal cavity",
+        "They vasodilate scrotal skin capillaries",
+        "They increase subcutaneous fat deposition in the scrotum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. They contract, pulling the testes closer to the warm abdominal cavity",
+      "id": 11
+    },
+    {
+      "question": "During which stage of fetal gestation does testosterone induce the descent of the testes into the scrotum?",
+      "options": [
+        "First trimester (weeks 1–12)",
+        "Fourth month of gestation",
+        "Last 2 months of gestation",
+        "Immediately after birth during the neonatal surge"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Last 2 months of gestation",
+      "id": 12
+    },
+    {
+      "question": "Which metabolic effect of testosterone explains the slight increase in extracellular fluid (ECF) volume observed at puberty?",
+      "options": [
+        "Increased aldosterone secretion from the adrenal medulla",
+        "Increased Na⁺ reabsorption in the distal convoluted tubules of the kidney",
+        "Decreased glomerular filtration rate via afferent arteriolar constriction",
+        "Stimulation of antidiuretic hormone (ADH) synthesis"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Increased Na⁺ reabsorption in the distal convoluted tubules of the kidney",
+      "id": 13
+    },
+    {
+      "question": "How does testosterone stimulate red blood cell (RBC) production in males?",
+      "options": [
+        "Direct mitotic stimulation of bone marrow megakaryocytes",
+        "Stimulating erythropoietin (EPO) secretion",
+        "Increasing intestinal iron and vitamin B12 absorption directly",
+        "Inhibiting splenic destruction of senescent erythrocytes"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Stimulating erythropoietin (EPO) secretion",
+      "id": 14
+    },
+    {
+      "question": "A 32-year-old man presenting with infertility is found to have azoospermia on semen analysis. A testicular biopsy shows intact seminiferous tubules with active spermatogenesis and normal Leydig cells. What does this finding indicate?",
+      "options": [
+        "Complete primary testicular failure (eunuchoidism)",
+        "Obstruction of the male reproductive duct system",
+        "Pituitary dwarfism due to growth hormone deficiency",
+        "Excess estrogen-to-androgen ratio causing testicular atrophy"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Obstruction of the male reproductive duct system",
+      "id": 15
+    },
+    {
+      "question": "A 48-year-old man with chronic liver disease and elevated aromatase activity presents with tender breast enlargement (gynecomastia) and decreased libido. What hormonal imbalance underlies his breast enlargement?",
+      "options": [
+        "Marked increase in plasma inhibin suppressing LH",
+        "Elevation in the plasma estrogen-to-androgen ratio",
+        "Excess DHT binding to mammary gland receptors",
+        "Loss of negative feedback from testosterone on FSH"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Elevation in the plasma estrogen-to-androgen ratio",
+      "id": 16
+    },
+    {
+      "question": "A 29-year-old man under prolonged severe psychological and physical stress presents with decreased libido and reduced fertility. Evaluation shows suppressed GnRH and gonadotropin secretion along with elevated prolactin. Which mechanism explains this presentation?",
+      "options": [
+        "Stress stimulates hypothalamic dopaminergic neurons to increase GnRH",
+        "Stress acts on the hypothalamus, decreasing dopamine and GnRH while increasing prolactin",
+        "Stress directly stimulates Sertoli cells to secrete excess inhibin",
+        "Stress increases testicular 5α-reductase activity to toxic levels"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Stress acts on the hypothalamus, decreasing dopamine and GnRH while increasing prolactin",
+      "id": 17
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "histology",
+    "subSubject": "thyroid_parathyroid_2",
+    "totalQuestions": 20
+  },
+  "questions": [
+    {
+      "question": "A 34-year-old patient undergoes thyroid surgery. Histological examination of the excised gland reveals spherical structures filled with eosinophilic material. These structures are lined by simple cuboidal cells with centrally located pale nuclei and basophilic cytoplasm. Which of the following is the primary function of these lining cells?",
+      "options": [
+        "Secretion of calcitonin into the bloodstream",
+        "Synthesis of thyroglobulin for storage in the follicular lumen",
+        "Production of parathyroid hormone",
+        "Secretion of melatonin into blood vessels",
+        "Formation of the reticular fiber network"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Synthesis of thyroglobulin for storage in the follicular lumen",
+      "id": 1
+    },
+    {
+      "question": "A thyroid biopsy from a patient with increased thyroid gland activity demonstrates follicles lined by tall columnar epithelial cells. Which of the following best explains this histological finding?",
+      "options": [
+        "The follicles are functionally inactive.",
+        "The follicles are undergoing reduced hormonal activity.",
+        "The follicles are highly active and synthesizing thyroid hormones.",
+        "The follicles are undergoing degeneration.",
+        "The follicles are predominantly lined by parafollicular cells."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. The follicles are highly active and synthesizing thyroid hormones.",
+      "id": 2
+    },
+    {
+      "question": "A histological section of the thyroid gland from a patient with reduced thyroid activity reveals follicles containing abundant colloid and lined by flattened epithelial cells. Which of the following best describes the functional state of these follicles?",
+      "options": [
+        "Highly active follicles",
+        "Moderately active follicles",
+        "Inactive follicles",
+        "Hyperplastic follicles",
+        "Follicles undergoing active endocytosis"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Inactive follicles",
+      "id": 3
+    },
+    {
+      "question": "During thyroid surgery, a histological specimen reveals large cells with pale cytoplasm located between follicular cells. These cells rest on the basement membrane but do not reach the follicular lumen. Which hormone is secreted by these cells?",
+      "options": [
+        "Thyroxine",
+        "Triiodothyronine",
+        "Calcitonin",
+        "Melatonin",
+        "Parathyroid hormone"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Calcitonin",
+      "id": 4
+    },
+    {
+      "question": "Electron microscopy of a thyroid follicular cell reveals prominent rough endoplasmic reticulum in its infranuclear region. Which cellular activity is most directly associated with this organelle?",
+      "options": [
+        "Synthesis of protein components of thyroglobulin",
+        "Intracellular digestion of reabsorbed colloid",
+        "Storage of calcium in the cytoplasm",
+        "Production of steroid hormones",
+        "Formation of extracellular reticular fibers"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Synthesis of protein components of thyroglobulin",
+      "id": 5
+    },
+    {
+      "question": "A researcher studies thyroid hormone formation in a follicular cell. Iodinated thyroglobulin has already been released into the follicular lumen and stored as colloid. Which process occurs next in the formation of thyroid hormones?",
+      "options": [
+        "Direct diffusion of intact thyroglobulin into the blood",
+        "Endocytosis of colloid back into follicular cells",
+        "Secretion of calcitonin into the follicular lumen",
+        "Conversion of thyroglobulin into melatonin",
+        "Formation of new thyroid follicles"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Endocytosis of colloid back into follicular cells",
+      "id": 6
+    },
+    {
+      "question": "Following endocytosis of colloid, a thyroid follicular cell contains intracellular vesicles that fuse with organelles responsible for enzymatic digestion of thyroglobulin. Which organelle performs this function?",
+      "options": [
+        "Golgi apparatus",
+        "Rough endoplasmic reticulum",
+        "Mitochondria",
+        "Lysosomes",
+        "Ribosomes"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Lysosomes",
+      "id": 7
+    },
+    {
+      "question": "Electron microscopy of a thyroid follicular cell demonstrates numerous microvilli projecting toward the follicular lumen, together with tight junctions between adjacent cells. Which surface of the cell contains these microvilli?",
+      "options": [
+        "Basal surface facing the basement membrane",
+        "Apical surface facing the colloid",
+        "Lateral surface facing adjacent follicular cells",
+        "Infranuclear surface facing the capillary",
+        "Surface facing the connective tissue capsule"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Apical surface facing the colloid",
+      "id": 8
+    },
+    {
+      "question": "A biopsy obtained during neck surgery demonstrates a gland composed of cells arranged in cords and clumps separated by numerous blood vessels. The tissue contains chief cells and oxyphil cells, with no colloid-filled follicles. Which gland is being examined?",
+      "options": [
+        "Thyroid gland",
+        "Pineal gland",
+        "Parathyroid gland",
+        "Pituitary gland",
+        "Adrenal gland"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Parathyroid gland",
+      "id": 9
+    },
+    {
+      "question": "A histological examination of parathyroid tissue reveals numerous polygonal cells with vesicular nuclei and pale-staining cytoplasm. Electron microscopy demonstrates abundant glycogen granules, rough endoplasmic reticulum, and a well-developed Golgi apparatus. Which cell type is being described?",
+      "options": [
+        "Oxyphil cells",
+        "Chief cells",
+        "Parafollicular cells",
+        "Pinealocytes",
+        "Interstitial cells"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Chief cells",
+      "id": 10
+    },
+    {
+      "question": "A pathologist examines a parathyroid specimen and identifies cells that are larger than the surrounding chief cells. These cells have polygonal shapes, small dark-staining nuclei, and deeply acidophilic cytoplasm. Which ultrastructural feature is expected in these cells?",
+      "options": [
+        "Numerous rounded mitochondria",
+        "Abundant glycogen with prominent RER",
+        "Numerous apical microvilli",
+        "Abundant colloid-containing vesicles",
+        "Extensive secretory processes directed toward the follicular lumen"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Numerous rounded mitochondria",
+      "id": 11
+    },
+    {
+      "question": "A histologist examines the supporting framework of a parathyroid gland. A special stain demonstrates a delicate network of fibers surrounding the cords and clumps of glandular cells. Which connective tissue component is responsible for this network?",
+      "options": [
+        "Elastic fibers",
+        "Dense collagen bundles",
+        "Reticular fibers",
+        "Smooth muscle fibers",
+        "Cartilaginous fibers"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Reticular fibers",
+      "id": 12
+    },
+    {
+      "question": "A congenital developmental study examines the origin of the pineal gland. The investigator identifies an embryonic projection arising from the wall of a brain ventricular cavity. From which structure does the pineal gland develop?",
+      "options": [
+        "Anterior wall of the fourth ventricle",
+        "Posterior wall of the third ventricle",
+        "Floor of the lateral ventricle",
+        "Roof of the fourth ventricle",
+        "Anterior wall of the third ventricle"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Posterior wall of the third ventricle",
+      "id": 13
+    },
+    {
+      "question": "Electron microscopy of a pineal gland specimen reveals large branched cells with numerous mitochondria, a small Golgi complex, RER, SER, secretory vesicles, and numerous cytoplasmic processes. Which cell type is most likely being examined?",
+      "options": [
+        "Interstitial cell",
+        "Chief cell",
+        "Oxyphil cell",
+        "Pinealocyte",
+        "Thyroid follicular cell"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Pinealocyte",
+      "id": 14
+    },
+    {
+      "question": "A researcher investigates the biochemical activity of the pineal gland and identifies a hormone produced by its principal secretory cells. Which precursor is used by these cells to synthesize this hormone?",
+      "options": [
+        "Thyroglobulin",
+        "Serotonin",
+        "Calcitonin",
+        "Glycogen",
+        "Iodinated thyroglobulin"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Serotonin",
+      "id": 15
+    },
+    {
+      "question": "A child presents with precocious puberty. Investigations suggest reduced pineal gland hormonal activity and decreased circulating melatonin. Which mechanism best explains this clinical finding?",
+      "options": [
+        "Increased melatonin stimulates LH and FSH secretion.",
+        "Reduced melatonin removes inhibition of gonadotropins.",
+        "Reduced melatonin increases calcitonin secretion.",
+        "Increased melatonin stimulates thyroid follicular activity.",
+        "Reduced melatonin inhibits gonadal development."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Reduced melatonin removes inhibition of gonadotropins.",
+      "id": 16
+    },
+    {
+      "question": "A laboratory investigates pineal gland activity in individuals exposed to different lighting conditions. Pinealocytes demonstrate reduced synthetic activity in subjects exposed to continuous bright light. Which condition would favor increased melatonin synthetic activity?",
+      "options": [
+        "Continuous bright illumination",
+        "Increased exposure to daylight",
+        "Prolonged exposure to artificial light",
+        "Darkness",
+        "Continuous exposure to ultraviolet light"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Darkness",
+      "id": 17
+    },
+    {
+      "question": "A histological section of the pineal gland demonstrates cells located among pinealocytes. These cells possess long cytoplasmic processes and resemble astrocytes of the central nervous system. Which cell type is being described?",
+      "options": [
+        "Pinealocytes",
+        "Chief cells",
+        "Interstitial cells",
+        "Oxyphil cells",
+        "Parafollicular cells"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Interstitial cells",
+      "id": 18
+    },
+    {
+      "question": "A 70-year-old patient undergoes brain imaging for an unrelated neurological complaint. A calcified structure is identified in the pineal region. Histological examination reveals extracellular calcified concretions that become more numerous and larger with advancing age. What is the name of these structures?",
+      "options": [
+        "Pineal colloid",
+        "Corpora arenacea",
+        "Reticular fibers",
+        "Corpora amylacea",
+        "Oxyphil inclusions"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Corpora arenacea",
+      "id": 19
+    },
+    {
+      "question": "During histological examination of a pineal gland specimen, a pathologist identifies a connective tissue capsule with thin septa extending inward from its surface. The gland is also supported by a delicate reticular fiber network. Which tissue forms the capsule of the pineal gland?",
+      "options": [
+        "Dense regular connective tissue",
+        "Hyaline cartilage",
+        "Pia mater",
+        "Skeletal muscle",
+        "Elastic cartilage"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Pia mater",
+      "id": 20
+    }
+  ]
+}

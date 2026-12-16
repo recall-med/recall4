@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "physiology",
+    "subSubject": "regulation_of_body_temperature",
+    "totalQuestions": 15
+  },
+  "questions": [
+    {
+      "question": "Which sensory pathway carries impulses from peripheral skin thermoreceptors to the thalamus and somatosensory cortex?",
+      "options": [
+        "Dorsal column–medial lemniscus pathway",
+        "Lateral spinothalamic tract",
+        "Anterior corticospinal tract",
+        "Spinocerebellar tract"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Lateral spinothalamic tract",
+      "id": 1
+    },
+    {
+      "question": "Stimulation of which hypothalamic region initiates heat-conserving and heat-producing responses during cold exposure?",
+      "options": [
+        "Preoptic area",
+        "Anterior hypothalamic nuclei",
+        "Posterior hypothalamic nuclei",
+        "Supraoptic nuclei"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Posterior hypothalamic nuclei",
+      "id": 2
+    },
+    {
+      "question": "Which pharmacological agent can abolish cold-induced shivering?",
+      "options": [
+        "Atropine",
+        "Curare",
+        "Bradykinin",
+        "Aldosterone"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Curare",
+      "id": 3
+    },
+    {
+      "question": "Cutaneous vasodilation during heat exposure is mediated by all of the following mechanisms EXCEPT:",
+      "options": [
+        "Inhibition of sympathetic vasoconstrictor centers in the posterior hypothalamus",
+        "Direct relaxing effect of heat on skin blood vessels",
+        "Release of bradykinin from activated sweat glands",
+        "Activation of sympathetic alpha-1 adrenergic fibers"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Activation of sympathetic alpha-1 adrenergic fibers",
+      "id": 4
+    },
+    {
+      "question": "Primary sweat secreted by the acini of eccrine sweat glands is initially:",
+      "options": [
+        "Strongly hypotonic",
+        "Isotonic with plasma",
+        "Hypertonic with high potassium",
+        "Completely free of sodium and chloride"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Isotonic with plasma",
+      "id": 5
+    },
+    {
+      "question": "Eccrine sweat glands are innervated by which type of autonomic nerve fibers?",
+      "options": [
+        "Sympathetic adrenergic fibers",
+        "Sympathetic cholinergic fibers",
+        "Parasympathetic cholinergic fibers",
+        "Somatic motor fibers"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Sympathetic cholinergic fibers",
+      "id": 6
+    },
+    {
+      "question": "After 6 weeks of acclimatization to hot weather, how do sweat rate and daily NaCl loss change compared to acute heat exposure?",
+      "options": [
+        "Sweat rate increases from 700 mL/h to 2000 mL/h, while NaCl loss drops from 15–30 g/day to 3–5 g/day",
+        "Sweat rate decreases to 300 mL/h, while NaCl loss rises to 30 g/day",
+        "Both sweat rate and NaCl loss remain unchanged",
+        "Sweat rate doubles, and NaCl loss doubles proportionally"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Sweat rate increases from 700 mL/h to 2000 mL/h, while NaCl loss drops from 15–30 g/day to 3–5 g/day",
+      "id": 7
+    },
+    {
+      "question": "What is the physiological explanation for 'cold sweat' occurring during fear or anxiety?",
+      "options": [
+        "Stimulation of the anterior hypothalamus by low core temperature",
+        "Emotional sympathetic discharge causing sweating simultaneous with cutaneous vasoconstriction",
+        "Excess thyroxine and cortisol secretion",
+        "Inhibition of eccrine ductal sodium reabsorption"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Emotional sympathetic discharge causing sweating simultaneous with cutaneous vasoconstriction",
+      "id": 8
+    },
+    {
+      "question": "Besides the skin, where are deep peripheral thermoreceptors located to monitor body core temperature?",
+      "options": [
+        "Skeletal muscle spindles and tendons",
+        "Abdominal viscera and spinal cord",
+        "Renal cortex and urinary bladder",
+        "Cerebral cortex and cerebellum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Abdominal viscera and spinal cord",
+      "id": 9
+    },
+    {
+      "question": "Why does profuse, rapid sweating result in sweat with a higher NaCl concentration than slow sweating?",
+      "options": [
+        "Aldosterone secretion is completely inhibited during exercise",
+        "Rapid fluid transit through the sweat duct leaves insufficient time for NaCl reabsorption",
+        "Primary sweat secreted by the acini becomes hypertonic at high flow rates",
+        "Sympathetic adrenergic fibers block ductal sodium channels"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Rapid fluid transit through the sweat duct leaves insufficient time for NaCl reabsorption",
+      "id": 10
+    },
+    {
+      "question": "How does increased appetite during cold weather contribute to heat production?",
+      "options": [
+        "By directly stimulating anterior hypothalamic warm receptors",
+        "By increasing Specific Dynamic Action (SDA) of food (thermic effect of feeding)",
+        "By inhibiting thyroid hormone deiodination",
+        "By inducing cutaneous vasodilation"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. By increasing Specific Dynamic Action (SDA) of food (thermic effect of feeding)",
+      "id": 11
+    },
+    {
+      "question": "In the limb counter-current heat exchange mechanism during cold exposure, heat is transferred:",
+      "options": [
+        "From cold venous blood to warm arterial blood",
+        "From warm arterial blood to adjacent cooler deep venous blood returning to the core",
+        "From superficial skin capillaries directly to the subcutaneous fat",
+        "From skeletal muscle to the epidermis via piloerection"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. From warm arterial blood to adjacent cooler deep venous blood returning to the core",
+      "id": 12
+    },
+    {
+      "question": "A factory worker is exposed to a hot environment (38°C) with very high relative humidity. Although he is sweating profusely, his body temperature continues to rise. Why is his sweating failing to cool him effectively?",
+      "options": [
+        "High humidity prevents sweat evaporation, and dribbling sweat without evaporation causes no heat loss",
+        "Eccrine sweat glands secrete hypertonic fluid at temperatures above 35°C",
+        "Sympathetic cholinergic nerves are inhibited when ambient temperature exceeds 37°C",
+        "Bradykinin causes severe cutaneous vasoconstriction in hot humid air"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. High humidity prevents sweat evaporation, and dribbling sweat without evaporation causes no heat loss",
+      "id": 13
+    },
+    {
+      "question": "A construction worker moves to a hot desert climate. During the first day, he sweats ~700 mL/h and loses 20 g/day of NaCl. Six weeks later, on a similarly hot day, he sweats ~2000 mL/h while losing only 4 g/day of NaCl. What accounts for this adaptation?",
+      "options": [
+        "Acclimatization increases sweat gland capacity and aldosterone enhances ductal NaCl reabsorption",
+        "Acclimatization stops ductal NaCl reabsorption to increase evaporative cooling",
+        "Sweat glands switch from cholinergic to adrenergic innervation",
+        "Core temperature set-point rises to 39.0°C during heat acclimatization"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Acclimatization increases sweat gland capacity and aldosterone enhances ductal NaCl reabsorption",
+      "id": 14
+    },
+    {
+      "question": "A medical student about to give an oral exam feels anxious and notices beads of sweat on her forehead and palms, yet her skin feels cool and clammy. Which physiological phenomenon is occurring?",
+      "options": [
+        "Fever caused by a raised hypothalamic set-point",
+        "'Cold sweat' from emotional sympathetic activation causing sweating alongside cutaneous vasoconstriction",
+        "Heat stroke due to failure of the posterior hypothalamus",
+        "Acclimatization to acute psychological stress"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. 'Cold sweat' from emotional sympathetic activation causing sweating alongside cutaneous vasoconstriction",
+      "id": 15
+    }
+  ]
+}

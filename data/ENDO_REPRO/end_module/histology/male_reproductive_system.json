@@ -1,0 +1,531 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "histology",
+    "subSubject": "male_reproductive_system",
+    "totalQuestions": 40
+  },
+  "questions": [
+    {
+      "question": "A 2-year-old boy is diagnosed with an undescended testis. His parents are informed that the testis normally descends from its retroperitoneal position into the scrotum during fetal development. What is the primary physiological advantage of this descent?",
+      "options": [
+        "Maintaining a lower temperature required for viable sperm production.",
+        "Increasing testosterone synthesis by interstitial Leydig cells.",
+        "Preventing immune exposure of haploid germ cells.",
+        "Promoting sperm maturation within the seminiferous tubules.",
+        "Providing mechanical support to the developing testicular tissue."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Maintaining a lower temperature required for viable sperm production.",
+      "id": 1
+    },
+    {
+      "question": "A 25-year-old man presents with painless scrotal swelling. Ultrasound demonstrates fluid accumulation within the potential space surrounding the testis. Histologically, this space is located between two layers of a serous membrane. Which structure is involved?",
+      "options": [
+        "The space between the tunica albuginea and tunica vasculosa.",
+        "The space between the seminiferous tubules and tunica propria.",
+        "The space between the parietal and visceral layers of tunica vaginalis.",
+        "The space between the fibrous septa of the testicular lobules.",
+        "The space between the rete testis and mediastinum testis."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. The space between the parietal and visceral layers of tunica vaginalis.",
+      "id": 2
+    },
+    {
+      "question": "During histological examination of a testis, a pathologist identifies a thickened posterior portion of the tunica albuginea. Fibrous septa extend from this region and divide the testicular parenchyma into incomplete lobules. What is the thickened posterior structure called?",
+      "options": [
+        "Tunica vaginalis.",
+        "Tunica vasculosa.",
+        "Tunica propria.",
+        "Mediastinum testis.",
+        "Spermatic fascia."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Mediastinum testis.",
+      "id": 3
+    },
+    {
+      "question": "A testicular biopsy demonstrates seminiferous tubules surrounded by contractile cells located in the peritubular connective tissue. These cells contribute to the movement of tubular contents. Which cells are responsible for this function?",
+      "options": [
+        "Sertoli cells.",
+        "Peritubular myoid cells.",
+        "Leydig cells.",
+        "Spermatogonia.",
+        "Endothelial cells."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Peritubular myoid cells.",
+      "id": 4
+    },
+    {
+      "question": "A histological section of a seminiferous tubule reveals small rounded cells resting directly on the basal lamina. These cells maintain the stem-cell population responsible for continuous sperm production. Which cells are being examined?",
+      "options": [
+        "Primary spermatocytes.",
+        "Secondary spermatocytes.",
+        "Spermatids.",
+        "Spermatozoa.",
+        "Spermatogonia."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Spermatogonia.",
+      "id": 5
+    },
+    {
+      "question": "A researcher studies spermatogenesis and identifies type B spermatogonia undergoing differentiation after puberty. Which cell type will develop directly from these cells?",
+      "options": [
+        "Primary spermatocytes.",
+        "Secondary spermatocytes.",
+        "Spermatids.",
+        "Spermatozoa.",
+        "Sertoli cells."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Primary spermatocytes.",
+      "id": 6
+    },
+    {
+      "question": "A testicular biopsy from an adult male reveals large rounded germ cells located at the middle level of the seminiferous epithelium. These cells contain duplicated DNA and are about to undergo the first meiotic division. Which cell type is being described?",
+      "options": [
+        "Spermatogonia.",
+        "Secondary spermatocytes.",
+        "Primary spermatocytes.",
+        "Spermatids.",
+        "Spermatozoa."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Primary spermatocytes.",
+      "id": 7
+    },
+    {
+      "question": "A histologist examines a seminiferous tubule and finds that a particular germ-cell population is rarely observed because the cells rapidly enter the next meiotic division. These cells are smaller than primary spermatocytes and contain a haploid number of chromosomes with duplicated DNA. Which cells are being examined?",
+      "options": [
+        "Spermatogonia.",
+        "Primary spermatocytes.",
+        "Spermatids.",
+        "Secondary spermatocytes.",
+        "Sertoli cells."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Secondary spermatocytes.",
+      "id": 8
+    },
+    {
+      "question": "A testicular biopsy reveals small rounded germ cells located close to the lumen of the seminiferous tubule and attached to the apical portions of Sertoli cells. Their nuclei contain 23 chromosomes with unreplicated DNA. Which developmental process will these cells undergo next?",
+      "options": [
+        "Mitotic division.",
+        "First meiotic division.",
+        "Second meiotic division.",
+        "Spermiogenesis.",
+        "Differentiation into type B spermatogonia."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Spermiogenesis.",
+      "id": 9
+    },
+    {
+      "question": "A patient with impaired sperm production undergoes testicular investigation. The researcher identifies a defect in the process responsible for converting rounded spermatids into elongated spermatozoa. Which process is affected?",
+      "options": [
+        "Spermatocytogenesis.",
+        "Spermiation.",
+        "Spermiogenesis.",
+        "Meiosis I.",
+        "Meiosis II."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Spermiogenesis.",
+      "id": 10
+    },
+    {
+      "question": "A testicular specimen reveals developing spermatids in which numerous small secretory granules have been produced by an intracellular organelle. These granules fuse to form a single large vesicle containing hydrolytic enzymes at one pole of the nucleus. Which structure is primarily responsible for producing these granules?",
+      "options": [
+        "Golgi apparatus.",
+        "Rough endoplasmic reticulum.",
+        "Lysosomes.",
+        "Mitochondria.",
+        "Centrioles."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Golgi apparatus.",
+      "id": 11
+    },
+    {
+      "question": "During examination of developing sperm cells, an electron micrograph shows a membranous vesicle spreading over the anterior half of the nucleus. Which stage of spermiogenesis is represented?",
+      "options": [
+        "Golgi phase.",
+        "Cap phase.",
+        "Acrosomal phase.",
+        "Maturation phase.",
+        "Spermiation phase."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cap phase.",
+      "id": 12
+    },
+    {
+      "question": "A patient undergoes investigation for infertility. Electron microscopy of developing sperm reveals an elongated, condensed nucleus, caudal displacement of cytoplasm, and formation of a mitochondrial sheath around the developing middle piece. Which stage of spermiogenesis is affected if these changes fail to occur?",
+      "options": [
+        "Golgi phase.",
+        "Cap phase.",
+        "Acrosomal phase.",
+        "Maturation phase.",
+        "Spermatogonial phase."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Acrosomal phase.",
+      "id": 13
+    },
+    {
+      "question": "A histological examination of the testis reveals mature spermatozoa being released into the lumen of seminiferous tubules. The surrounding Sertoli cells contain phagocytosed residual cytoplasm from developing sperm. Which stage of spermiogenesis is represented?",
+      "options": [
+        "Golgi phase.",
+        "Cap phase.",
+        "Acrosomal phase.",
+        "Maturation phase.",
+        "First meiotic division."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Maturation phase.",
+      "id": 14
+    },
+    {
+      "question": "A sperm sample is examined using electron microscopy. A defect is identified in the region extending from the neck to the annulus. This region normally contains an axoneme, nine outer dense fibers, and a mitochondrial sheath. Which part of the sperm is affected?",
+      "options": [
+        "Head.",
+        "Neck.",
+        "Middle piece.",
+        "Principal piece.",
+        "End piece."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Middle piece.",
+      "id": 15
+    },
+    {
+      "question": "A patient develops sperm-specific antibodies following disruption of the normal protective mechanism within the seminiferous tubules. The antibodies cause sperm agglutination and interfere with their interaction with the ovum. Which structure normally prevents this immune reaction?",
+      "options": [
+        "Tight junctions between adjacent Sertoli cells.",
+        "Gap junctions between spermatogonia.",
+        "Desmosomes between Leydig cells.",
+        "Basement membrane surrounding seminiferous tubules.",
+        "Endothelial junctions of testicular capillaries."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Tight junctions between adjacent Sertoli cells.",
+      "id": 16
+    },
+    {
+      "question": "A researcher examines the blood-testis barrier and divides the seminiferous epithelium into basal and adluminal compartments. A developing germ cell is located above the Sertoli–Sertoli tight junctions, close to the lumen. Which cell type is most likely present in this compartment?",
+      "options": [
+        "Spermatogonium.",
+        "Peritubular myoid cell.",
+        "Fibroblast.",
+        "Spermatid.",
+        "Endothelial cell."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Spermatid.",
+      "id": 17
+    },
+    {
+      "question": "A male patient has impaired spermatogenesis despite normal testosterone production by Leydig cells. Laboratory investigations reveal reduced production of a Sertoli-cell product responsible for binding testosterone within the seminiferous tubules. Which substance is deficient?",
+      "options": [
+        "Inhibin.",
+        "Androgen-binding protein.",
+        "Anti-Müllerian hormone.",
+        "Plasminogen activator.",
+        "Fructose."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Androgen-binding protein.",
+      "id": 18
+    },
+    {
+      "question": "A testicular biopsy reveals polyhedral endocrine cells located between seminiferous tubules and surrounded by fenestrated capillaries. Electron microscopy demonstrates abundant smooth endoplasmic reticulum, lipid droplets, and mitochondria with tubular cristae. Which hormone is primarily produced by these cells?",
+      "options": [
+        "Inhibin.",
+        "Androgen-binding protein.",
+        "Anti-Müllerian hormone.",
+        "Testosterone.",
+        "Fructose."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Testosterone.",
+      "id": 19
+    },
+    {
+      "question": "A 14-year-old boy presents with delayed development of secondary sexual characteristics. Investigations reveal reduced testosterone production. Which of the following functions of testosterone is particularly important during puberty?",
+      "options": [
+        "Formation of the blood-testis barrier.",
+        "Phagocytosis of residual sperm cytoplasm.",
+        "Initiation of sperm production and development of secondary sexual characteristics.",
+        "Absorption of excess fluid from seminiferous tubules.",
+        "Formation of the acrosomal vesicle."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Initiation of sperm production and development of secondary sexual characteristics.",
+      "id": 20
+    },
+    {
+      "question": "A histological section demonstrates a straight duct continuing directly from a seminiferous tubule. Its initial portion is lined exclusively by Sertoli cells, while the remaining portion is lined by simple cuboidal epithelium. Which structure is being examined?",
+      "options": [
+        "Rete testis.",
+        "Ductuli efferentes.",
+        "Epididymis.",
+        "Vas deferens.",
+        "Tubuli recti."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Tubuli recti.",
+      "id": 21
+    },
+    {
+      "question": "A testicular specimen reveals a network of interconnected channels within the mediastinum testis. The channels are lined by simple cuboidal or low columnar epithelium, with cells possessing a single apical cilium and short microvilli. Which structure is being examined?",
+      "options": [
+        "Tubuli recti.",
+        "Rete testis.",
+        "Ductuli efferentes.",
+        "Epididymis.",
+        "Ductus deferens."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Rete testis.",
+      "id": 22
+    },
+    {
+      "question": "A biopsy from the head of the epididymis reveals ductules lined by partially ciliated pseudostratified columnar epithelium. Each ductule is surrounded by a thin circular smooth muscle layer containing elastic fibers. Which structure is being examined?",
+      "options": [
+        "Tubuli recti.",
+        "Rete testis.",
+        "Ductuli efferentes.",
+        "Ductus deferens.",
+        "Ejaculatory duct."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Ductuli efferentes.",
+      "id": 23
+    },
+    {
+      "question": "A patient undergoes investigation for impaired sperm transport. Histological examination reveals damage to the ductules connecting the rete testis with the epididymis. In addition to transporting sperm, which important function of these ductules may be impaired?",
+      "options": [
+        "Production of testosterone.",
+        "Secretion of fructose.",
+        "Formation of the acrosome.",
+        "Reabsorption of most of the fluid secreted by seminiferous tubules.",
+        "Phagocytosis of residual sperm cytoplasm."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Reabsorption of most of the fluid secreted by seminiferous tubules.",
+      "id": 24
+    },
+    {
+      "question": "A patient undergoes surgery involving a crescent-shaped, highly convoluted tubular structure measuring approximately 6 meters in length. The structure lies along the superior and posterior surfaces of the testis and connects the efferent ductules to the vas deferens. Which structure is involved?",
+      "options": [
+        "Rete testis.",
+        "Tubuli recti.",
+        "Ejaculatory duct.",
+        "Seminal vesicle.",
+        "Epididymis."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Epididymis.",
+      "id": 25
+    },
+    {
+      "question": "A histological section of the epididymis shows tall columnar epithelial cells with basal oval nuclei and long apical stereocilia. These cells are involved in absorption and secretion. Which cells are being described?",
+      "options": [
+        "Principal cells.",
+        "Basal cells.",
+        "Sertoli cells.",
+        "Leydig cells.",
+        "Germ cells."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Principal cells.",
+      "id": 26
+    },
+    {
+      "question": "An electron microscopic examination of epididymal epithelium reveals small pyramidal cells with rounded, dense heterochromatic nuclei and scanty cytoplasm. These cells are thought to replace damaged epithelial cells. Which cells are being examined?",
+      "options": [
+        "Principal cells.",
+        "Basal cells.",
+        "Ciliated cells.",
+        "Goblet cells.",
+        "Leydig cells."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Basal cells.",
+      "id": 27
+    },
+    {
+      "question": "A researcher investigates the epididymal environment and identifies a reduction in substances normally secreted by its principal cells. These substances contribute to sperm maturation. Which group of substances is most likely deficient?",
+      "options": [
+        "Thyroglobulin, calcitonin and melatonin.",
+        "Testosterone, inhibin and anti-Müllerian hormone.",
+        "Collagen, elastin and reticular fibers.",
+        "Glycerophosphocholine, sialic acid and glycoproteins.",
+        "Fructose, citric acid and acid phosphatase."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Glycerophosphocholine, sialic acid and glycoproteins.",
+      "id": 28
+    },
+    {
+      "question": "A surgeon identifies a dilated portion of the vas deferens located behind the urinary bladder. This portion joins the excretory duct of an accessory gland before entering the prostate. Which structure is formed by this union?",
+      "options": [
+        "Rete testis.",
+        "Ductuli efferentes.",
+        "Ejaculatory duct.",
+        "Epididymal duct.",
+        "Prostatic duct."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Ejaculatory duct.",
+      "id": 29
+    },
+    {
+      "question": "A patient undergoes male genital duct biopsy. Histological examination reveals a thick muscular wall composed of three smooth muscle layers. The middle layer is circular, while the inner and outer layers are longitudinal. Which structure is being examined?",
+      "options": [
+        "Epididymis.",
+        "Rete testis.",
+        "Ejaculatory duct.",
+        "Seminal vesicle.",
+        "Vas deferens."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Vas deferens.",
+      "id": 30
+    },
+    {
+      "question": "A histological specimen from a male reproductive duct reveals simple columnar epithelium resting on an underlying lamina propria. No distinct muscular layer is identified. Anatomically, the duct passes through the prostate and opens into the prostatic urethra. Which structure is being examined?",
+      "options": [
+        "Vas deferens.",
+        "Epididymis.",
+        "Ejaculatory duct.",
+        "Seminal vesicle.",
+        "Ductuli efferentes."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Ejaculatory duct.",
+      "id": 31
+    },
+    {
+      "question": "A biopsy from an accessory reproductive gland reveals a mucosa lined by pseudostratified columnar epithelium. The tall epithelial cells are secretory, while the basal cells act as stem cells. The musculosa consists of inner circular and outer longitudinal smooth muscle layers. Which gland is being examined?",
+      "options": [
+        "Prostate gland.",
+        "Seminal vesicle.",
+        "Bulbourethral gland.",
+        "Thyroid gland.",
+        "Epididymis."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Seminal vesicle.",
+      "id": 32
+    },
+    {
+      "question": "A couple undergoes fertility investigations. Laboratory analysis reveals reduced fructose concentration in the seminal fluid. The physician suspects impaired secretion from an accessory sex gland. Which gland is most likely responsible for this finding?",
+      "options": [
+        "Prostate gland.",
+        "Bulbourethral gland.",
+        "Epididymis.",
+        "Seminal vesicle.",
+        "Testicular Leydig cells."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Seminal vesicle.",
+      "id": 33
+    },
+    {
+      "question": "A 60-year-old man undergoes surgical examination of the largest accessory sex gland. The gland is located immediately below the urinary bladder and surrounds the upper part of the urethra. Histologically, it contains numerous tubuloalveolar secretory units. Which gland is being examined?",
+      "options": [
+        "Seminal vesicle.",
+        "Bulbourethral gland.",
+        "Epididymis.",
+        "Vas deferens.",
+        "Prostate gland."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Prostate gland.",
+      "id": 34
+    },
+    {
+      "question": "A pathologist examines a prostate specimen and identifies the largest group of prostatic glands. These glands are located in the peripheral region, away from the urethra, and account for approximately 60% of the glandular tissue. They are lined by pseudostratified columnar epithelium. Which group of glands is being described?",
+      "options": [
+        "Mucosal glands.",
+        "Submucosal glands.",
+        "Main glands.",
+        "Bulbourethral glands.",
+        "Paraurethral glands of Littre."
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Main glands.",
+      "id": 35
+    },
+    {
+      "question": "A 75-year-old man undergoes histological examination of prostate tissue. The acinar lumina contain concentric, lamellated bodies formed by precipitation of secretions around fragmented cells, with partial calcification. What are these structures called?",
+      "options": [
+        "Corpora arenacea.",
+        "Corpora amylacea.",
+        "Acrosomal granules.",
+        "Reinke's crystalloids.",
+        "Residual bodies."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Corpora amylacea.",
+      "id": 36
+    },
+    {
+      "question": "A patient has impaired prostatic secretion. Seminal fluid analysis reveals reduced alkalinity, potentially compromising sperm survival in the environment of the female genital tract. Which normal function of prostatic secretion is impaired?",
+      "options": [
+        "Providing fructose as the main energy source for sperm.",
+        "Producing testosterone to initiate spermatogenesis.",
+        "Absorbing excess fluid from seminiferous tubules.",
+        "Neutralizing the acidity of the vaginal tract.",
+        "Producing the acrosomal enzymes required for ovum penetration."
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Neutralizing the acidity of the vaginal tract.",
+      "id": 37
+    },
+    {
+      "question": "A patient presents with impaired lubrication of the penile urethra. Histological examination of the accessory gland responsible for mucus secretion reveals paired compound tubuloalveolar glands located within the urogenital diaphragm at the root of the penis. Which glands are affected?",
+      "options": [
+        "Seminal vesicles.",
+        "Prostatic glands.",
+        "Glands of Littre.",
+        "Epididymal glands.",
+        "Bulbourethral glands of Cowper."
+      ],
+      "answer": 4,
+      "explanation": "Correct answer: E. Bulbourethral glands of Cowper.",
+      "id": 38
+    },
+    {
+      "question": "A histological cross-section of the penis demonstrates three erectile bodies. The ventral erectile body surrounds the penile urethra and expands distally to form the glans penis. Which structure is being described?",
+      "options": [
+        "Corpus spongiosum.",
+        "Corpus cavernosum.",
+        "Tunica albuginea.",
+        "Prepuce.",
+        "Spermatic cord."
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Corpus spongiosum.",
+      "id": 39
+    },
+    {
+      "question": "A histological examination of the scrotal wall reveals thin, wrinkled skin supported by a thin layer of smooth muscle. The patient has impaired contraction of this muscle, resulting in reduced wrinkling of the scrotal skin. Which muscle is affected?",
+      "options": [
+        "Cremaster muscle.",
+        "Dartos muscle.",
+        "External oblique muscle.",
+        "Internal oblique muscle.",
+        "Peritubular myoid muscle."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Dartos muscle.",
+      "id": 40
+    }
+  ]
+}

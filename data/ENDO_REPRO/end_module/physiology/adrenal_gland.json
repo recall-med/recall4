@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "physiology",
+    "subSubject": "adrenal_gland",
+    "totalQuestions": 23
+  },
+  "questions": [
+    {
+      "question": "Which zone of the adrenal cortex is the primary site of cortisol synthesis?",
+      "options": [
+        "Zona glomerulosa",
+        "Zona fasciculata",
+        "Zona reticularis",
+        "Adrenal medulla"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Zona fasciculata",
+      "id": 1
+    },
+    {
+      "question": "How does cortisol affect amino acid transport and protein metabolism across body tissues?",
+      "options": [
+        "Stimulates protein synthesis in skeletal muscle and skin",
+        "Inhibits amino acid uptake into all extrahepatic cells while promoting hepatic gluconeogenesis",
+        "Decreases plasma amino acid and blood urea levels",
+        "Enhances insulin sensitivity in muscle tissue"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Inhibits amino acid uptake into all extrahepatic cells while promoting hepatic gluconeogenesis",
+      "id": 2
+    },
+    {
+      "question": "Chronic excess of cortisol causes osteoporosis through which combination of mechanisms?",
+      "options": [
+        "Increased intestinal Ca²⁺ absorption and decreased renal Ca²⁺ excretion",
+        "Decreased GIT Ca²⁺ absorption, reduced bone Ca²⁺ deposition, and increased urinary Ca²⁺ loss",
+        "Direct stimulation of osteoblast matrix synthesis",
+        "Suppression of parathyroid hormone and vitamin D activation only"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Decreased GIT Ca²⁺ absorption, reduced bone Ca²⁺ deposition, and increased urinary Ca²⁺ loss",
+      "id": 3
+    },
+    {
+      "question": "What effect does cortisol have on circulating white blood cell counts?",
+      "options": [
+        "Increases lymphocytes, eosinophils, and basophils",
+        "Decreases lymphocytes, eosinophils, and basophils, while increasing neutrophils",
+        "Decreases all leukocyte lineages equally",
+        "Increases basophils and decreases RBCs and platelets"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Decreases lymphocytes, eosinophils, and basophils, while increasing neutrophils",
+      "id": 4
+    },
+    {
+      "question": "The anti-allergic effect of glucocorticoids is largely attributed to:",
+      "options": [
+        "Direct blockade of peripheral H1 histamine receptors",
+        "Inhibition of intracellular histamine synthesis in mast cells and basophils",
+        "Stimulation of IgE antibody production",
+        "Destabilization of leukocyte lysosomal membranes"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Inhibition of intracellular histamine synthesis in mast cells and basophils",
+      "id": 5
+    },
+    {
+      "question": "What type of nerve fibers innervate the chromaffin cells of the adrenal medulla?",
+      "options": [
+        "Postganglionic sympathetic adrenergic fibers",
+        "Preganglionic sympathetic cholinergic fibers (via the greater splanchnic nerves)",
+        "Preganglionic parasympathetic fibers (via the vagus nerve)",
+        "Somatic myelinated alpha fibers"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Preganglionic sympathetic cholinergic fibers (via the greater splanchnic nerves)",
+      "id": 6
+    },
+    {
+      "question": "How does intravenous injection of adrenaline affect respiration?",
+      "options": [
+        "Immediate hyperventilation followed by prolonged bronchoconstriction",
+        "Brief reflex apnea (due to blood pressure rise) followed by increased respiratory rate/depth and bronchodilation",
+        "Direct depression of the medullary respiratory center",
+        "Bronchoconstriction mediated by beta-2 receptors"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Brief reflex apnea (due to blood pressure rise) followed by increased respiratory rate/depth and bronchodilation",
+      "id": 7
+    },
+    {
+      "question": "Which effect on smooth muscle is produced by sympathetic catecholamines?",
+      "options": [
+        "Contraction of bronchial smooth muscle and relaxation of sphincters",
+        "Relaxation of gastrointestinal and urinary bladder walls with contraction of sphincters and dilator pupillae",
+        "Relaxation of the splenic capsule and erector pili muscles",
+        "Contraction of stomach wall and relaxation of radial iris fibers"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Relaxation of gastrointestinal and urinary bladder walls with contraction of sphincters and dilator pupillae",
+      "id": 8
+    },
+    {
+      "question": "Which of the following is a physiological action of Adrenomedullin (ADM)?",
+      "options": [
+        "Increases peripheral vascular resistance and blood pressure",
+        "Stimulates aldosterone and insulin secretion",
+        "Decreases peripheral vascular resistance, promotes natriuresis, and inhibits thirst and salt appetite",
+        "Enhances pro-inflammatory cytokine release"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Decreases peripheral vascular resistance, promotes natriuresis, and inhibits thirst and salt appetite",
+      "id": 9
+    },
+    {
+      "question": "Hyperglycemia induced by excessive glucocorticoid secretion (adrenal diabetes) results from:",
+      "options": [
+        "Increased hepatic gluconeogenesis and decreased peripheral tissue glucose uptake",
+        "Excessive pancreatic insulin secretion and enhanced muscle glycogen synthesis",
+        "Inhibition of adipose tissue lipolysis",
+        "Decreased hepatic glycogen storage"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Increased hepatic gluconeogenesis and decreased peripheral tissue glucose uptake",
+      "id": 10
+    },
+    {
+      "question": "Which receptor subtypes bind Adrenomedullin (ADM) to mediate its biological effects?",
+      "options": [
+        "Alpha-1 and Beta-2 adrenergic receptors",
+        "Specific ADM1 & ADM2 receptors and the non-specific CGRP1 receptor",
+        "Intracellular nuclear mineralocorticoid receptors",
+        "Muscarinic M2 and M3 receptors"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Specific ADM1 & ADM2 receptors and the non-specific CGRP1 receptor",
+      "id": 11
+    },
+    {
+      "question": "Acute hemorrhage triggers adrenaline secretion from the adrenal medulla primarily via:",
+      "options": [
+        "Hypothalamic glucoreceptors",
+        "Carotid sinus baroreceptors stimulating the medullary adrenaline-secreting center",
+        "Anterior hypothalamic warmth-sensitive neurons",
+        "Direct action of cortisol on chromaffin cells"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Carotid sinus baroreceptors stimulating the medullary adrenaline-secreting center",
+      "id": 12
+    },
+    {
+      "question": "A 45-year-old patient with chronic excess cortisol secretion presents with elevated fasting blood glucose, muscle wasting, and increased blood urea. Which combination of cortisol actions explains these findings?",
+      "options": [
+        "Increased peripheral glucose uptake, inhibited proteolysis, and decreased gluconeogenesis",
+        "Stimulated hepatic gluconeogenesis, decreased tissue glucose uptake, increased protein catabolism, and amino acid delivery to the liver",
+        "Enhanced insulin sensitivity in skeletal muscle and suppressed lipolysis",
+        "Increased amino acid uptake into muscle cells and reduced blood urea"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Stimulated hepatic gluconeogenesis, decreased tissue glucose uptake, increased protein catabolism, and amino acid delivery to the liver",
+      "id": 13
+    },
+    {
+      "question": "A 56-year-old woman taking long-term high-dose glucocorticoids for an autoimmune disorder develops vertebral compression fractures and a history of a peptic ulcer. How do glucocorticoids contribute to both complications?",
+      "options": [
+        "They increase Ca²⁺ absorption and decrease gastric acid secretion",
+        "They decrease intestinal Ca²⁺ absorption/bone deposition/increase urinary Ca²⁺ loss, while increasing gastric acidity and delaying healing",
+        "They stimulate osteoblast bone formation and accelerate mucosal cell turnover",
+        "They cause severe hypokalemic alkalosis that dissolves bone mineral"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. They decrease intestinal Ca²⁺ absorption/bone deposition/increase urinary Ca²⁺ loss, while increasing gastric acidity and delaying healing",
+      "id": 14
+    },
+    {
+      "question": "A trauma patient suffers acute hemorrhage with a sudden drop in arterial blood pressure. Which reflex pathway stimulates the adrenal medulla to secrete adrenaline and help restore blood pressure?",
+      "options": [
+        "Hypothalamic glucoreceptors stimulate the adrenal medulla directly",
+        "Carotid sinus pressure receptors send afferents to the medullary adrenaline-secreting center, increasing adrenaline secretion and cardiac output",
+        "Anterior hypothalamic thermoreceptors activate greater splanchnic parasympathetic fibers",
+        "Renin directly binds to chromaffin cells to release adrenaline"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Carotid sinus pressure receptors send afferents to the medullary adrenaline-secreting center, increasing adrenaline secretion and cardiac output",
+      "id": 15
+    },
+    {
+      "question": "According to the 'permease hypothesis' of aldosterone action, aldosterone-induced proteins primarily:",
+      "options": [
+        "Increase passive luminal membrane permeability of distal tubular cells to Na⁺ (via ENaC)",
+        "Block basolateral Na⁺/K⁺-ATPase pumps",
+        "Increase apical permeability to chloride ions exclusively",
+        "Inhibit mitochondrial ATP synthesis"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Increase passive luminal membrane permeability of distal tubular cells to Na⁺ (via ENaC)",
+      "id": 16
+    },
+    {
+      "question": "Where along the nephron does aldosterone exert its primary sodium-retaining and potassium-secreting effects?",
+      "options": [
+        "Proximal convoluted tubule",
+        "Thin descending limb of Loop of Henle",
+        "Distal convoluted tubules and collecting ducts",
+        "Glomerular capillaries"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Distal convoluted tubules and collecting ducts",
+      "id": 17
+    },
+    {
+      "question": "According to the 'metabolic hypothesis' of aldosterone action, aldosterone-induced proteins stimulate Na⁺ transport by:",
+      "options": [
+        "Increasing substrate oxidation to generate ATP for the basolateral Na⁺/K⁺ pump",
+        "Closing apical potassium channels (ROMK)",
+        "Inhibiting carbonic anhydrase in intercalated cells",
+        "Decreasing cellular transcription of mRNA"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Increasing substrate oxidation to generate ATP for the basolateral Na⁺/K⁺ pump",
+      "id": 18
+    },
+    {
+      "question": "Besides the kidneys, how does aldosterone act on sweat glands, salivary glands, and the gastrointestinal tract?",
+      "options": [
+        "Increases Na⁺ and Cl⁻ secretion into saliva, sweat, and stool",
+        "Enhances Na⁺ and Cl⁻ reabsorption, lowering Na⁺ content in sweat and saliva and increasing intestinal water absorption",
+        "Blocks water absorption in the colon",
+        "Has no receptors outside the renal collecting duct"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Enhances Na⁺ and Cl⁻ reabsorption, lowering Na⁺ content in sweat and saliva and increasing intestinal water absorption",
+      "id": 19
+    },
+    {
+      "question": "A 38-year-old man presents with muscle weakness, hypotension, dehydration, hyponatremia, and hyperkalemia due to primary adrenal insufficiency with aldosterone deficiency. Which renal process is impaired?",
+      "options": [
+        "Proximal tubular glucose reabsorption",
+        "Distal convoluted tubule and collecting duct Na⁺ reabsorption in exchange for K⁺ and H⁺",
+        "Glomerular filtration of plasma proteins",
+        "Loop of Henle counter-current water excretion"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Distal convoluted tubule and collecting duct Na⁺ reabsorption in exchange for K⁺ and H⁺",
+      "id": 20
+    },
+    {
+      "question": "A patient on a low-sodium diet develops a 10% decrease in plasma Na⁺ concentration and activation of the renin-angiotensin system. How do these changes regulate aldosterone secretion?",
+      "options": [
+        "Both low plasma Na⁺ and Angiotensin II directly stimulate zona glomerulosa cells to secrete aldosterone",
+        "Both low plasma Na⁺ and Angiotensin II inhibit aldosterone secretion",
+        "Only high plasma Na⁺ stimulates the zona glomerulosa",
+        "Angiotensin II acts solely by blocking ACTH receptors on the adrenal cortex"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Both low plasma Na⁺ and Angiotensin II directly stimulate zona glomerulosa cells to secrete aldosterone",
+      "id": 21
+    },
+    {
+      "question": "A patient with chronic heart failure has elevated atrial pressure and high circulating Atrial Natriuretic Factor (ANF). How does ANF affect the renin-angiotensin-aldosterone axis?",
+      "options": [
+        "ANF stimulates renin secretion and increases zona glomerulosa responsiveness",
+        "ANF inhibits aldosterone and renin secretion in a negative feedback manner and reduces zona glomerulosa responsiveness",
+        "ANF converts cortisol into aldosterone in the zona fasciculata",
+        "ANF increases Na⁺ and Cl⁻ absorption in the colon"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. ANF inhibits aldosterone and renin secretion in a negative feedback manner and reduces zona glomerulosa responsiveness",
+      "id": 22
+    },
+    {
+      "question": "A 27-year-old athlete training in warm weather is found to have low sodium concentration in his sweat and saliva along with enhanced intestinal Na⁺ and water absorption. Which hormone's extrarenal actions explain these findings?",
+      "options": [
+        "Aldosterone",
+        "Inhibin",
+        "Adrenomedullin",
+        "Growth hormone"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Aldosterone",
+      "id": 23
+    }
+  ]
+}

@@ -220,6 +220,8 @@ const App = {
     const next    = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('dqb_theme', next);
+    const bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.content = next === 'dark' ? '#0c1117' : '#f0f4f9';
     this._applyThemeIcon(next);
   },
 

@@ -27,6 +27,27 @@ function walk(dir, out = []) {
   return out.sort();
 }
 
+// Install manifest (PWA). WARNINGS ONLY: a manifest typo must never block a deploy. Never throws.
+export function manifestWarnings(root) {
+  const out = [], file = 'manifest.webmanifest';
+  try {
+    const at = (f) => path.join(root, f);
+    if (!fs.existsSync(at(file))) {
+      if (fs.existsSync(at('index.html')) && fs.readFileSync(at('index.html'), 'utf8').includes(file)) out.push({ file, msg: 'is linked from index.html but does not exist' });
+      return out;
+    }
+    let m; try { m = parse(fs.readFileSync(at(file), 'utf8')); } catch (e) { out.push({ file, msg: 'is not valid JSON, so the app cannot be installed' }); return out; }
+    for (const k of ['name', 'start_url', 'display']) if (!m || !m[k]) out.push({ file, msg: 'has no "' + k + '"' });
+    const icons = m && Array.isArray(m.icons) ? m.icons : [];
+    if (!icons.length) out.push({ file, msg: 'has no icons' });
+    for (const i of icons) {
+      const src = String((i && i.src) || '').replace(/^\//, '');
+      if (!src || !fs.existsSync(at(src))) out.push({ file, msg: 'icon is missing: ' + (src || '(no src)') });
+    }
+  } catch (e) { out.push({ file, msg: 'could not be checked (' + String((e && e.message) || e).slice(0, 90) + ')' }); }
+  return out;
+}
+
 // Returns { errors: [{ file, msg }], warnings: [{ file, msg }], checked: { config, data } }. Never throws.
 export function validateRepo(root) {
   const errors = [], warnings = [];
@@ -68,6 +89,7 @@ export function validateRepo(root) {
     }
     for (const f of seen) if (!listed.has(f)) warn(f, 'is not listed in config/modules.json, so students cannot see it');
   }
+  warnings.unshift(...manifestWarnings(root));
   return { errors, warnings, checked: { config: cfgFiles.length, data: dataFiles.length } };
 }
 

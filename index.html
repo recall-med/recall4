@@ -29,7 +29,9 @@
   <!-- SEO & Social -->
   <title>Recall</title>
   <meta name="description" content="Professional medical question bank for anatomy, physiology, biochemistry, and histology." />
-  <meta name="theme-color" content="#1B3A6B" />
+  <!-- Status-bar colour of the installed app: follows the app theme (--bg), set by the script below and by App._toggleTheme -->
+  <meta name="theme-color" content="#f0f4f9" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 
   <!-- Open Graph -->
   <meta property="og:title"       content="Recall" />
@@ -48,6 +50,7 @@
     (function() {
       var t = localStorage.getItem('dqb_theme') || 'light';
       document.documentElement.setAttribute('data-theme', t);
+      document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0c1117' : '#f0f4f9';
     })();
   </script>
 

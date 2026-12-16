@@ -624,6 +624,15 @@ Rules the interface follows. Keep them when you change anything.
 - **Maintenance mode**: a full-screen page for students and a server stop, admins exempt. Scheduled or now; preview and a confirmation before it goes live. Do not use it during exam week unless you must.
 - Changes reach students about 2 minutes after the site updates (the settings file is part of the site).
 
+## Install as an app
+
+Recall can be installed from Chrome or Brave (menu, "Install app" or "Add to Home screen"). It opens in its own window without the browser bar. Remove any old shortcut first, or the old icon stays.
+
+- Files: `manifest.webmanifest` and `icons/`. `assets/images/Offical logo.png` is the source art and is never edited.
+- To change an icon, export it under a new version name (`-v2`) and update the manifest, so caches cannot keep the old one.
+- The status bar follows the app theme (light or dark).
+- There is no service worker: the app still needs a connection.
+
 ## Bad-file protection and the watchdog
 
 Every setting file (`config/*.json`) and question file (`data/**/*.json`) is checked by one shared schema (`functions/_lib/schema.mjs`):
@@ -698,7 +707,8 @@ Planned:
 - [ ] Question difficulty tags
 - [ ] Notes on individual questions
 - [ ] PDF export of results
-- [ ] Offline PWA support (service worker)
+- [x] Install as an app (manifest and icons; see "Install as an app")
+- [ ] Offline support (service worker)
 - [ ] Resume an in-progress exam on another device
 - [ ] Past-attempt review
 

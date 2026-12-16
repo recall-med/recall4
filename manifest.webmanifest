@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Recall",
+  "short_name": "Recall",
+  "description": "Medical question bank.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f0f4f9",
+  "background_color": "#f0f4f9",
+  "icons": [
+    { "src": "/icons/icon-any-192-v1.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-any-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192-v1.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

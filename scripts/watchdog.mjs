@@ -155,6 +155,8 @@ export async function runChecks(ctx) {
   const out = [];
   const rr = validateRepo(ctx.root);
   out.push(rr.errors.length ? res('repo-files', 'fail', rr.errors.length + ' problem(s): ' + rr.errors.slice(0, 3).map((x) => x.file + ' ' + x.msg).join('; '), rr.errors.map((x) => 'repo-files:' + x.file)) : res('repo-files', 'ok', rr.checked.config + ' config and ' + rr.checked.data + ' question files in the repository are fine'));
+  const mw = rr.warnings.filter((x) => x.file === 'manifest.webmanifest');
+  out.push(mw.length ? res('manifest', 'warn', mw.slice(0, 3).map((x) => x.file + ' ' + x.msg).join('; ')) : res('manifest', 'ok', 'install manifest and its icons are fine'));
   const live = await loadLive(ctx);
   out.push(live.errors.length ? res('live-config', 'fail', live.errors.slice(0, 3).join('; '), live.keys) : res('live-config', 'ok', 'both live settings files pass the schema'));
   try { const r = await get(ctx, ctx.site + '/'); out.push(r.status === 200 && /<html/i.test(r.text) ? res('site', 'ok', 'home page answers') : res('site', 'fail', 'home page answered HTTP ' + r.status)); }

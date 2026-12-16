@@ -16,6 +16,8 @@ Static front end on Cloudflare Pages (auto-deploy from `main`). Firebase Auth (S
 ## 2. Baseline (work from here)
 ```
 cd backend-tests && npm install
+node pwa.mjs                    # PWA manifest, icons, favicon snapshot: expect 22 passed (needs no install)
+node watchdog.mjs               # expect 118 passed
 node run.mjs                    # backend: expect 416 passed, 0 failed after the ops round (329 before it; 317 earlier, 315 before the 2026-12-14 email build; 309 before the 2026-12-12 email fixes, 305 before the 2026-12-11 email fixes, 294 before the quota follow-up, 253 before the quota round)
 node quota.mjs                  # quota meter on a seeded 183,000-exam database (about 90 s): expect 49 passed, 0 failed after the ops round (44 before it, 37 before the quota follow-up)
 node run-frontend.mjs           # front end, all parts: expect 843 passed, 0 failed after the ops round (761 before it; 757 after round N2, 672 after N1, 506 before it; 504 before the 2026-12-12 email fixes, 492 before the 2026-12-11 email fixes, 467 before the quota round)
@@ -681,3 +683,12 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - Phone dashboard (owner request in this round): `.dashboard__heading` wrapper (also in the skeleton), `flex:1 1 0; min-width:0`; quick buttons `align-self:flex-start`; notice icon top-aligned. Measured at 390 px: buttons stay at the same spot for normal, short and long notice.
 - NOT verified: a real failed preview build on a test branch (owner step 5), the GitHub-side behaviour of the workflow (cache restore/save, failed-run email), Telegram.
 - Next (not started): owner steps 1-5 of BACKEND_GUIDE 5o, then a look at the first real watchdog run.
+
+## 32. Round log (2026-12-16, PWA round: install and app icon; BUILT, not yet on a phone)
+- Design: plan v3 section 23. Details: BACKEND_GUIDE 5p. No service worker, server or D1 change.
+- Baseline on main before the round: backend 424, quota 49, watchdog 118, sync 56, import 23, account 131, admin 134, nav 85, pages 332, ops 83; 0 failed. (These replace the older counts in section 2.)
+- New: `manifest.webmanifest`, `icons/` (4 files), `backend-tests/pwa.mjs`. Changed: `index.html`, `assets/js/app.js` (theme-color on toggle), `scripts/validate-config.mjs`, `scripts/watchdog.mjs`, docs.
+- Decisions: no second apple-touch-icon (the existing one already fits the spec); `theme-color` now follows `--bg` instead of navy.
+- Owner steps: upload, then run the phone checklist in plan section 23. Open: Google sign-in inside the installed app is unverified; fallback `sw.js` only if a browser offers no Install.
+
+- After the round, every suite was run one part per call: the baseline counts above unchanged, plus pwa 22. 0 failed.

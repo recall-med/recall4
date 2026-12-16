@@ -440,6 +440,16 @@ Owner requirement (plan section 21): be told when a setting or JSON file is bad 
 
 **Phone dashboard fix (same round, owner request).** The heading block (`.dashboard__heading`) may shrink and wrap, and the two round buttons are top-right (`align-self:flex-start`), so a long notice goes onto more lines and the buttons do not move or drop to their own row. Measured at 390 px: the buttons stay at the same position with the normal heading, a short notice and a long one, with no sideways overflow.
 
+## 5p. PWA round: install and app icon (2026-12-16)
+
+- `manifest.webmanifest` (linked from `index.html` only): standalone, `id`/`start_url`/`scope` = `/`, colours = light `--bg` #f0f4f9 (also the splash).
+- Icons: `any` 192 (a byte copy of `favicon-192.png`) and 512 (same crop and corners, from the logo); `maskable` 192 and 512 (the full logo, no padding). Farthest point of the mark is 0.32 of the width from the centre; the safe zone allows 0.40. Never use `"any maskable"`.
+- `apple-touch-icon` and the favicon links are unchanged.
+- `theme-color` is one meta tag set from the app theme (head script and `App._toggleTheme`), because the theme is a toggle, not the system setting. Values are `--bg`: #f0f4f9 light, #0c1117 dark. It replaced #1B3A6B, which also tints the phone browser's address bar.
+- `?cloud=1` is stored in `localStorage`, so an app installed from the same browser should keep it (not verified on a phone).
+- Checks: `validate-config.mjs` and the watchdog warn about a bad manifest or missing icon; they never fail for it. Tests: `node backend-tests/pwa.mjs`.
+- No service worker, server or D1 change. 0 function requests added.
+
 ## 6. Recipes for adding features
 
 **Add a new endpoint.** Create `functions/api/<name>.js` exporting `onRequest({request, env, data})`. The middleware already verifies the token and gives you `data.uid`. Copy the shape of `functions/api/account.js`: check the method, validate the body, run D1 queries with `.bind(...)` (never string-concatenate input), return `json(...)`, and wrap everything in `try/catch` that returns `errorResponse(err)`. Add it to the "must be refused without a token" list and write tests in `backend-tests/run.mjs`.

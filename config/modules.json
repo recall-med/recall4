@@ -433,13 +433,24 @@
           "histology": [
             {
               "id": "thyroid_parathyroid_2",
-              "label": "Thyroid & Parathyroid 2",
-              "professor": "Dr. Sally Selim",
-              "hidden": true
+              "label": "Thyroid & Parathyroid",
+              "professor": "Dr. Sally Selim"
             },
             {
               "id": "male_reproductive_system",
               "label": "Male Reproductive System",
+              "professor": "Dr. Sally Selim"
+            },
+            {
+              "id": "lecture_extra_thyroid_parathyroid",
+              "label": "Lecture Extra: Thyroid & Parathyroid",
+              "professor": "Dr. Maha Zayed",
+              "hidden": true
+            },
+            {
+              "id": "extra_testis",
+              "label": "Extra: Testis",
+              "professor": "Prof. Hala Soliman",
               "hidden": true
             }
           ]

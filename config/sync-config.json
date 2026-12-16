@@ -13,7 +13,27 @@
   "adminStudentsCacheMinutes": 2,
   "verifyLinkMode": "branded",
   "siteUrl": "https://recall-med.pages.dev",
-  "highLoad": { "on": false, "sync": "slow" },
-  "notice": { "on": false, "title": { "en": "" }, "subtitle": { "en": "" } },
-  "maintenance": { "on": false, "mode": "now", "title": { "en": "" }, "message": { "en": "" } }
+  "highLoad": {
+    "on": false,
+    "sync": "slow"
+  },
+  "notice": {
+    "on": false,
+    "title": {
+      "en": "This is a Test"
+    },
+    "subtitle": {
+      "en": "Blah Blah Blah"
+    }
+  },
+  "maintenance": {
+    "on": false,
+    "mode": "now",
+    "title": {
+      "en": ""
+    },
+    "message": {
+      "en": ""
+    }
+  }
 }

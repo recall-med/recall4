@@ -18,7 +18,7 @@
     "sync": "slow"
   },
   "notice": {
-    "on": true,
+    "on": false,
     "title": {
       "en": "This is a Test"
     },

@@ -438,8 +438,7 @@
           "biochemistry": [
             {
               "id": "general_biochemistry",
-              "label": "General Biochemistry",
-              "hidden": true
+              "label": "General Biochemistry"
             }
           ],
           "histology": [

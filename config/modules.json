@@ -438,7 +438,8 @@
           "biochemistry": [
             {
               "id": "general_biochemistry",
-              "label": "General Biochemistry"
+              "label": "General Biochemistry",
+              "professor": "Dr. Haidy Zidan"
             }
           ],
           "histology": [

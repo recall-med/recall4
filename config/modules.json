@@ -411,7 +411,13 @@
           "histology": []
         },
         "end_module": {
-          "anatomy": [],
+          "anatomy": [
+            {
+              "id": "glands_week_1_2",
+              "label": "Glands - Week 1 & 2",
+              "hidden": true
+            }
+          ],
           "physiology": [
             {
               "id": "adrenal_gland",

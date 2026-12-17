@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "anatomy",
+    "subSubject": "glands_week_1_2",
+    "totalQuestions": 23
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "A 45-year-old woman undergoes thyroidectomy for a multinodular goiter. After surgery, she develops persistent hoarseness of voice. Which nerve is most likely injured?",
+      "options": [
+        "Hypoglossal nerve",
+        "Recurrent laryngeal nerve",
+        "External laryngeal",
+        "Phrenic nerve"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. External laryngeal"
+    },
+    {
+      "id": 2,
+      "question": "During thyroidectomy, the surgeon ligates the superior thyroid artery close to the apex of the thyroid lobe. Which nerve is protected by this procedure?",
+      "options": [
+        "Recurrent laryngeal nerve",
+        "Vagus nerve",
+        "Hypoglossal nerve",
+        "External laryngeal nerve"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. External laryngeal nerve"
+    },
+    {
+      "id": 3,
+      "question": "A 35-year-old woman presents with an anterior neck swelling that moves upward during swallowing. Which structure is responsible for this movement?",
+      "options": [
+        "Suspensory ligament of Berry",
+        "True capsule of the thyroid gland",
+        "Carotid sheath",
+        "Ansa cervicalis"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Suspensory ligament of Berry"
+    },
+    {
+      "id": 4,
+      "question": "During a tracheostomy, the surgeon encounters the isthmus of the thyroid gland. Which tracheal rings are normally related to its posterior surface?",
+      "options": [
+        "First and second rings",
+        "Fourth, fifth and sixth rings",
+        "Second, third and fourth rings",
+        "Sixth and seventh rings"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Second, third and fourth rings"
+    },
+    {
+      "id": 5,
+      "question": "During thyroid surgery, the inferior thyroid vein is accidentally injured. Into which vessel does this vein normally drain according to the curriculum?",
+      "options": [
+        "External jugular vein",
+        "Left brachiocephalic vein",
+        "Internal jugular vein",
+        "Azygos vein"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Left brachiocephalic vein"
+    },
+    {
+      "id": 6,
+      "question": "A 42-year-old man with a pituitary adenoma complains of progressive loss of vision in the temporal fields of both eyes. Which structure is compressed by the tumor?",
+      "options": [
+        "Optic tract",
+        "Optic radiation",
+        "Optic chiasma",
+        "Oculomotor nerve"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Optic chiasma"
+    },
+    {
+      "id": 7,
+      "question": "A patient with a pituitary adenoma undergoes transsphenoidal surgery. Which air sinus lies directly inferior to the pituitary gland?",
+      "options": [
+        "Sphenoid air sinus",
+        "Frontal air sinus",
+        "Maxillary air sinus",
+        "Ethmoidal air sinus"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Sphenoid air sinus"
+    },
+    {
+      "id": 8,
+      "question": "MRI of a patient with a pituitary macroadenoma reveals lateral extension of the tumor. Which structure is most likely involved?",
+      "options": [
+        "Optic chiasma",
+        "Dorsum sellae",
+        "Tuberculum sellae",
+        "Cavernous sinus"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Cavernous sinus"
+    },
+    {
+      "id": 9,
+      "question": "A lesion damages the vascular connection carrying hypothalamic releasing factors to the anterior pituitary gland. Which vascular system is affected?",
+      "options": [
+        "Cerebral arterial circle",
+        "Vertebrobasilar arterial system",
+        "Hypothalamo-hypophyseal portal system",
+        "Hepatic portal system"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Hypothalamo-hypophyseal portal system"
+    },
+    {
+      "id": 10,
+      "question": "During abdominal CT examination, a pyramidal endocrine gland is identified near the upper pole of the right kidney. Which structure is described?",
+      "options": [
+        "Left suprarenal gland",
+        "Pancreas",
+        "Right suprarenal gland",
+        "Spleen"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Right suprarenal gland"
+    },
+    {
+      "id": 11,
+      "question": "During right adrenalectomy, the surgeon identifies a short suprarenal vein before ligating it. Into which vessel does this vein drain?",
+      "options": [
+        "Right renal vein",
+        "Inferior vena cava",
+        "Portal vein",
+        "Superior mesenteric vein"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Inferior vena cava"
+    },
+    {
+      "id": 12,
+      "question": "A surgeon performing left adrenalectomy identifies the left suprarenal vein. Which vessel receives its venous drainage?",
+      "options": [
+        "Inferior vena cava",
+        "Splenic vein",
+        "Left gonadal vein",
+        "Left renal vein"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Left renal vein"
+    },
+    {
+      "id": 13,
+      "question": "During abdominal angiography, an artery supplying the middle part of the suprarenal gland is identified. From which artery does the middle suprarenal artery arise?",
+      "options": [
+        "Abdominal aorta",
+        "Renal artery",
+        "Inferior phrenic artery",
+        "Celiac trunk"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Abdominal aorta"
+    },
+    {
+      "id": 14,
+      "question": "A woman undergoing investigation for infertility is found to have bilateral obstruction of the ampullae of the uterine tubes. Which process is most directly affected?",
+      "options": [
+        "Implantation",
+        "Fertilization",
+        "Gastrulation",
+        "Formation of the amniotic cavity"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Fertilization"
+    },
+    {
+      "id": 15,
+      "question": "During in vitro fertilization (IVF), a spermatozoon fails to release the enzymes necessary for penetration of the zona pellucida. Which process is defective?",
+      "options": [
+        "Cleavage",
+        "Cortical reaction",
+        "Implantation",
+        "Acrosomal reaction"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Acrosomal reaction"
+    },
+    {
+      "id": 16,
+      "question": "During an IVF procedure, examination of a developing embryo on the third day after fertilization reveals a solid mass of 16 blastomeres surrounded by the zona pellucida. What is this developmental stage?",
+      "options": [
+        "Morula",
+        "Blastocyst",
+        "Zygote",
+        "Bilaminar germ disc"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Morula"
+    },
+    {
+      "id": 17,
+      "question": "Following fertilization, an abnormality allows more than one spermatozoon to penetrate the oocyte. Which mechanism has failed?",
+      "options": [
+        "Capacitation",
+        "Cleavage",
+        "Cortical and zona reactions",
+        "Acrosomal reaction"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Cortical and zona reactions"
+    },
+    {
+      "id": 18,
+      "question": "A pregnant woman presents with severe lower abdominal pain and vaginal bleeding. Ultrasound reveals an extrauterine gestational sac. What is the most common site of extrauterine implantation?",
+      "options": [
+        "Ovary",
+        "Uterine tube",
+        "Mesentery",
+        "Abdominal peritoneum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Uterine tube"
+    },
+    {
+      "id": 19,
+      "question": "Examination of an embryo during the second week reveals that the embryoblast has differentiated into two distinct cellular layers. Which layers form the bilaminar germ disc?",
+      "options": [
+        "Ectoderm and mesoderm",
+        "Cytotrophoblast and syncytiotrophoblast",
+        "Mesoderm and endoderm",
+        "Epiblast and hypoblast"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Epiblast and hypoblast"
+    },
+    {
+      "id": 20,
+      "question": "During examination of an early embryo, a small cavity is observed developing within the epiblast. Which structure will this cavity form?",
+      "options": [
+        "Amniotic cavity",
+        "Primary yolk sac",
+        "Chorionic cavity",
+        "Blastocyst cavity"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Amniotic cavity"
+    },
+    {
+      "id": 21,
+      "question": "An embryologist examines the primary yolk sac of an early embryo. Which structure forms its floor?",
+      "options": [
+        "Epiblast",
+        "Amnioblasts",
+        "Heuser’s membrane",
+        "Cytotrophoblast"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Heuser’s membrane"
+    },
+    {
+      "id": 22,
+      "question": "At the end of the second week of development, a cavity appears within the extraembryonic mesoderm, dividing it into somatic and splanchnic layers. Which cavity is described?",
+      "options": [
+        "Amniotic cavity",
+        "Extraembryonic coelom",
+        "Neural canal",
+        "Secondary yolk sac"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Extraembryonic coelom"
+    },
+    {
+      "id": 23,
+      "question": "Examination of chorionic villi on day 13 of development reveals a central core of cytotrophoblast surrounded by syncytiotrophoblast. Which type of chorionic villi is described?",
+      "options": [
+        "Secondary chorionic villi",
+        "Tertiary chorionic villi",
+        "Mature chorionic villi",
+        "Primary chorionic villi"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Primary chorionic villi"
+    }
+  ]
+}

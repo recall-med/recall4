@@ -429,7 +429,13 @@
               "professor": "Dr. Eman Abdelraouf"
             }
           ],
-          "biochemistry": [],
+          "biochemistry": [
+            {
+              "id": "general_biochemistry",
+              "label": "General Biochemistry",
+              "hidden": true
+            }
+          ],
           "histology": [
             {
               "id": "thyroid_parathyroid_2",

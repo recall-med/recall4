@@ -1,0 +1,647 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "anatomy",
+    "subSubject": "general_end_anatomy",
+    "totalQuestions": 53
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "During pelvic surgery in a 52-year-old woman, a nerve supplying the pelvic surface of levator ani is identified. Which spinal nerve provides this supply?",
+      "options": [
+        "S4",
+        "S2",
+        "L5",
+        "S1"
+      ],
+      "answer": 0,
+      "explanation": "S4 The handout describes S4 as supplying the pelvic surface of levator ani."
+    },
+    {
+      "id": 2,
+      "question": "A 45-year-old woman is asked to contract her pelvic floor immediately before coughing. Which function of levator ani is being assessed?",
+      "options": [
+        "Relaxing the anorectal junction during straining",
+        "Supporting pelvic viscera against increased intra-abdominal pressure",
+        "Producing lateral rotation of the femur",
+        "Increasing the downward displacement of pelvic viscera"
+      ],
+      "answer": 1,
+      "explanation": "Levator ani supports the pelvic viscera and resists their descent as intra-abdominal pressure rises."
+    },
+    {
+      "id": 3,
+      "question": "Following a perineal operation, a patient develops weakness of the perineal surface of levator ani while its pelvic surface innervation is preserved. Which nerve branch is most likely injured?",
+      "options": [
+        "Obturator nerve",
+        "Nerve to obturator internus",
+        "Inferior gluteal nerve",
+        "Perineal branch of the pudendal nerve"
+      ],
+      "answer": 3,
+      "explanation": "The module describes the perineal surface of levator ani as supplied by the perineal branch of the pudendal nerve."
+    },
+    {
+      "id": 4,
+      "question": "On pelvic imaging of a 29-year-old woman, the uterine body bends anteriorly at the isthmus relative to the cervix. What is the anatomical term for this relationship?",
+      "options": [
+        "Retroflexion",
+        "Anteversion",
+        "Anteflexion",
+        "Retroversion"
+      ],
+      "answer": 2,
+      "explanation": "Anteflexion describes the anterior bend of the uterine body relative to the cervical axis."
+    },
+    {
+      "id": 5,
+      "question": "A patient has fluid collecting in the peritoneal recess between the posterior uterus, upper vagina and rectum. Which recess is demonstrated?",
+      "options": [
+        "Rectouterine pouch (pouch of Douglas)",
+        "Uterovesical pouch",
+        "Paravesical fossa",
+        "Ovarian fossa"
+      ],
+      "answer": 0,
+      "explanation": "The peritoneum reflected from the posterior uterus and upper vagina onto the rectum forms the rectouterine pouch."
+    },
+    {
+      "id": 6,
+      "question": "A 58-year-old multiparous woman presents with uterine prolapse. Examination suggests failure of a major fascial support extending from the cervix and lateral vaginal fornix to the pelvic side wall. Which ligament is weakened?",
+      "options": [
+        "Broad ligament of the uterus",
+        "Suspensory ligament of the ovary",
+        "Round ligament of the uterus",
+        "Cardinal (transverse cervical) ligament"
+      ],
+      "answer": 3,
+      "explanation": "The cardinal ligament joins the cervix and lateral vaginal fornix to the pelvic wall and is a principal ligamentous support of the uterus."
+    },
+    {
+      "id": 7,
+      "question": "During surgery for a groin swelling in a 32-year-old woman, a fibromuscular cord passing through the inguinal canal toward the labium majus is identified. Which structure is it?",
+      "options": [
+        "Round ligament of the uterus",
+        "Ligament of the ovary",
+        "Cardinal ligament",
+        "Suspensory ligament of the ovary"
+      ],
+      "answer": 0,
+      "explanation": "The round ligament passes from the uterine fundus through the inguinal canal to the labium majus."
+    },
+    {
+      "id": 8,
+      "question": "During laparoscopy, a surgeon identifies the ovary suspended from the posterior aspect of the broad ligament by a short peritoneal fold. What is this fold called?",
+      "options": [
+        "Round ligament",
+        "Mesosalpinx",
+        "Mesometrium",
+        "Mesovarium"
+      ],
+      "answer": 3,
+      "explanation": "The mesovarium attaches the ovary to the posterior layer of the broad ligament."
+    },
+    {
+      "id": 9,
+      "question": "In a 42-year-old woman undergoing removal of an ovarian mass, the vascular pedicle extending between the ovary and lateral pelvic wall is identified. Which ligament contains this pedicle?",
+      "options": [
+        "Ligament of the ovary",
+        "Suspensory ligament of the ovary",
+        "Round ligament of the uterus",
+        "Cardinal ligament"
+      ],
+      "answer": 1,
+      "explanation": "The suspensory ligament extends between the ovary and pelvic wall and conveys ovarian vessels."
+    },
+    {
+      "id": 10,
+      "question": "Angiography in a patient with an ovarian vascular lesion identifies an artery arising directly from the abdominal aorta rather than the internal iliac artery. Which vessel is it?",
+      "options": [
+        "Uterine artery",
+        "Ovarian artery",
+        "Obturator artery",
+        "Vaginal artery"
+      ],
+      "answer": 1,
+      "explanation": "The ovarian arteries arise directly from the abdominal aorta, unlike the listed internal iliac branches."
+    },
+    {
+      "id": 11,
+      "question": "A 36-year-old woman has selective obstruction of a vein at its junction with the left renal vein. Imaging shows venous congestion of the left ovary, whereas drainage from the right ovary is unaffected. Which venous arrangement best explains the finding?",
+      "options": [
+        "Both ovarian veins drain into their respective renal veins.",
+        "Left ovarian vein drains into the IVC; right ovarian vein drains into the right renal vein.",
+        "Both ovarian veins drain directly into the IVC.",
+        "Left ovarian vein drains into the left renal vein; right ovarian vein drains into the IVC."
+      ],
+      "answer": 3,
+      "explanation": "The normal left ovarian vein drains into the left renal vein, while the right ovarian vein enters the inferior vena cava (IVC)."
+    },
+    {
+      "id": 12,
+      "question": "During hysterosalpingography, contrast first enters the short portion of the uterine tube that traverses the uterine wall. Which portion is this?",
+      "options": [
+        "Isthmus",
+        "Infundibulum",
+        "Ampulla",
+        "Intramural part"
+      ],
+      "answer": 3,
+      "explanation": "The intramural segment passes through the uterine wall and opens into the uterine cavity."
+    },
+    {
+      "id": 13,
+      "question": "A 30-year-old woman has scarring of the funnel-shaped lateral end of the uterine tube, including its fingerlike projections. Which function is most directly affected?",
+      "options": [
+        "Maintenance of cervical competence",
+        "Implantation of the embryo into the endometrium",
+        "Capture of the ovulated oocyte",
+        "Secretion of ovarian steroid hormones"
+      ],
+      "answer": 2,
+      "explanation": "The infundibular fimbriae help collect the oocyte released from the ovary"
+    },
+    {
+      "id": 14,
+      "question": "A 28-year-old woman with tubal ectopic pregnancy has a gestational sac in the widest portion of the tube. Which segment contains the sac?",
+      "options": [
+        "Intramural part",
+        "Ampulla",
+        "Isthmus",
+        "Infundibulum"
+      ],
+      "answer": 1,
+      "explanation": "The ampulla is the widest part of the uterine tube and the usual site of fertilization."
+    },
+    {
+      "id": 15,
+      "question": "In a woman undergoing tubal surgery, the narrow segment immediately lateral to the uterine wall is found to be obstructed. The intramural opening remains patent. Which segment is obstructed?",
+      "options": [
+        "Intramural part",
+        "Ampulla",
+        "Isthmus",
+        "Infundibulum"
+      ],
+      "answer": 2,
+      "explanation": "The isthmus is the narrow part of the uterine tube immediately lateral to the uterus."
+    },
+    {
+      "id": 16,
+      "question": "Selective loss of uterine arterial inflow reduces perfusion to most of a uterine tube, but its lateral quarter retains perfusion. Which arterial source accounts for the preserved blood supply?",
+      "options": [
+        "Obturator artery",
+        "Superior vesical artery",
+        "Vaginal artery",
+        "Ovarian artery"
+      ],
+      "answer": 3,
+      "explanation": "According to the handout, the uterine artery supplies the medial three-quarters of the tube and the ovarian artery supplies the lateral quarter."
+    },
+    {
+      "id": 17,
+      "question": "A newborn has congenital abnormalities involving the stapes and the muscles of facial expression. Which pharyngeal arch gives rise to both structures?",
+      "options": [
+        "Fourth arch",
+        "Third arch",
+        "Second arch",
+        "First arch"
+      ],
+      "answer": 2,
+      "explanation": "The second pharyngeal arch contributes the stapes and muscles of facial expression; its nerve is the facial nerve."
+    },
+    {
+      "id": 18,
+      "question": "A developmental defect affects the laryngeal muscle that tenses the vocal folds, while most other intrinsic laryngeal muscles develop normally. Which arch and nerve are associated with the affected muscle?",
+      "options": [
+        "Fourth arch and superior laryngeal nerve",
+        "Third arch and glossopharyngeal nerve",
+        "Sixth arch and recurrent laryngeal nerve",
+        "Second arch and facial nerve"
+      ],
+      "answer": 0,
+      "explanation": "Cricothyroid is a fourth-arch derivative supplied by the external branch of the superior laryngeal nerve; most other intrinsic laryngeal muscles arise from the sixth arch."
+    },
+    {
+      "id": 19,
+      "question": "A newborn is found to have absent or severely hypoplastic thymic tissue together with absent inferior parathyroid glands. Disturbed development of which pharyngeal pouch best explains this combination?",
+      "options": [
+        "Third pouch",
+        "Fourth pouch",
+        "Second pouch",
+        "First pouch"
+      ],
+      "answer": 0,
+      "explanation": "The third pouch gives rise to most of the thymus and the inferior parathyroid glands."
+    },
+    {
+      "id": 20,
+      "question": "A newborn has congenital atresia of the external auditory meatus, but the auditory tube and middle-ear lining are normally developed. Which embryonic structure is most directly implicated?",
+      "options": [
+        "Second pharyngeal pouch",
+        "First pharyngeal pouch",
+        "Second pharyngeal cleft",
+        "First pharyngeal cleft"
+      ],
+      "answer": 3,
+      "explanation": "The first cleft forms the external auditory meatus; the first pouch contributes to the middle ear and auditory tube."
+    },
+    {
+      "id": 21,
+      "question": "A 17-year-old has a painless cystic swelling along the anterior border of sternocleidomastoid below the angle of the mandible. A trainee proposes that persistence of the first pharyngeal cleft caused the swelling. Which alternative explanation is most consistent with its position?",
+      "options": [
+        "Failure of fusion of the mandibular processes",
+        "Failure of obliteration of the cervical sinus",
+        "Persistence of the tubotympanic recess",
+        "Failure of descent of the inferior parathyroid glands"
+      ],
+      "answer": 1,
+      "explanation": "A lateral branchial cyst in this region classically results from persistence of the cervical sinus after the second arch overgrows the lower clefts."
+    },
+    {
+      "id": 22,
+      "question": "During pelvic angiography, the internal iliac artery bifurcates close to the upper margin of the greater sciatic foramen. Which vessel is normally a branch of its posterior division?",
+      "options": [
+        "Internal pudendal artery",
+        "Inferior gluteal artery",
+        "Obturator artery",
+        "Iliolumbar artery"
+      ],
+      "answer": 3,
+      "explanation": "The posterior division gives the iliolumbar, lateral sacral and superior gluteal arteries."
+    },
+    {
+      "id": 23,
+      "question": "In a newborn, pelvic angiography demonstrates a patent proximal portion of the fetal umbilical artery supplying the upper part of the urinary bladder. Which named artery represents this persistent portion?",
+      "options": [
+        "Superior vesical artery",
+        "Middle rectal artery",
+        "Obturator artery",
+        "Inferior vesical artery"
+      ],
+      "answer": 0,
+      "explanation": "The superior vesical artery arises from the patent proximal segment of the umbilical artery and supplies the upper bladder."
+    },
+    {
+      "id": 24,
+      "question": "A patient undergoing surgery for a pelvic fracture develops bleeding from a vessel entering the thigh through the obturator canal. Which internal iliac branch is most likely involved?",
+      "options": [
+        "Iliolumbar artery",
+        "Inferior gluteal artery",
+        "Obturator artery",
+        "Superior gluteal artery"
+      ],
+      "answer": 2,
+      "explanation": "The obturator artery leaves the pelvis through the obturator canal."
+    },
+    {
+      "id": 25,
+      "question": "During a hysterectomy, a surgeon identifies an internal iliac branch crossing superior to the ureter near the lateral vaginal fornix. Which artery is being identified?",
+      "options": [
+        "Uterine artery",
+        "Vaginal artery",
+        "Superior vesical artery",
+        "Middle rectal artery"
+      ],
+      "answer": 0,
+      "explanation": "The uterine artery crosses above the ureter near the lateral vaginal fornix, then ascends along the uterine margin."
+    },
+    {
+      "id": 26,
+      "question": "An angiogram following pelvic trauma shows absent flow in the superior gluteal, iliolumbar and lateral sacral arteries. Flow in the obturator and inferior gluteal arteries is preserved. Which arterial segment is most likely injured?",
+      "options": [
+        "Posterior division of the internal iliac artery",
+        "Anterior division of the internal iliac artery",
+        "Main internal iliac artery proximal to bifurcation",
+        "Internal pudendal artery"
+      ],
+      "answer": 0,
+      "explanation": "The three compromised arteries arise from the posterior division; the preserved vessels belong to the anterior division"
+    },
+    {
+      "id": 27,
+      "question": "In an IVF laboratory, spermatozoa undergo removal of the glycoprotein coat covering their heads before fertilization. Which process is represented?",
+      "options": [
+        "Acrosomal reaction",
+        "Cortical reaction",
+        "Capacitation",
+        "Cleavage"
+      ],
+      "answer": 2,
+      "explanation": "Capacitation involves removal of the sperm surface coat and prepares sperm for fertilization."
+    },
+    {
+      "id": 28,
+      "question": "During IVF, a spermatozoon reaches the zona pellucida but fails to release enzymes from its acrosomal cap. Which event is directly impaired?",
+      "options": [
+        "Formation of the male pronucleus after entry",
+        "Mitotic cleavage of the zygote",
+        "Differentiation of the embryoblast",
+        "Penetration of the zona pellucida"
+      ],
+      "answer": 3,
+      "explanation": "Acrosomal enzymes assist penetration of the zona pellucida before membrane fusion."
+    },
+    {
+      "id": 29,
+      "question": "An embryologist observes fertilization by more than one spermatozoon despite successful entry of the first sperm. Failure of which oocyte response most directly explains this finding?",
+      "options": [
+        "Capacitation",
+        "Completion of the first meiotic division",
+        "Acrosomal reaction",
+        "Cortical and zona reactions"
+      ],
+      "answer": 3,
+      "explanation": "Following sperm entry, cortical and zona changes make the zona resistant to additional sperm and prevent polyspermy."
+    },
+    {
+      "id": 30,
+      "question": "Three days after fertilization, an IVF embryo consists of approximately 16 blastomeres enclosed by an intact zona pellucida without a fluid-filled cavity. Which developmental stage is present?",
+      "options": [
+        "Morula",
+        "Blastocyst",
+        "Zygote",
+        "Bilaminar germ disc"
+      ],
+      "answer": 0,
+      "explanation": "Approximately day 3, a 16-cell solid morula forms; the blastocyst subsequently develops a fluid-filled cavity."
+    },
+    {
+      "id": 31,
+      "question": "A day-6 embryo has a normal embryoblast, trophoblast and blastocyst cavity but remains entirely enclosed by an intact zona pellucida. Which developmental event is most likely to be impaired?",
+      "options": [
+        "Fusion of the male and female gametes",
+        "Development of the morula from the zygote",
+        "Attachment of the blastocyst to the endometrium",
+        "Formation of the first two blastomeres"
+      ],
+      "answer": 2,
+      "explanation": "The zona normally disappears by about day 5, permitting the blastocyst to attach and implant around day 6–7. The earlier events have already occurred."
+    },
+    {
+      "id": 32,
+      "question": "In a day-8 conceptus, the embryoblast consists of dorsal columnar cells and ventral cuboidal cells. What are the dorsal columnar cells called?",
+      "options": [
+        "Epiblast",
+        "Hypoblast",
+        "Cytotrophoblast",
+        "Syncytiotrophoblast"
+      ],
+      "answer": 0,
+      "explanation": "The epiblast forms the dorsal columnar layer of the bilaminar embryonic disc."
+    },
+    {
+      "id": 33,
+      "question": "A microscopic section of a second-week embryo shows a cavity developing within the epiblast. Which structures form its roof and floor, respectively?",
+      "options": [
+        "Cytotrophoblast and syncytiotrophoblast",
+        "Epiblast and hypoblast",
+        "Hypoblast and Heuser’s membrane",
+        "Amnioblasts and epiblast"
+      ],
+      "answer": 3,
+      "explanation": "The amniotic cavity is roofed by amnioblasts; the epiblast forms its floor"
+    },
+    {
+      "id": 34,
+      "question": "A day-9 embryo contains a cavity whose roof is hypoblast and whose remaining lining includes Heuser’s membrane. Which structure is being examined?",
+      "options": [
+        "Secondary yolk sac",
+        "Chorionic cavity",
+        "Primary yolk sac",
+        "Amniotic cavity"
+      ],
+      "answer": 2,
+      "explanation": "The primary yolk sac develops from the blastocyst cavity, with a hypoblastic roof and Heuser’s membrane lining the remainder."
+    },
+    {
+      "id": 35,
+      "question": "At the end of the second week, a cavity develops within the extraembryonic mesoderm, separating a layer covering the amnion and trophoblast from a layer covering the yolk sac. Which cavity has formed?",
+      "options": [
+        "Amniotic cavity",
+        "Intraembryonic coelom",
+        "Extraembryonic coelom (chorionic cavity)",
+        "Primary yolk sac"
+      ],
+      "answer": 2,
+      "explanation": "The extraembryonic coelom splits the extraembryonic mesoderm into somatic and splanchnic layers."
+    },
+    {
+      "id": 36,
+      "question": "A day-12 conceptus contains chorionic projections with a cytotrophoblastic core covered by syncytiotrophoblast, but no mesodermal core or blood vessels. A trainee identifies these as tertiary villi. Which interpretation is most accurate?",
+      "options": [
+        "They are primary villi because the core is cytotrophoblast only.",
+        "They are secondary villi because they contain no mesoderm.",
+        "They are tertiary villi because blood vessels have not yet formed.",
+        "They are tertiary villi because syncytiotrophoblast covers them."
+      ],
+      "answer": 0,
+      "explanation": "Primary villi appear around days 11–13, with a cytotrophoblastic core and syncytiotrophoblastic covering. Later villi acquire mesoderm and then vessels."
+    },
+    {
+      "id": 37,
+      "question": "During examination of a 31-year-old woman, glandular tissue is identified extending upward and laterally from the breast into the axilla. What is this extension called?",
+      "options": [
+        "Retromammary space",
+        "Axillary tail",
+        "Areola",
+        "Lactiferous sinus"
+      ],
+      "answer": 1,
+      "explanation": "The axillary tail is a superolateral extension of mammary tissue that enters the axilla."
+    },
+    {
+      "id": 38,
+      "question": "In a healthy breast examination, the breast can be moved freely over the underlying pectoral muscles. Which anatomical feature permits this mobility?",
+      "options": [
+        "Lactiferous ducts",
+        "Deep fascia covering the pectoralis major",
+        "Loose areolar tissue in the retromammary space",
+        "Suspensory ligaments of Cooper"
+      ],
+      "answer": 2,
+      "explanation": "The loose areolar tissue of the retromammary space separates the breast from the underlying deep fascia, allowing mobility."
+    },
+    {
+      "id": 39,
+      "question": "A 55-year-old woman with a breast mass has focal skin dimpling over the lesion. Which anatomical structure is most directly responsible when shortened by tumor infiltration?",
+      "options": [
+        "Suspensory ligaments of Cooper",
+        "Retromammary fat",
+        "Lateral thoracic artery",
+        "Lactiferous ducts"
+      ],
+      "answer": 0,
+      "explanation": "Tumor infiltration and shortening of Cooper’s fibrous septa pull on the skin, producing dimpling."
+    },
+    {
+      "id": 40,
+      "question": "A 48-year-old woman has a carcinoma in the medial quadrant of the left breast. Which lymph-node group represents the characteristic medial drainage pathway?",
+      "options": [
+        "Pectoral axillary lymph nodes",
+        "Parasternal lymph nodes",
+        "Apical axillary lymph nodes",
+        "Central axillary lymph nodes"
+      ],
+      "answer": 1,
+      "explanation": "Lymphatics from the medial quadrants mainly drain to parasternal nodes on the same side, with some crossing to the opposite side."
+    },
+    {
+      "id": 41,
+      "question": "MRI in a 43-year-old patient demonstrates an intrasellar mass arising from the pituitary gland. In which bone is the hypophyseal fossa located?",
+      "options": [
+        "Occipital bone",
+        "Temporal bone",
+        "Sphenoid bone",
+        "Ethmoid bone"
+      ],
+      "answer": 2,
+      "explanation": "The pituitary lies within the hypophyseal fossa of the sphenoid bone."
+    },
+    {
+      "id": 42,
+      "question": "During a transsphenoidal operation, the surgeon approaches the pituitary through an air-containing cavity directly inferior to the hypophyseal fossa. Which sinus is traversed?",
+      "options": [
+        "Frontal air sinus",
+        "Sphenoidal air sinus",
+        "Maxillary air sinus",
+        "Posterior ethmoidal air cells"
+      ],
+      "answer": 1,
+      "explanation": "The sphenoid air sinus is directly inferior to the hypophyseal fossa."
+    },
+    {
+      "id": 43,
+      "question": "A 37-year-old patient has disruption of blood flow from the primary hypothalamic capillary plexus to the secondary anterior pituitary capillary plexus. Which vascular connection has been interrupted?",
+      "options": [
+        "Cavernous venous sinus",
+        "Inferior hypophyseal arteries",
+        "Hypothalamic-hypophysial portal veins",
+        "Intercavernous venous sinuses"
+      ],
+      "answer": 2,
+      "explanation": "The hypophyseal portal system conveys hypothalamic releasing factors from the primary to the secondary capillary plexus."
+    },
+    {
+      "id": 44,
+      "question": "A 46-year-old patient with a pituitary adenoma develops loss of the temporal visual fields of both eyes. MRI shows expansion beyond the superior boundary of the sella. Which structure is compressed?",
+      "options": [
+        "Cavernous sinus",
+        "Optic nerve on one side",
+        "Optic tract on one side",
+        "Optic chiasma"
+      ],
+      "answer": 3,
+      "explanation": "Upward growth of a pituitary tumor can compress the optic chiasma, affecting crossing nasal retinal fibers and producing bitemporal hemianopia."
+    },
+    {
+      "id": 45,
+      "question": "During imaging of the anterior neck, a radiologist identifies the thyroid isthmus crossing the midline of the trachea. Which tracheal rings normally lie directly behind the isthmus?",
+      "options": [
+        "First, second and third rings",
+        "Fourth, fifth and sixth rings",
+        "Second, third and fourth rings",
+        "Fifth, sixth and seventh rings"
+      ],
+      "answer": 2,
+      "explanation": "The thyroid isthmus usually lies anterior to the second, third and fourth tracheal rings."
+    },
+    {
+      "id": 46,
+      "question": "A 35-year-old woman has a thyroid swelling that moves upward during swallowing. Which anatomical attachment principally explains this movement?",
+      "options": [
+        "Carotid sheath",
+        "Suspensory ligament of Berry",
+        "Prevertebral fascia",
+        "Interclavicular ligament"
+      ],
+      "answer": 1,
+      "explanation": "Berry’s ligament is a thickening of the false capsule attaching the thyroid lobe to the cricoid cartilage, allowing movement with swallowing."
+    },
+    {
+      "id": 47,
+      "question": "After thyroid surgery near the upper pole, a professional singer develops difficulty producing high-pitched sounds. Which nerve is most likely injured?",
+      "options": [
+        "Recurrent laryngeal nerve",
+        "Hypoglossal nerve",
+        "Internal laryngeal nerve",
+        "External laryngeal nerve"
+      ],
+      "answer": 3,
+      "explanation": "The external branch of the superior laryngeal nerve is closely related to the superior thyroid artery and supplies cricothyroid, which tenses the vocal folds."
+    },
+    {
+      "id": 48,
+      "question": "After ligation of an artery near the lower pole of the thyroid, a patient develops a new vocal-fold movement deficit. Which adjacent nerve is particularly at risk at this site?",
+      "options": [
+        "External laryngeal nerve",
+        "Recurrent laryngeal nerve",
+        "Glossopharyngeal nerve",
+        "Hypoglossal nerve"
+      ],
+      "answer": 1,
+      "explanation": "The recurrent laryngeal nerve is closely related to the inferior thyroid artery near the base of the thyroid lobe."
+    },
+    {
+      "id": 49,
+      "question": "A trainee claims that the superior, middle and inferior thyroid veins all empty into the internal jugular vein. Reviewing an anatomical diagram, which correction is appropriate?",
+      "options": [
+        "The middle thyroid vein drains into the brachiocephalic vein; the superior and inferior veins drain into the internal jugular vein.",
+        "The inferior thyroid veins drain into the brachiocephalic vein; the superior and middle veins drain into the internal jugular vein.",
+        "The superior thyroid vein drains into the brachiocephalic vein; the middle and inferior veins drain into the internal jugular vein.",
+        "All three thyroid venous groups normally drain directly into the external jugular vein."
+      ],
+      "answer": 1,
+      "explanation": "The module describes superior and middle thyroid veins draining into the internal jugular vein and inferior thyroid veins draining into the left brachiocephalic vein."
+    },
+    {
+      "id": 50,
+      "question": "During abdominal CT, a radiologist compares the shapes of the two suprarenal glands. Which combination represents their usual gross anatomy?",
+      "options": [
+        "Both crescentic",
+        "Right crescentic; left pyramidal",
+        "Right pyramidal; left crescentic",
+        "Both pyramidal"
+      ],
+      "answer": 2,
+      "explanation": "The right suprarenal gland is pyramidal, whereas the left is semilunar or crescentic."
+    },
+    {
+      "id": 51,
+      "question": "During right adrenalectomy in a 49-year-old patient, the surgeon identifies a short venous trunk leaving the hilum of the right suprarenal gland. Into which vessel does it normally drain?",
+      "options": [
+        "Right renal vein",
+        "Portal vein",
+        "Inferior vena cava",
+        "Left renal vein"
+      ],
+      "answer": 2,
+      "explanation": "The short right suprarenal vein drains directly into the inferior vena cava."
+    },
+    {
+      "id": 52,
+      "question": "A patient with a renal artery lesion has reduced flow through the adrenal arterial branch that originates from that renal artery. Which adrenal artery is affected?",
+      "options": [
+        "Inferior suprarenal artery",
+        "Inferior phrenic artery",
+        "Middle suprarenal artery",
+        "Superior suprarenal artery"
+      ],
+      "answer": 0,
+      "explanation": "The inferior suprarenal artery arises from the renal artery; the middle arises from the aorta and the superior from the inferior phrenic artery."
+    },
+    {
+      "id": 53,
+      "question": "In angiography after retroperitoneal trauma, flow into an adrenal gland from the inferior phrenic and renal arteries is preserved. Flow from the adrenal branch arising directly from the abdominal aorta is absent. Which artery is injured?",
+      "options": [
+        "Renal artery",
+        "Inferior suprarenal artery",
+        "Superior suprarenal artery",
+        "Middle suprarenal artery"
+      ],
+      "answer": 3,
+      "explanation": "The middle suprarenal artery arises directly from the abdominal aorta, whereas the superior and inferior arteries arise from other vessels."
+    }
+  ]
+}

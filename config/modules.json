@@ -416,6 +416,12 @@
               "id": "glands_week_1_2",
               "label": "Glands - Week 1 & 2",
               "professor": "Prof. Samaa"
+            },
+            {
+              "id": "general_end_anatomy",
+              "label": "General End Anatomy",
+              "professor": "Prof. Samaa",
+              "hidden": true
             }
           ],
           "physiology": [

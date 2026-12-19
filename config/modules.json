@@ -420,8 +420,7 @@
             {
               "id": "general_end_anatomy",
               "label": "General End Anatomy",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             }
           ],
           "physiology": [

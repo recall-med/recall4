@@ -127,7 +127,7 @@ const Storage = {
   addExamResult(result) {
     const history = this.getExamHistory();
     history.unshift({ ...result, id: Date.now() });
-    if (history.length > 100) history.length = 100;
+    if (history.length > 500) history.length = 500;
     this._set(STORAGE_KEYS.EXAM_HISTORY, history);
   },
 

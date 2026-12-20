@@ -223,6 +223,29 @@ try {
     check('a large backlog is split into several uploads and all arrive', used >= 2 && stored('large-exam-%') === 3, 'uploads=' + used);
   }
 
+  // history download: a fresh device gets the other device's exams, in pages, with no duplicates
+  {
+    const X = await boot(); await X.signIn('uidh', 'uidh@example.com');
+    await X.exam('larynx', [1, 0, 2, undefined]);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const key = Object.keys(JSON.parse(X.w.localStorage.getItem('dqb_last_results') || '{}'))[0];
+    const Y = await boot(); await Y.signIn('uidh', 'uidh@example.com');
+    await until(() => !!Y.w.localStorage.getItem('dqb_last_results'), 8000);
+    const rec = JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')[key];
+    const xr = JSON.parse(X.w.localStorage.getItem('dqb_last_results'))[key];
+    check('history download: a second device rebuilds the same result as the first', !!rec && rec.correct === xr.correct && rec.total === xr.total && rec.unanswered === xr.unanswered && rec.perQuestion.length === xr.perQuestion.length && /^Question \d about larynx\?$/.test(rec.perQuestion[0].question) && rec.score === xr.score, J(rec && { c: rec.correct, t: rec.total }));
+    const hc = Y.calls.filter((c) => /\/api\/history/.test(c.url));
+    check('history download: no duplicate in the attempts list, and no cursor in any URL', Y.S().getExamHistory().length === 1 && hc.length >= 1 && hc.every((c) => !/\?/.test(c.url)), J({ n: Y.S().getExamHistory().length, calls: hc.length }));
+    sql(`INSERT INTO attempts (uid, attempt_id, epoch, created_at, client_ts, module, exam_type, subject, sub_subject, scope, score, correct, total, attempted, time_sec, review)
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 105)
+      SELECT uid, 'bulk-attempt-' || i, epoch, created_at - i * 1000, client_ts - i * 1000, module, exam_type, subject, sub_subject, scope, score, correct, total, attempted, time_sec, review FROM attempts, n WHERE uid = 'uidh' AND attempt_id NOT LIKE 'bulk-attempt-%'`);
+    const Z = await boot(); await Z.signIn('uidh', 'uidh@example.com');
+    await until(() => Z.S().getExamHistory().length >= 106, 15000);
+    const zc = Z.calls.filter((c) => /\/api\/history/.test(c.url)).length;
+    check('history download: more than one page is fetched and everything arrives once', Z.S().getExamHistory().length === 106 && zc >= 2 && new Set(Z.S().getExamHistory().map((h) => h.attemptId)).size === 106, J({ n: Z.S().getExamHistory().length, calls: zc }));
+    [X, Y, Z].forEach((d) => d.close());
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

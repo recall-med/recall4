@@ -700,3 +700,10 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - No SQL, no new variables. Email sending and middleware order untouched.
 - Tests: backend 430, quota 49, watchdog 118, pwa 22, sync 58, import 23, account 131, admin 134, nav 85, pages 332, ops 83. One older sync check now waits for a running upload before reading the database.
 - NOT built (part B): history download and backfill, second-device results/attempts, retry outcome merge, corrected-answer violet mark, data/corrections.json, on-device accuracy, removing the 30 summaries from the pull, history high-load switches and quota meter.
+
+## 34. Round log (2026-12-17, last-attempt sync, step 1 PART B stage 1: history download; BUILT and tested, needs step1a on the live site first)
+- App (`sync.js`): after a full pull whose `lastExamAt` is newer than the local cursor (`histSince`), `runHistory` calls `POST /api/history` newest first, 100 per page, with the cursor in the body (5 minute overlap, attempts de-duplicated by `attemptId`). The cursor lives in the sync store (`histSince`, `histBefore`, `histNewest`, `histWant`) and is cleared by a reset. An interrupted download resumes at the next pull. High-load `slow` waits 5 s between pages, `off` or maintenance pauses it. Every failure is quiet.
+- The newest 40 non-retry attempts are rebuilt as full results (`dqb_last_results`) from the review plus the question files, so `/results` and `/attempts` work on a second device. The score and correct counts are recomputed from today's answer keys.
+- The local attempts list now holds up to 500 entries (was 100).
+- Tests: sync 61 (3 new: second device result, no duplicates and no cursor in URLs, more than one page), all other front-end suites unchanged and passing.
+- NOT built yet (stage 2): retry results merged across devices, the violet corrected-answer flag, `data/corrections.json` and on-device accuracy, removing the 30 summaries from the pull (kept for now so older app versions keep working), quota meter figures for history, high-load switches tested in the UI.

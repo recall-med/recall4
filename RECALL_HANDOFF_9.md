@@ -707,3 +707,10 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - The local attempts list now holds up to 500 entries (was 100).
 - Tests: sync 61 (3 new: second device result, no duplicates and no cursor in URLs, more than one page), all other front-end suites unchanged and passing.
 - NOT built yet (stage 2): retry results merged across devices, the violet corrected-answer flag, `data/corrections.json` and on-device accuracy, removing the 30 summaries from the pull (kept for now so older app versions keep working), quota meter figures for history, high-load switches tested in the UI.
+
+## 35. Round log (2026-12-19, fix for step 1B: history download did not reach devices that were already signed in)
+- Cause 1 [Certain]: the download started only after a full pull. A device signed in before the update normally gets an "unchanged" pull, so it never started (and a device with no cursor now starts it once on any pull).
+- Cause 2 [Likely]: `/api/history` parsed and re-encoded every review (up to 100 per page), which can exceed the free plan's 10 ms CPU for larger accounts. Now the stored review text is spliced into the answer as it is, pages hold 40 attempts or 150,000 review characters, whichever comes first.
+- A failed download is remembered in the sync store (`histErr`: code, status, time) and retried after 20, 40 and 60 seconds, then at the next pull.
+- Known limit: attempts uploaded before step 1A with more than 300 questions (for example the GIT final) were stored without a review, so they appear in the attempts list but cannot be rebuilt as a result on another device.
+- Tests: backend 431, sync 63 (new: full exams by subject and exam type, an already signed-in device without a cursor), all other suites unchanged and passing.

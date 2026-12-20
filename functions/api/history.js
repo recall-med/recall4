@@ -3,12 +3,12 @@
 // `before` is the `next` of the previous page (time AND id, because attempts uploaded together share a time).
 // The uid comes only from the verified token. Cursors travel in the body, never in a URL.
 
-import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
-import { touchUser, parseJson } from '../_lib/db.js';
+import { readJson, errorResponse, HttpError } from '../_lib/http.js';
+import { touchUser } from '../_lib/db.js';
 import { reqInt, reqId } from '../_lib/validate.js';
 
-const PAGE = 100;
-const MAX_REVIEW_CHARS = 300000; // keeps one answer small (Workers CPU)
+const PAGE = 40;
+const MAX_REVIEW_CHARS = 150000; // keeps one answer small (free-plan Workers CPU is 10 ms)
 
 export async function onRequest({ request, env, data }) {
   try {
@@ -27,16 +27,22 @@ export async function onRequest({ request, env, data }) {
       'attempted, time_sec, review FROM attempts WHERE uid = ? AND created_at >= ? AND created_at <= ? AND epoch = ? ' +
       'AND (created_at < ? OR attempt_id < ?) ORDER BY created_at DESC, attempt_id DESC LIMIT ' + (PAGE + 1)
     ).bind(data.uid, since, at, user.reset_epoch, at, id).all();
-    const attempts = [];
-    let size = 0;
+    // The stored review is already validated JSON text: it is spliced into the answer as it is (no parse, no second encode).
+    const parts = [];
+    let size = 0, last = null;
     for (const r of results.slice(0, PAGE)) {
-      size += (r.review || '').length;
-      if (attempts.length && size > MAX_REVIEW_CHARS) break;
-      attempts.push({ ...r, review: parseJson(r.review, null) });
+      const rev = typeof r.review === 'string' && r.review.charAt(0) === '{' ? r.review : 'null';
+      size += rev.length;
+      if (parts.length && size > MAX_REVIEW_CHARS) break;
+      const { review, ...rest } = r;
+      parts.push(JSON.stringify(rest).slice(0, -1) + ',"review":' + rev + '}');
+      last = r;
     }
-    const last = attempts[attempts.length - 1];
-    const more = attempts.length < results.length;
-    return json({ ok: true, epoch: user.reset_epoch, attempts, next: more ? { at: last.created_at, id: last.attempt_id } : null });
+    const next = parts.length < results.length ? JSON.stringify({ at: last.created_at, id: last.attempt_id }) : 'null';
+    return new Response('{"ok":true,"epoch":' + Number(user.reset_epoch) + ',"attempts":[' + parts.join(',') + '],"next":' + next + '}', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
   } catch (err) {
     return errorResponse(err);
   }

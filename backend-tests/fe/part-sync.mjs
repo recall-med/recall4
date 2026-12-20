@@ -246,6 +246,29 @@ try {
     [X, Y, Z].forEach((d) => d.close());
   }
 
+  // history download of FULL exams (subject and exam type scope): the last score and the attempts list appear on a second device
+  {
+    const X = await boot(); await X.signIn('uidf', 'uidf@example.com');
+    const E = X.w.eval('ExamEngine');
+    const full = async (config, picks) => { await E.init({ module: 'CPM', examType: 'final_exam', immediateFeedback: true, ...config }); picks.forEach((p, i) => { if (p !== undefined) E.state.answers[i] = p; }); return E.submit(); };
+    const ss = [{ id: 'larynx', label: 'larynx' }];
+    await full({ subject: 'anatomy', scope: 'subject', subSubjectList: ss }, [1, 0, 2]);
+    await full({ scope: 'examtype', subjectMap: { anatomy: ss } }, [0, 0]);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const xk = Object.keys(JSON.parse(X.w.localStorage.getItem('dqb_last_results') || '{}'));
+    const Y = await boot(); await Y.signIn('uidf', 'uidf@example.com');
+    await until(() => Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).length >= 2, 8000);
+    const yk = Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}'));
+    const keysOf = (d) => d.map((k) => k.replace(/#\d+$/, '')).sort().join();
+    check('history download: full exams (subject and exam type) appear on a second device under the same keys', xk.length === 2 && keysOf(xk) === keysOf(yk) && yk.every((k) => /#\d+$/.test(k)), J({ x: xk, y: yk }));
+    // a device that was already signed in before this feature existed (no cursor) downloads once, even when nothing else changed
+    Y.w.eval(`delete Sync._state().histSince; delete Sync._state().histWant; localStorage.removeItem('dqb_last_results'); localStorage.removeItem('dqb_exam_history');`);
+    await Y.w.Sync.syncNow();
+    await until(() => Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).length >= 2, 8000);
+    check('history download: an already signed-in device with no cursor fetches once on an unchanged pull', Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).length === 2 && typeof Y.w.Sync._state().histSince === 'number', J(Y.w.Sync._state().histSince));
+    [X, Y].forEach((d) => d.close());
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

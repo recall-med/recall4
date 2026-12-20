@@ -164,7 +164,9 @@ try {
   const Qm = (id, et, sub) => ({ id, question: 'q' + id + '?', options: ['A', 'B'], answer: 0, explanation: '', _subject: 'anatomy', _subSubject: sub, _module: 'CPM', _examType: et });
   runWith(B, { module: '', examType: '', scope: 'custom', mixed: true, title: 'Custom exam', topicCount: 2, immediateFeedback: true }, [Qm(1, 'final_exam', 'larynx'), Qm(2, 'tbl_exam', 'tbl1')]);
   runWith(B, { module: 'CPM', examType: 'tbl_exam', scope: 'examtype', partial: true, immediateFeedback: true }, [Qm(3, 'tbl_exam', 'tbl1'), Qm(4, 'tbl_exam', 'tbl2')]);
-  const okM = await B.flush();
+  let okM = await B.flush();   // false when an upload is already running: wait for it to finish
+  for (let i = 0; i < 100 && (JSON.parse(B.w.localStorage.getItem('dqb_sync')).outbox || []).length; i++) await new Promise((r) => setTimeout(r, 100));
+  okM = !(JSON.parse(B.w.localStorage.getItem('dqb_sync')).outbox || []).length;
   const mixedRows = sql(`SELECT module, exam_type, scope, review FROM attempts WHERE uid='uid3' ORDER BY created_at`);
   const mx = mixedRows.find((r) => r.scope === 'custom'), pr = mixedRows.find((r) => r.scope === 'examtype_partial');
   check('mixed run: uploaded as module/exam type "mixed", scope custom, each question key carries its own module and exam type', okM && !!mx && mx.module === 'mixed' && mx.exam_type === 'mixed' && /CPM\|final_exam\|anatomy\|larynx\|1/.test(mx.review) && /CPM\|tbl_exam\|anatomy\|tbl1\|2/.test(mx.review), J(mixedRows));
@@ -202,6 +204,23 @@ try {
     const c3 = stateCalls(off2).slice(m0);
     check('quota: conditionalPull=false in sync-config.json sends no version (old behaviour)', c3.length === 1 && !/\?v=/.test(c3[0].url), J(c3.map((c) => c.url)));
     off2.close();
+  }
+
+  // upload limits: a refused exam is set aside, and a large backlog is split by size
+  {
+    const q = () => B.w.Sync._state();
+    const drain = () => B.flush().then(() => until(() => q().outbox.length === 0, 10000));
+    const push = (id, n, correct) => B.w.eval(`Sync._state().outbox.push({ attemptId: '${id}', module: 'mixed', examType: 'mixed', subject: null, subSubject: null, scope: 'custom', score: 0, correct: 0, total: ${n}, attempted: ${n}, timeSec: 1, clientTs: 1, review: { keys: Array.from({ length: ${n} }, (_, i) => 'CPM|final_exam|anatomy|a_long_topic_name|' + i), answers: Array(${n}).fill(0), correct: ${correct} } })`);
+    const stored = (like) => sql(`SELECT COUNT(*) n FROM attempts WHERE uid='${q().uid}' AND attempt_id LIKE '${like}'`)[0].n;
+    push('refused-exam-1', 2, "'1'");
+    push('healthy-exam-1', 2, "'11'");
+    await drain();
+    check('a refused exam is set aside and the one behind it still uploads', q().outbox.length === 0 && (q().parked || []).map((a) => a.attemptId).join() === 'refused-exam-1' && stored('healthy-exam-%') === 1, J({ left: q().outbox.length, parked: (q().parked || []).length }));
+    const before = B.calls.filter((c) => /\/api\/sync/.test(c.url)).length;
+    for (const i of [1, 2, 3]) push('large-exam-' + i, 2000, "'1'.repeat(2000)");
+    await drain();
+    const used = B.calls.filter((c) => /\/api\/sync/.test(c.url)).length - before;
+    check('a large backlog is split into several uploads and all arrive', used >= 2 && stored('large-exam-%') === 3, 'uploads=' + used);
   }
 
   // errors from the page itself

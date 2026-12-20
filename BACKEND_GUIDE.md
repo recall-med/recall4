@@ -106,6 +106,7 @@ All JSON. Everything except health needs `Authorization: Bearer <Firebase ID tok
 | --- | --- |
 | `GET /api/health` | `{ok:true}`. `?db=1` also checks the database binding. Public. |
 | `GET /api/state[?v=<dataVersion>]` | Epoch, settings, session, scopes, derived stats, last 30 attempts, `dataVersion`. With `?v=` equal to the account's current version the answer is `{ok, unchanged:true, isAdmin, epoch, dataVersion, serverTime}` (about 3 rows read). A wrong, stale or malformed `v` just gets the full state |
+| `POST /api/history` | Body `{since?, before?:{at,id}}`. The caller's attempts in the current reset epoch with reviews, newest first, at most 100 (fewer if large); `next` is the `before` for the following page. Read only. Not used by the app yet. |
 | `POST /api/sync` | Body `{baseEpoch, deviceId, knownVersion?, scopes?, attempts?, settings?}`. Exams and topic rows are written in ONE batch. Returns merged scopes, stats, accepted and rejected attempt ids, `dataVersion` and `inSync` (true only when the sent `knownVersion` was current at the start and nothing else changed the account meanwhile, so the device may skip a full pull) |
 | `POST /api/reset` | Body `{fromEpoch}` |
 | `GET/PUT /api/session` | In-progress exam transfer with explicit takeover. Server tested, **no front end yet** |

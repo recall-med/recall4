@@ -9,7 +9,7 @@ export const LIMITS = {
   maxAttemptsPerSync: 30,
   maxAttemptsPerHour: 60,
   maxScopesPerSync: 40,
-  maxReviewItems: 300,
+  maxReviewItems: 2000,
   maxSessionBytes: 64 * 1024,
   maxSettingsBytes: 2 * 1024,
   maxProgressBytes: 1024,
@@ -106,7 +106,7 @@ export function validateAttempt(a, i) {
   else if (typeof a.scope === 'string' && /^[A-Za-z0-9_|-]{1,60}$/.test(a.scope)) out.scope = a.scope;
   else throw bad(n + '.scope is invalid');
 
-  out.total = reqInt(a.total, n + '.total', 0, 1000);
+  out.total = reqInt(a.total, n + '.total', 0, 2000);
   out.attempted = reqInt(a.attempted, n + '.attempted', 0, out.total);
   out.correct = reqInt(a.correct, n + '.correct', 0, out.attempted);
   out.score = reqInt(a.score, n + '.score', 0, 100);
@@ -129,6 +129,18 @@ export function validateAttempt(a, i) {
     }
     for (const x of answers) if (!isInt(x, -1, 9)) throw bad(n + '.review has a bad answer');
     out.review = { keys, answers };
+    // Optional, newer apps only: what the student saw at submit time.
+    for (const [f, re] of [['correct', /^[01-]*$/], ['solution', /^[0-9-]*$/]]) {
+      const v = a.review[f];
+      if (v === undefined) continue;
+      if (typeof v !== 'string' || v.length !== keys.length || !re.test(v)) throw bad(n + '.review.' + f + ' is invalid');
+      out.review[f] = v;
+    }
+    const m = a.review.meta;
+    if (m !== undefined) {
+      if (!isObj(m) || (m.title !== undefined && (typeof m.title !== 'string' || m.title.length > 60))) throw bad(n + '.review.meta is invalid');
+      out.review.meta = { ...(m.title ? { title: m.title } : {}), ...(m.partial ? { partial: true } : {}), ...(m.retry ? { retry: true } : {}) };
+    }
   }
   return out;
 }

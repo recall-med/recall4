@@ -1310,6 +1310,31 @@ try {
       gh.text = keepText; gh.sha = keepSha;
     }
 
+    // ---- history endpoint and richer reviews ----
+    {
+      const A = await token('histA'), B = await token('histB');
+      const k = (i) => 'M|e|s|t|' + i;
+      const mk = (n, extra = {}) => ({ attemptId: 'hist-att-' + String(n).padStart(4, '0'), module: 'M', examType: 'e', total: 1, attempted: 1, correct: 1, score: 100, timeSec: 1,
+        review: { keys: [k(1)], answers: [2], correct: '1', solution: '2', meta: { title: 'T', retry: true, junk: 1 }, ...extra } });
+      const post = (tok, body) => api('/api/sync', { method: 'POST', tok, body: { baseEpoch: 0, deviceId: 'device-hist-1', ...body } });
+      for (const from of [0, 30]) await post(A, { attempts: Array.from({ length: 30 }, (_, i) => mk(from + i)) });
+      await sql("UPDATE attempts SET created_at = 1000 WHERE uid = 'histA'");
+      let h = await api('/api/history', { method: 'POST', tok: A, body: {} });
+      check('history: own attempts with review, unknown meta dropped', h.status === 200 && h.data.attempts.length === 60 && h.data.attempts[0].review.solution === '2' && !('junk' in h.data.attempts[0].review.meta), J(h.data).slice(0, 200));
+      h = await api('/api/history', { method: 'POST', tok: A, body: { before: { at: 1000, id: 'hist-att-0010' } } });
+      check('history: the cursor splits equal times by id', h.data.attempts.length === 10, J(h.data).slice(0, 200));
+      h = await api('/api/history', { method: 'POST', tok: A, body: { since: 1001 } });
+      check('history: since filters older attempts', h.data.attempts.length === 0);
+      h = await api('/api/history', { method: 'POST', tok: B, body: {} });
+      check('history: another account sees nothing', h.status === 200 && h.data.attempts.length === 0);
+      let r2 = await post(B, { attempts: [mk(1, { solution: '22' })] });
+      check('review: wrong solution length refused, names the attempt', r2.status === 400 && /^attempts\[0\]/.test(r2.data.message), J(r2.data));
+      const n = 1146, big = mk(2, { keys: Array.from({ length: n }, (_, i) => k(i)), answers: Array(n).fill(1), correct: '1'.repeat(n), solution: '1'.repeat(n) });
+      Object.assign(big, { total: n, attempted: n, correct: n });
+      r2 = await post(B, { attempts: [big] });
+      check('review: a 1146 question exam is accepted', r2.status === 200 && r2.data.acceptedAttempts.length === 1, J(r2.data).slice(0, 200));
+    }
+
     // ---- a missing table must never take the API down ----
     await sql('DROP TABLE app_settings');
     r = await api('/api/state', { tok: tS });

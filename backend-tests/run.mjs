@@ -1320,7 +1320,9 @@ try {
       for (const from of [0, 30]) await post(A, { attempts: Array.from({ length: 30 }, (_, i) => mk(from + i)) });
       await sql("UPDATE attempts SET created_at = 1000 WHERE uid = 'histA'");
       let h = await api('/api/history', { method: 'POST', tok: A, body: {} });
-      check('history: own attempts with review, unknown meta dropped', h.status === 200 && h.data.attempts.length === 60 && h.data.attempts[0].review.solution === '2' && !('junk' in h.data.attempts[0].review.meta), J(h.data).slice(0, 200));
+      check('history: own attempts with review, unknown meta dropped', h.status === 200 && h.data.attempts.length === 40 && h.data.next && h.data.attempts[0].review.solution === '2' && !('junk' in h.data.attempts[0].review.meta), J(h.data).slice(0, 200));
+      const p2 = await api('/api/history', { method: 'POST', tok: A, body: { before: h.data.next } });
+      check('history: the second page continues without a gap or repeat', p2.data.attempts.length === 20 && p2.data.next === null && p2.data.attempts[0].attempt_id < h.data.attempts[39].attempt_id, J(p2.data).slice(0, 160));
       h = await api('/api/history', { method: 'POST', tok: A, body: { before: { at: 1000, id: 'hist-att-0010' } } });
       check('history: the cursor splits equal times by id', h.data.attempts.length === 10, J(h.data).slice(0, 200));
       h = await api('/api/history', { method: 'POST', tok: A, body: { since: 1001 } });

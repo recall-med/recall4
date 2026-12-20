@@ -557,7 +557,7 @@
   // Another device's exams come in through POST /api/history (newest first, 100 a page). The cursor is kept on this device;
   // each run asks from 5 minutes before it, and attempts already here are skipped by attemptId. Quiet on every failure:
   // the next pull tries again. The full result of the newest exams is rebuilt from the review plus the question files.
-  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false;
+  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false, histFails = 0;
 
   async function rebuildResult(a) {
     var rv = a.review || {}, meta = rv.meta || {};
@@ -613,7 +613,12 @@
         var h = highLoad();
         await new Promise(function (r) { setTimeout(r, h && h.sync === 'slow' ? 5000 : 300); });
       }
-    } catch (err) { /* quiet: the next pull retries */ }
+      histFails = 0; if (S.histErr) { S.histErr = null; save(); }
+    } catch (err) {
+      // Quiet for the student, but remembered (S.histErr) and retried a few times, then at the next pull.
+      S.histErr = { code: (err && err.code) || 'error', status: (err && err.status) || 0, at: now() }; save();
+      if (histFails < 3 && !(err && err.status === 401)) setTimeout(runHistory, 20000 * (++histFails));
+    }
     finally { histRunning = false; }
   }
 
@@ -640,7 +645,7 @@
     if (Number.isInteger(state.lastExamAt) && state.lastExamAt > (S.histSince || 0)) S.histWant = state.lastExamAt;
     save();
     if (ch) refreshView();
-    if (S.histWant > (S.histSince || 0) || S.histBefore) setTimeout(runHistory, 300);
+    if (S.histWant > (S.histSince || 0) || S.histBefore || typeof S.histSince !== 'number') setTimeout(runHistory, 300);
   }
 
   // Another device reset the account: mirror that here (flags are kept).
@@ -755,7 +760,8 @@
       if (res.epoch !== S.baseEpoch) return pull(true);   // should not happen (a reset raises the version); take the full state to be safe
       if (typeof res.isAdmin === 'boolean') { S.isAdmin = res.isAdmin; setAdminFlag(res.isAdmin); }
       S.lastPull = now(); save();
-      if (S.histBefore) setTimeout(runHistory, 300);   // an interrupted download carries on
+      // An interrupted download carries on; a device that signed in before this feature existed (no cursor yet) starts it once.
+      if (S.histBefore || typeof S.histSince !== 'number') setTimeout(runHistory, 300);
       return res;
     }
     // A device that has never pulled this account yet (just signed in) is empty anyway: no 'reset on another device' notice.

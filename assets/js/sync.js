@@ -82,7 +82,8 @@
       v: 1, uid: null, profile: null, baseEpoch: 0,
       meta: { progress: {}, incorrect: {}, flags: {} },
       dirty: {}, outbox: [], pendingReset: null,
-      settingsAt: 0, lastPull: 0, lastSync: 0
+      settingsAt: 0, lastPull: 0, lastSync: 0,
+      histSince: 0, histBefore: null, histNewest: 0, histWant: 0   // history download: how far this device has caught up
     };
   }
   function loadStore() {
@@ -342,6 +343,7 @@
     S.meta.progress = {}; S.meta.incorrect = {};
     Object.keys(S.dirty).forEach(function (k) { if (k.charAt(0) !== 'f') delete S.dirty[k]; });
     S.outbox = [];
+    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0;
     S.settingsAt = 0; S.settingsDirty = false;
     save();
     schedule(800);
@@ -539,15 +541,80 @@
       hist.push({
         module: a.module, examType: a.exam_type, subject: a.subject, subSubject: a.sub_subject, scope: a.scope,
         score: a.score, correct: a.correct, total: a.total, attempted: a.attempted, timeSec: a.time_sec,
-        id: a.created_at, attemptId: a.attempt_id
+        id: a.created_at, attemptId: a.attempt_id,
+        retry: a.review && a.review.meta && a.review.meta.retry ? true : undefined
       });
       added = true;
     });
     if (!added) return false;
     hist.sort(function (x, y) { return y.id - x.id; });
-    if (hist.length > 100) hist.length = 100;
+    if (hist.length > 500) hist.length = 500;
     Storage._set(STORAGE_KEYS.EXAM_HISTORY, hist);
     return true;
+  }
+
+  // ─── History download ────────────────────────────────────────────────────
+  // Another device's exams come in through POST /api/history (newest first, 100 a page). The cursor is kept on this device;
+  // each run asks from 5 minutes before it, and attempts already here are skipped by attemptId. Quiet on every failure:
+  // the next pull tries again. The full result of the newest exams is rebuilt from the review plus the question files.
+  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false;
+
+  async function rebuildResult(a) {
+    var rv = a.review || {}, meta = rv.meta || {};
+    if (meta.retry || !Array.isArray(rv.keys) || !rv.keys.length || a.module === 'mixed' && a.scope !== 'custom') return false;
+    var partial = !!meta.partial || /_partial$/.test(a.scope || '');
+    var cfg = { module: a.module, examType: a.exam_type, subject: a.subject || undefined, subSubject: a.sub_subject || undefined,
+      scope: (a.scope || '').replace(/_partial$/, '') || undefined, partial: partial || undefined, title: meta.title || undefined };
+    if (!cfg.scope && cfg.subject && cfg.subSubject) cfg.subSubjectLabel = labelFor(cfg.module, cfg.examType, cfg.subject, cfg.subSubject);
+    var key = Storage.resultsKey(cfg), at = a.client_ts || a.created_at;
+    var all = Storage._get(STORAGE_KEYS.LAST_RESULTS) || {};
+    if (cfg.scope ? all[key + '#' + at] : (all[key] && (all[key].completedAt || 0) >= at)) return false;
+    var per = [], files = {}, correct = 0, unanswered = 0;
+    for (var i = 0; i < rv.keys.length; i++) {
+      var p = rv.keys[i].split('|'), scope = p.slice(0, 4).join('|');
+      if (!files[scope]) files[scope] = await loadQuestions(scope);   // offline or removed file: whole rebuild is skipped, retried later
+      var q = files[scope].filter(function (x) { return String(x.id) === p[4]; })[0];
+      if (!q) return false;
+      var picked = rv.answers[i], answered = Number.isInteger(picked) && picked >= 0, right = answered && picked === q.answer;
+      if (right) correct++; if (!answered) unanswered++;
+      per.push({ id: q.id, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation,
+        userAnswer: answered ? picked : undefined, correct: right, answered: answered, flagged: false,
+        _module: p[0], _examType: p[1], _subject: p[2], _subSubject: p[3], _subSubjectLabel: labelFor(p[0], p[1], p[2], p[3]) });
+    }
+    var rec = { config: cfg, score: Math.round(correct / per.length * 100), total: per.length, correct: correct, incorrect: per.length - correct - unanswered,
+      unanswered: unanswered, timeSec: a.time_sec || 0, completedAt: at, perQuestion: per };
+    if (cfg.scope) Storage.saveAttempt(key, rec); else Storage.saveLastResults(key, rec);
+    return true;
+  }
+
+  async function runHistory() {
+    if (histRunning || !canSync()) return;
+    histRunning = true;
+    var built = 0;
+    try {
+      for (var page = 0; page < 200; page++) {
+        if (opsBlocked() || !canSync()) break;   // high-load 'off' or maintenance: paused, resumes at the next pull
+        var first = !S.histBefore, body = { since: Math.max(0, (S.histSince || 0) - HIST_OVERLAP_MS) };
+        if (S.histBefore) body.before = S.histBefore;
+        var res = await authed(function (force) { return api('/history', 'POST', body, { forceRefresh: force }); });
+        if (res.epoch !== S.baseEpoch) break;
+        var rows = res.attempts || [];
+        if (first && rows.length) S.histNewest = rows[0].created_at;
+        var ch = mergeHistory(rows);
+        for (var i = 0; i < rows.length && built < HIST_REBUILD; i++) {
+          if (!rows[i].review) continue;
+          try { if (await rebuildResult(rows[i])) { built++; ch = true; } } catch (e) { /* file not available now */ }
+        }
+        if (res.next) S.histBefore = res.next;
+        else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, S.histWant || 0); S.histBefore = null; S.histNewest = 0; }
+        save();
+        if (ch) refreshView();
+        if (!res.next) break;
+        var h = highLoad();
+        await new Promise(function (r) { setTimeout(r, h && h.sync === 'slow' ? 5000 : 300); });
+      }
+    } catch (err) { /* quiet: the next pull retries */ }
+    finally { histRunning = false; }
   }
 
   // Remembers on this device that the signed-in person is an admin, so the app can show hidden topics (a display convenience only).
@@ -570,8 +637,10 @@
     ch = (await hydrateMissing()) || ch;
     S.lastPull = now();
     if (Number.isInteger(state.dataVersion)) { S.dataVersion = state.dataVersion; S.lastFullPull = S.lastPull; }
+    if (Number.isInteger(state.lastExamAt) && state.lastExamAt > (S.histSince || 0)) S.histWant = state.lastExamAt;
     save();
     if (ch) refreshView();
+    if (S.histWant > (S.histSince || 0) || S.histBefore) setTimeout(runHistory, 300);
   }
 
   // Another device reset the account: mirror that here (flags are kept).
@@ -582,6 +651,7 @@
     S.meta.progress = {}; S.meta.incorrect = {};
     Object.keys(S.dirty).forEach(function (k) { if (k.charAt(0) !== 'f') delete S.dirty[k]; });
     S.outbox = []; S.settingsAt = 0; S.settingsDirty = false;
+    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0;
     await applyState(state);
     if (typeof UI !== 'undefined' && UI.toast) UI.toast('Progress was reset on another device.', 'success');
   }
@@ -685,6 +755,7 @@
       if (res.epoch !== S.baseEpoch) return pull(true);   // should not happen (a reset raises the version); take the full state to be safe
       if (typeof res.isAdmin === 'boolean') { S.isAdmin = res.isAdmin; setAdminFlag(res.isAdmin); }
       S.lastPull = now(); save();
+      if (S.histBefore) setTimeout(runHistory, 300);   // an interrupted download carries on
       return res;
     }
     // A device that has never pulled this account yet (just signed in) is empty anyway: no 'reset on another device' notice.

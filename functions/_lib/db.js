@@ -76,6 +76,7 @@ export async function buildState(db, user) {
     scopes,
     stats: statsOf(user),
     dataVersion: user.data_version,
+    lastExamAt: user.last_exam_at || null,
     attempts: attemptRows.results,
     serverTime: Date.now(),
   };

@@ -693,3 +693,10 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 
 - After the round, every suite was run one part per call: the baseline counts above unchanged, plus pwa 22. 0 failed.
 - Fix after first phone check: v1 maskable icons looked too zoomed and off-centre in Brave. Replaced by `-v2` (84% size, re-centred). v1 files are unused and can be deleted. Re-ran pwa 22 and watchdog 118 only (no code change).
+
+## 33. Round log (2026-12-17, last-attempt sync, step 1 PART A: BUILT and tested, not yet on the live site)
+- Server: review and attempt totals up to 2000; optional `review.correct`, `review.solution`, `review.meta {title, partial, retry}` (no topic list: derive it from the keys); new `POST /api/history`; `/api/state` sends `lastExamAt`.
+- App: stores the richer review; splits uploads by size; an exam the server refuses moves to `parked` in the sync store (last 20 kept) instead of blocking the queue.
+- No SQL, no new variables. Email sending and middleware order untouched.
+- Tests: backend 430, quota 49, watchdog 118, pwa 22, sync 58, import 23, account 131, admin 134, nav 85, pages 332, ops 83. One older sync check now waits for a running upload before reading the database.
+- NOT built (part B): history download and backfill, second-device results/attempts, retry outcome merge, corrected-answer violet mark, data/corrections.json, on-device accuracy, removing the 30 summaries from the pull, history high-load switches and quota meter.

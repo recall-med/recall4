@@ -27,6 +27,7 @@
   var MAX_ENTRIES = 200;      // server limit per call
   var MAX_SCOPES = 40;
   var MAX_ATTEMPTS = 30;
+  var MAX_ATTEMPT_CHARS = 180000;   // the server refuses a body over 256 KB
   var PULL_MIN_GAP_MS = 60 * 1000;   // overridden by pullGapSeconds in config/sync-config.json
   // Quota switches (config/sync-config.json; every one has a safe default if the file is old or unreadable).
   var lowLoadMode = false;           // true: pulls are spaced 5 times further apart and the tab-return refresh waits 15 minutes
@@ -299,13 +300,17 @@
     var cfg = res.config || {};
     var id = lastAttemptId || uuid();
     function idOrNull(v) { return typeof v === 'string' && ID_RE.test(v) ? v : null; }
-    var keys = [], answers = [], ok = true;
+    var keys = [], answers = [], correct = '', solution = '', ok = true;
     (res.questions || []).forEach(function (q, i) {
       var k = [q._module || cfg.module, q._examType || cfg.examType, q._subject || cfg.subject, q._subSubject || cfg.subSubject, q.id].join('|');
       if (!/^[A-Za-z0-9_-]{1,40}(\|[A-Za-z0-9_-]{1,40}){3}\|\d{1,6}$/.test(k)) ok = false;
       keys.push(k);
       var a = res.answers ? res.answers[i] : undefined;
-      answers.push(Number.isInteger(a) && a >= 0 && a <= 9 ? a : -1);
+      var picked = Number.isInteger(a) && a >= 0 && a <= 9 ? a : -1;
+      var right = Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 9 ? q.answer : null;
+      answers.push(picked);
+      correct += picked === -1 ? '-' : (picked === right ? '1' : '0');
+      solution += right === null ? '-' : String(right);
     });
     var attempted = res.total - res.unanswered;
     // Mixed runs (custom exams, multi-topic Master exams) have no single module or exam type: they upload as 'mixed',
@@ -320,7 +325,8 @@
       scope: scope,
       score: res.score, correct: res.correct, total: res.total, attempted: attempted,
       timeSec: Math.min(res.timeSec || 0, 86400), clientTs: res.completedAt,
-      review: ok && keys.length > 0 && keys.length <= 300 ? { keys: keys, answers: answers } : null
+      review: ok && keys.length > 0 && keys.length <= 2000 ? { keys: keys, answers: answers, correct: correct, solution: solution,
+        meta: { title: String(cfg.title || '').slice(0, 60), partial: !!cfg.partial, retry: !!cfg.retryOf } } : null
     };
     if (!ID_RE.test(String(a.module)) || !ID_RE.test(String(a.examType))) return;
     S.outbox.push(a);
@@ -379,7 +385,12 @@
       sent.push({ key: k, rev: entry.rev });
       nEntries++;
     }
-    var attempts = S.outbox.slice(0, MAX_ATTEMPTS);
+    var attempts = [], chars = 0;
+    for (var j = 0; j < S.outbox.length && attempts.length < MAX_ATTEMPTS; j++) {
+      chars += JSON.stringify(S.outbox[j]).length;
+      if (attempts.length && chars > MAX_ATTEMPT_CHARS) break;
+      attempts.push(S.outbox[j]);
+    }
     var body = { baseEpoch: S.baseEpoch, deviceId: deviceId() };
     if (canSkipPull()) body.knownVersion = S.dataVersion;   // lets the server say this device is still up to date after its own write
     if (nEntries) body.scopes = scopes;
@@ -628,7 +639,17 @@
     for (var round = 0; round < 20; round++) {
       var pl = buildPayload();
       if (pl.empty) break;
-      var res = await authed(function (force) { return api('/sync', 'POST', pl.body, { forceRefresh: force, keepalive: hiding }); });
+      var res;
+      try { res = await authed(function (force) { return api('/sync', 'POST', pl.body, { forceRefresh: force, keepalive: hiding }); }); }
+      catch (err) {
+        // One refused exam must not block everything behind it: set it aside (kept on this device) and carry on.
+        var m = err && err.status === 400 && err.data && /^attempts\[(\d+)\]/.exec(err.data.message || '');
+        var refused = m && pl.attempts[Number(m[1])];
+        if (!refused) throw err;
+        S.parked = (S.parked || []).concat(refused).slice(-20);
+        S.outbox = S.outbox.filter(function (a) { return a !== refused; });
+        save(); continue;
+      }
       var accepted = {};
       (res.acceptedAttempts || []).forEach(function (id) { accepted[id] = 1; });
       var rejectedStale = {};

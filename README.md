@@ -719,3 +719,6 @@ Planned:
 MIT — free to use, modify, and distribute.
 
 **Text formatting:** question, option, explanation and title text is shown exactly as typed. HTML tags such as `<b>` or `<sub>` appear as text; use plain characters (for example H₂O).
+
+## Sync limits
+One exam can hold up to 2000 questions. Large upload queues are split automatically; an exam the server refuses is set aside on the device so it cannot block the rest.

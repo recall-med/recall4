@@ -83,7 +83,7 @@
       meta: { progress: {}, incorrect: {}, flags: {} },
       dirty: {}, outbox: [], pendingReset: null,
       settingsAt: 0, lastPull: 0, lastSync: 0,
-      histSince: 0, histBefore: null, histNewest: 0, histWant: 0   // history download: how far this device has caught up
+      histSince: 0, histBefore: null, histNewest: 0, histWant: 0, histLog: []   // history download: how far this device has caught up
     };
   }
   function loadStore() {
@@ -559,9 +559,16 @@
   // the next pull tries again. The full result of the newest exams is rebuilt from the review plus the question files.
   var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false, histFails = 0;
 
+  // Why a result could not be rebuilt (last 10), readable at /?histdiag=1 so a problem can be diagnosed on a phone.
+  function whyNot(a, why) {
+    S.histLog = (S.histLog || []).concat([{ id: String(a.attempt_id || '').slice(0, 8), scope: a.scope || '-', et: a.exam_type, n: a.review && a.review.keys ? a.review.keys.length : 0, why: why }]).slice(-10);
+    return false;
+  }
   async function rebuildResult(a) {
     var rv = a.review || {}, meta = rv.meta || {};
-    if (meta.retry || !Array.isArray(rv.keys) || !rv.keys.length || a.module === 'mixed' && a.scope !== 'custom') return false;
+    if (meta.retry) return false;   // merged on its own later
+    if (!Array.isArray(rv.keys) || !rv.keys.length) return whyNot(a, 'no review stored');
+    if (a.module === 'mixed' && a.scope !== 'custom') return whyNot(a, 'mixed run');
     var partial = !!meta.partial || /_partial$/.test(a.scope || '');
     var cfg = { module: a.module, examType: a.exam_type, subject: a.subject || undefined, subSubject: a.sub_subject || undefined,
       scope: (a.scope || '').replace(/_partial$/, '') || undefined, partial: partial || undefined, title: meta.title || undefined };
@@ -569,18 +576,21 @@
     var key = Storage.resultsKey(cfg), at = a.client_ts || a.created_at;
     var all = Storage._get(STORAGE_KEYS.LAST_RESULTS) || {};
     if (cfg.scope ? all[key + '#' + at] : (all[key] && (all[key].completedAt || 0) >= at)) return false;
-    var per = [], files = {}, correct = 0, unanswered = 0;
+    var per = [], files = {}, correct = 0, unanswered = 0, skipped = 0;
     for (var i = 0; i < rv.keys.length; i++) {
       var p = rv.keys[i].split('|'), scope = p.slice(0, 4).join('|');
-      if (!files[scope]) files[scope] = await loadQuestions(scope);   // offline or removed file: whole rebuild is skipped, retried later
+      if (!files[scope]) { try { files[scope] = await loadQuestions(scope); } catch (e) { files[scope] = e.message === 'missing' ? [] : null; } }
+      if (files[scope] === null) return whyNot(a, 'offline');   // retried at the next pull
       var q = files[scope].filter(function (x) { return String(x.id) === p[4]; })[0];
-      if (!q) return false;
+      if (!q) { skipped++; continue; }                          // edited or removed since the exam: the rest is still shown
       var picked = rv.answers[i], answered = Number.isInteger(picked) && picked >= 0, right = answered && picked === q.answer;
       if (right) correct++; if (!answered) unanswered++;
       per.push({ id: q.id, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation,
         userAnswer: answered ? picked : undefined, correct: right, answered: answered, flagged: false,
         _module: p[0], _examType: p[1], _subject: p[2], _subSubject: p[3], _subSubjectLabel: labelFor(p[0], p[1], p[2], p[3]) });
     }
+    if (!per.length) return whyNot(a, 'none of its ' + rv.keys.length + ' questions exist now');
+    if (skipped) whyNot(a, 'rebuilt without ' + skipped + ' edited or removed questions');
     var rec = { config: cfg, score: Math.round(correct / per.length * 100), total: per.length, correct: correct, incorrect: per.length - correct - unanswered,
       unanswered: unanswered, timeSec: a.time_sec || 0, completedAt: at, perQuestion: per };
     if (cfg.scope) Storage.saveAttempt(key, rec); else Storage.saveLastResults(key, rec);
@@ -606,7 +616,7 @@
           try { if (await rebuildResult(rows[i])) { built++; ch = true; } } catch (e) { /* file not available now */ }
         }
         if (res.next) S.histBefore = res.next;
-        else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, S.histWant || 0); S.histBefore = null; S.histNewest = 0; }
+        else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, S.histWant || 0); S.histBefore = null; S.histNewest = 0; S.histVer = S.dataVersion; }
         save();
         if (ch) refreshView();
         if (!res.next) break;
@@ -642,10 +652,12 @@
     ch = (await hydrateMissing()) || ch;
     S.lastPull = now();
     if (Number.isInteger(state.dataVersion)) { S.dataVersion = state.dataVersion; S.lastFullPull = S.lastPull; }
-    if (Number.isInteger(state.lastExamAt) && state.lastExamAt > (S.histSince || 0)) S.histWant = state.lastExamAt;
+    // The server says when the last exam was saved. If that field is missing (older database), any version change triggers a check.
+    var haveLast = Number.isInteger(state.lastExamAt), verChanged = !haveLast && Number.isInteger(state.dataVersion) && state.dataVersion !== S.histVer;
+    if (haveLast && state.lastExamAt > (S.histSince || 0)) S.histWant = state.lastExamAt;
     save();
     if (ch) refreshView();
-    if (S.histWant > (S.histSince || 0) || S.histBefore || typeof S.histSince !== 'number') setTimeout(runHistory, 300);
+    if (S.histWant > (S.histSince || 0) || S.histBefore || typeof S.histSince !== 'number' || verChanged) setTimeout(runHistory, 300);
   }
 
   // Another device reset the account: mirror that here (flags are kept).
@@ -1319,7 +1331,7 @@
       default:
         if (highLoad()) return 'High-load mode: cloud sync is running slowly' + (n ? ', ' + n + ' change' + (n === 1 ? '' : 's') + ' waiting to upload' : '') + '. Your progress is saved on this device.';
         if (n) return n + ' change' + (n === 1 ? '' : 's') + ' waiting to upload.';
-        return 'Up to date. Last sync ' + ago(S.lastSync || S.lastPull) + '.';
+        return 'Up to date. Last sync ' + ago(S.lastSync || S.lastPull) + '.' + (S.histErr ? ' History download problem (' + S.histErr.code + (S.histErr.status ? ', ' + S.histErr.status : '') + '); it will retry.' : '');
     }
   }
   function renderStatusIfOpen() {
@@ -1773,6 +1785,21 @@
     }
   }
 
+  // /?histdiag=1 shows the history download state on the screen (for diagnosing on a phone); a tap closes it.
+  function histDiag() {
+    if (!/[?&]histdiag(=|&|$)/.test(location.search)) return;
+    setTimeout(function () {
+      var all = Storage._get(STORAGE_KEYS.LAST_RESULTS) || {};
+      var info = { signedIn: !!S.uid, since: S.histSince, want: S.histWant, before: S.histBefore, error: S.histErr || null, log: S.histLog || [],
+        attemptsList: (Storage.getExamHistory() || []).length, results: Object.keys(all).map(function (k) { return k.replace(/^[^|]*\|/, ''); }) };
+      var pre = document.createElement('pre');
+      pre.style.cssText = 'position:fixed;inset:0;z-index:99999;margin:0;padding:16px;overflow:auto;background:#0b1220;color:#e6edf7;font:12px/1.5 monospace;white-space:pre-wrap';
+      pre.textContent = JSON.stringify(info, null, 1);
+      pre.addEventListener('click', function () { pre.remove(); });
+      document.body.appendChild(pre);
+    }, 4000);
+  }
+
   window.Sync = {
     attachAuth: attachAuth,
     syncNow: function () { return syncNow('force'); },
@@ -1786,5 +1813,6 @@
   };
 
   // The header exists already (this script is loaded at the end of <body>, before app.js).
+  histDiag();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

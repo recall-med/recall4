@@ -714,3 +714,10 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - A failed download is remembered in the sync store (`histErr`: code, status, time) and retried after 20, 40 and 60 seconds, then at the next pull.
 - Known limit: attempts uploaded before step 1A with more than 300 questions (for example the GIT final) were stored without a review, so they appear in the attempts list but cannot be rebuilt as a result on another device.
 - Tests: backend 431, sync 63 (new: full exams by subject and exam type, an already signed-in device without a cursor), all other suites unchanged and passing.
+
+## 36. Round log (2026-12-21, full exam last score still missing on a second device)
+- Not reproduced with test data (tests of full exams by subject and exam type, fresh and already-signed-in devices, all pass). Changes made on the likeliest causes:
+  - A result is now rebuilt from the questions that still exist; one edited or removed question no longer cancels the whole full exam (it used to).
+  - The reason a rebuild was skipped is kept in the sync store (`histLog`, last 10). Opening `recall-med.pages.dev/?histdiag=1` shows the download state, the last error and the log on screen after 4 seconds; a tap closes it. Nothing is shown without the flag.
+- Known cause that cannot be fixed afterwards: an exam uploaded without a review (guest exams imported at sign-in, or finished before step 1A with more than 300 questions) has nothing to rebuild from.
+- Tests: sync 67 (new: idle signed-in device receives a full exam and the page lookup finds it; a removed question), all other suites unchanged and passing.

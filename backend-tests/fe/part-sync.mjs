@@ -269,6 +269,64 @@ try {
     [X, Y].forEach((d) => d.close());
   }
 
+  // the real TBL full exam (every real subject and topic file) reaches a second device, as the app's wide exam page reads it
+  {
+    fs.cpSync(path.join(repo, 'data/ENDO_REPRO'), path.join(tmp, 'data/ENDO_REPRO'), { recursive: true });
+    const X = await boot(); await X.signIn('uidr', 'uidr@example.com');
+    const E = X.w.eval('ExamEngine');
+    const map = X.w.eval(`(function () { var mod = App.config.modules.filter(function (m) { return m.id === 'ENDO_REPRO'; })[0], out = {}; (App.config.subjects || []).forEach(function (s) { var l = ((mod.subSubjects || {}).tbl_exam || {})[s.id] || []; if (l.length) out[s.id] = l; }); return JSON.stringify(out); })()`);
+    await E.init({ module: 'ENDO_REPRO', examType: 'tbl_exam', scope: 'examtype', partial: false, subjectMap: JSON.parse(map), immediateFeedback: true, randomize: true });
+    const n = E.questions.length; E.state.answers[0] = E.questions[0].answer; E.state.answers[1] = (E.questions[1].answer + 1) % 4;
+    await E.submit();
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const parked = (X.w.Sync._state().parked || []).length;
+    const rows = sql("SELECT total, scope, length(review) AS rl FROM attempts WHERE uid = 'uidr'");
+    const Y = await boot(); await Y.signIn('uidr', 'uidr@example.com');
+    const keyOf = (w) => w.eval(`Storage.resultsKey({ module: 'ENDO_REPRO', examType: 'tbl_exam', scope: 'examtype', subject: '' })`);
+    await until(() => !!Y.w.eval(`Storage.getLastResults(${J(keyOf(Y.w))})`), 10000);
+    const yr = Y.w.eval(`JSON.stringify((function (r) { return r && { score: r.score, total: r.total, correct: r.correct }; })(Storage.getLastResults(${J(keyOf(Y.w))})))`);
+    const xr = X.w.eval(`JSON.stringify((function (r) { return r && { score: r.score, total: r.total, correct: r.correct }; })(Storage.getLastResults(${J(keyOf(X.w))})))`);
+    check('history download: the real TBL full exam shows the same last score on a second device', n > 40 && parked === 0 && yr === xr && yr !== 'null', J({ n, parked, rows, xr, yr, err: Y.w.Sync._state().histErr }));
+    // if the server had no last-exam time for this account, a version change alone still starts the download
+    sql("UPDATE users SET last_exam_at = NULL WHERE uid = 'uidr'");
+    const Z = await boot(); await Z.signIn('uidr', 'uidr@example.com');
+    await until(() => !!Z.w.eval(`Storage.getLastResults(${J(keyOf(Z.w))})`), 10000);
+    check('history download: still starts when the server sends no last-exam time', !!Z.w.eval(`Storage.getLastResults(${J(keyOf(Z.w))})`));
+    [X, Y, Z].forEach((d) => d.close());
+  }
+
+  // a device that is already signed in and idle receives a full exam finished on the other one
+  {
+    const X = await boot(); await X.signIn('uidw', 'uidw@example.com');
+    const Y = await boot(); await Y.signIn('uidw', 'uidw@example.com');
+    await until(() => Y.w.Sync.status() !== 'syncing', 5000);
+    const E = X.w.eval('ExamEngine'), ss = [{ id: 'larynx', label: 'larynx' }];
+    await X.exam('larynx', [1, 0, 2]);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    await Y.w.Sync.syncNow(); await until(() => Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).length >= 1, 8000);
+    await E.init({ module: 'CPM', examType: 'final_exam', immediateFeedback: true, scope: 'examtype', subjectMap: { anatomy: ss } });
+    E.state.answers[0] = 1; await E.submit();
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    await Y.w.Sync.syncNow();
+    await until(() => Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).some((k) => /examtype/.test(k)), 8000);
+    const yk = Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}'));
+    const seen = Y.w.eval("!!Storage.getLastResults(Storage.resultsKey({ module: 'CPM', examType: 'final_exam', scope: 'examtype', subject: '' }))");
+    check('history download: an idle signed-in device receives a full exam finished on another device', seen && yk.some((k) => /\|examtype\|\|#\d+$/.test(k)), J({ yk, err: Y.w.Sync._state().histErr, since: Y.w.Sync._state().histSince }));
+    [X, Y].forEach((d) => d.close());
+  }
+
+  // an exam that contains a question edited or removed since is still rebuilt, from the questions that remain
+  {
+    const X = await boot(); await X.signIn('uidt', 'uidt@example.com');
+    X.w.eval(`Sync._state().outbox.push({ attemptId: 'tolerant-exam-1', module: 'CPM', examType: 'final_exam', subject: null, subSubject: null, scope: 'examtype', score: 50, correct: 1, total: 2, attempted: 2, timeSec: 5, clientTs: Date.now(), review: { keys: ['CPM|final_exam|anatomy|larynx|1', 'CPM|final_exam|anatomy|larynx|99999'], answers: [0, 1], correct: '10', solution: '00', meta: {} } })`);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const Y = await boot(); await Y.signIn('uidt', 'uidt@example.com');
+    await until(() => Object.keys(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')).length >= 1, 8000);
+    const rec = Object.values(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}'))[0];
+    check('history download: an exam with a removed question is rebuilt from the rest and the reason is logged', !!rec && rec.total === 1 && (Y.w.Sync._state().histLog || []).some((l) => /removed/.test(l.why)), J({ rec: rec && rec.total, log: Y.w.Sync._state().histLog }));
+    [X, Y].forEach((d) => d.close());
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

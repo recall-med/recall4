@@ -327,6 +327,28 @@ try {
     [X, Y].forEach((d) => d.close());
   }
 
+  // a retry done on one device is folded into the topic's result on the other, whichever arrives first
+  {
+    const X = await boot(); await X.signIn('uidr', 'uidr@example.com');
+    await X.exam('larynx', [1, 0, 2, undefined]);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const key = Object.keys(JSON.parse(X.w.localStorage.getItem('dqb_last_results')))[0];
+    const base = JSON.parse(X.w.localStorage.getItem('dqb_last_results'))[key];
+    const wrong = base.perQuestion.findIndex((p) => p.answered && !p.correct);
+    const q = base.perQuestion[wrong];
+    X.w.eval(`Sync._state().outbox.push({ attemptId: 'retry-exam-0001', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', scope: null, score: 100, correct: 1, total: 1, attempted: 1, timeSec: 3, clientTs: Date.now() + 60000, review: { keys: ['CPM|final_exam|anatomy|larynx|${q.id}'], answers: [${q.answer}], correct: '1', solution: '${q.answer}', meta: { retry: true } } })`);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const Y = await boot(); await Y.signIn('uidr', 'uidr@example.com');
+    await until(() => !!Y.w.localStorage.getItem('dqb_last_results'), 8000);
+    await until(() => (JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')[key] || {}).correct === base.correct + 1, 5000);
+    const rec = JSON.parse(Y.w.localStorage.getItem('dqb_last_results'))[key];
+    check('history download: a retry made on another device is folded into the topic result', !!rec && rec.correct === base.correct + 1 && rec.incorrect === base.incorrect - 1 && rec.total === base.total && rec.score === Math.round((base.correct + 1) / base.total * 100), J({ y: rec && [rec.correct, rec.incorrect], base: [base.correct, base.incorrect] }));
+    const before = rec.correct;
+    await Y.w.Sync.syncNow(); await sleep(1500);
+    check('history download: fetching the same retry again changes nothing', JSON.parse(Y.w.localStorage.getItem('dqb_last_results'))[key].correct === before);
+    [X, Y].forEach((d) => d.close());
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

@@ -294,7 +294,7 @@ const ExamEngine = {
       const i = at.get(idOf(p));
       if (i === undefined || !p.answered) return;
       const old = per[i];
-      per[i] = { ...old, question: p.question, options: p.options, answer: p.answer, explanation: p.explanation, userAnswer: p.userAnswer, correct: p.correct, answered: true };
+      per[i] = { ...old, question: p.question, options: p.options, answer: p.answer, explanation: p.explanation, userAnswer: p.userAnswer, correct: p.correct, answered: true, at: run.completedAt };
       retried++; if (!old.correct && p.correct) fixed++;
     });
     if (!retried) return null;

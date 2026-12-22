@@ -557,16 +557,55 @@
   // Another device's exams come in through POST /api/history (newest first, 100 a page). The cursor is kept on this device;
   // each run asks from 5 minutes before it, and attempts already here are skipped by attemptId. Quiet on every failure:
   // the next pull tries again. The full result of the newest exams is rebuilt from the review plus the question files.
-  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false, histFails = 0;
+  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false, histAgain = false, histFails = 0;
 
   // Why a result could not be rebuilt (last 10), readable at /?histdiag=1 so a problem can be diagnosed on a phone.
   function whyNot(a, why) {
     S.histLog = (S.histLog || []).concat([{ id: String(a.attempt_id || '').slice(0, 8), scope: a.scope || '-', et: a.exam_type, n: a.review && a.review.keys ? a.review.keys.length : 0, why: why }]).slice(-10);
     return false;
   }
+  // A retry done on another device folds into the topic's stored result the way it does on the device that ran it:
+  // every question keeps its newest outcome (compared by the time it was answered), so the order in which retries and the
+  // original exam arrive does not matter, and repeating one changes nothing. A retry that arrives before its exam waits in S.retryQ.
+  function retryKey(a) { return Storage.resultsKey({ module: a.module, examType: a.exam_type, subject: a.subject || undefined, subSubject: a.sub_subject || undefined }); }
+  function foldRetry(key, at, rv) {
+    var all = Storage._get(STORAGE_KEYS.LAST_RESULTS) || {}, rec = all[key];
+    if (!rec || !Array.isArray(rec.perQuestion)) return null;
+    var idx = {}, per = rec.perQuestion.map(function (p, i) { idx[(p._subject || '') + '|' + (p._subSubject || '') + '|' + p.id] = i; return Object.assign({}, p); }), n = 0;
+    rv.keys.forEach(function (k, i) {
+      var p = k.split('|'), j = idx[p[2] + '|' + p[3] + '|' + p[4]], pick = rv.answers[i];
+      if (j === undefined || !(pick >= 0) || at <= (per[j].at || rec.completedAt || 0)) return;
+      per[j].userAnswer = pick; per[j].correct = pick === per[j].answer; per[j].answered = true; per[j].at = at; n++;
+    });
+    if (!n) return false;
+    var correct = per.filter(function (p) { return p.correct; }).length, unanswered = per.filter(function (p) { return !p.answered; }).length;
+    Storage.saveLastResults(key, Object.assign({}, rec, { perQuestion: per, correct: correct, unanswered: unanswered, incorrect: per.length - correct - unanswered,
+      score: Math.round(correct / per.length * 100), completedAt: Math.max(rec.completedAt || 0, at) }));
+    return true;
+  }
+  function takeRetry(a) {
+    var rv = a.review || {}, at = a.client_ts || a.created_at, key = retryKey(a);
+    if (!Array.isArray(rv.keys) || !Array.isArray(rv.answers)) return false;
+    var r = foldRetry(key, at, rv);
+    if (r === null) {   // no result for this topic here yet: keep it until the exam itself arrives
+      var q = S.retryQ = S.retryQ || {}, list = q[key] = q[key] || [];
+      if (!list.some(function (x) { return x.at === at; })) list.push({ at: at, keys: rv.keys, answers: rv.answers });
+      if (list.length > 10) list.shift();
+      var ks = Object.keys(q); if (ks.length > 20) delete q[ks[0]];
+      return false;
+    }
+    return r;
+  }
+  function drainRetries(key) {
+    var list = S.retryQ && S.retryQ[key], ch = false;
+    if (!list) return false;
+    list.forEach(function (x) { if (foldRetry(key, x.at, x)) ch = true; });
+    delete S.retryQ[key];
+    return ch;
+  }
   async function rebuildResult(a) {
     var rv = a.review || {}, meta = rv.meta || {};
-    if (meta.retry) return false;   // merged on its own later
+    if (meta.retry) return !a.scope && takeRetry(a);   // only a topic's retry folds into its result (the same rule as on the device that ran it)
     if (!Array.isArray(rv.keys) || !rv.keys.length) return whyNot(a, 'no review stored');
     if (a.module === 'mixed' && a.scope !== 'custom') return whyNot(a, 'mixed run');
     var partial = !!meta.partial || /_partial$/.test(a.scope || '');
@@ -586,28 +625,29 @@
       var picked = rv.answers[i], answered = Number.isInteger(picked) && picked >= 0, right = answered && picked === q.answer;
       if (right) correct++; if (!answered) unanswered++;
       per.push({ id: q.id, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation,
-        userAnswer: answered ? picked : undefined, correct: right, answered: answered, flagged: false,
+        userAnswer: answered ? picked : undefined, correct: right, answered: answered, flagged: false, at: at,
         _module: p[0], _examType: p[1], _subject: p[2], _subSubject: p[3], _subSubjectLabel: labelFor(p[0], p[1], p[2], p[3]) });
     }
     if (!per.length) return whyNot(a, 'none of its ' + rv.keys.length + ' questions exist now');
     if (skipped) whyNot(a, 'rebuilt without ' + skipped + ' edited or removed questions');
     var rec = { config: cfg, score: Math.round(correct / per.length * 100), total: per.length, correct: correct, incorrect: per.length - correct - unanswered,
       unanswered: unanswered, timeSec: a.time_sec || 0, completedAt: at, perQuestion: per };
-    if (cfg.scope) Storage.saveAttempt(key, rec); else Storage.saveLastResults(key, rec);
+    if (cfg.scope) Storage.saveAttempt(key, rec); else { Storage.saveLastResults(key, rec); drainRetries(key); }
     return true;
   }
 
   async function runHistory() {
-    if (histRunning || !canSync()) return;
-    histRunning = true;
-    var built = 0;
+    if (histRunning) { histAgain = true; return; }   // a newer exam arrived during a download: go round again, never skip it
+    if (!canSync()) return;
+    histRunning = true; histAgain = false;
+    var built = 0, want = S.histWant || 0;
     try {
       for (var page = 0; page < 200; page++) {
         if (opsBlocked() || !canSync()) break;   // high-load 'off' or maintenance: paused, resumes at the next pull
         var first = !S.histBefore, body = { since: Math.max(0, (S.histSince || 0) - HIST_OVERLAP_MS) };
         if (S.histBefore) body.before = S.histBefore;
         var res = await authed(function (force) { return api('/history', 'POST', body, { forceRefresh: force }); });
-        if (res.epoch !== S.baseEpoch) break;
+        if (res.epoch !== S.baseEpoch) { whyNot({ scope: '-', exam_type: '-' }, 'epoch differs: server ' + res.epoch + ', device ' + S.baseEpoch); break; }
         var rows = res.attempts || [];
         if (first && rows.length) S.histNewest = rows[0].created_at;
         var ch = mergeHistory(rows);
@@ -616,7 +656,7 @@
           try { if (await rebuildResult(rows[i])) { built++; ch = true; } } catch (e) { /* file not available now */ }
         }
         if (res.next) S.histBefore = res.next;
-        else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, S.histWant || 0); S.histBefore = null; S.histNewest = 0; S.histVer = S.dataVersion; }
+        else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, want); S.histBefore = null; S.histNewest = 0; S.histVer = S.dataVersion; }
         save();
         if (ch) refreshView();
         if (!res.next) break;
@@ -629,7 +669,7 @@
       S.histErr = { code: (err && err.code) || 'error', status: (err && err.status) || 0, at: now() }; save();
       if (histFails < 3 && !(err && err.status === 401)) setTimeout(runHistory, 20000 * (++histFails));
     }
-    finally { histRunning = false; }
+    finally { histRunning = false; if (histAgain) { histAgain = false; setTimeout(runHistory, 300); } }
   }
 
   // Remembers on this device that the signed-in person is an admin, so the app can show hidden topics (a display convenience only).

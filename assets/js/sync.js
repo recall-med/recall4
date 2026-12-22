@@ -288,9 +288,11 @@
     if (typeof ExamEngine !== 'undefined' && typeof ExamEngine.submit === 'function') {
       wrap(ExamEngine, 'submit', function () {
         lastAttemptId = null;
+        this.lastRun = null;
         var res = Orig.submit.apply(this, arguments);
         if (res && tracking()) {
-          try { enqueueAttempt(res); } catch (e) { console.warn('[Sync] could not queue attempt', e); }
+          // a retry returns the merged topic result for the page; what is uploaded is the run itself (its own questions, answers and totals)
+          try { enqueueAttempt(this.lastRun || res); } catch (e) { console.warn('[Sync] could not queue attempt', e); }
         }
         return res;
       });

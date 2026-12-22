@@ -349,6 +349,35 @@ try {
     [X, Y].forEach((d) => d.close());
   }
 
+  // the real practice-run path (retry of the wrong questions): what the device stores, uploads and what the other device shows
+  {
+    const X = await boot(); await X.signIn('uidp', 'uidp@example.com');
+    const Y = await boot(); await Y.signIn('uidp', 'uidp@example.com');
+    await X.exam('larynx', [1, 0, 2, undefined]);
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const key = Object.keys(JSON.parse(X.w.localStorage.getItem('dqb_last_results')))[0];
+    const base = JSON.parse(X.w.localStorage.getItem('dqb_last_results'))[key];
+    await Y.w.Sync.syncNow(); await until(() => !!(JSON.parse(Y.w.localStorage.getItem('dqb_last_results') || '{}')[key]), 8000);
+    const baseY = JSON.parse(Y.w.localStorage.getItem('dqb_last_results'))[key];
+    const wrongQs = base.perQuestion.filter((p) => p.answered && !p.correct);
+    const E = X.w.eval('ExamEngine');
+    X.w.eval(`ExamEngine.config = { module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', immediateFeedback: true, randomize: true, retryOf: true };
+      ExamEngine.questions = ${JSON.stringify(wrongQs.map((p) => ({ id: p.id, question: p.question, options: p.options, answer: p.answer, explanation: p.explanation, _module: p._module, _examType: p._examType, _subject: p._subject, _subSubject: p._subSubject })))};
+      ExamEngine.state = { currentIndex: 0, answers: {}, flagged: new Set(), startTime: Date.now() - 5000, endTime: null, elapsedMs: 0, paused: false, submitted: false };`);
+    wrongQs.forEach((p, i) => { E.state.answers[i] = ExamEngine_answerFor(X, p); });
+    function ExamEngine_answerFor(d, p) { return d.w.eval(`ExamEngine.questions.findIndex(q => q.id === ${JSON.stringify(p.id)})`) >= 0 ? p.answer : 0; }
+    await E.submit();
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const mergedX = JSON.parse(X.w.localStorage.getItem('dqb_last_results'))[key];
+    await Y.w.Sync.syncNow(); await sleep(2500);
+    const mergedY = JSON.parse(Y.w.localStorage.getItem('dqb_last_results'))[key];
+    const rows = sql("SELECT attempt_id, scope, review FROM attempts WHERE uid = 'uidp' ORDER BY created_at");
+    const rr = rows.filter((r) => r.review && /"retry":true/.test(r.review));
+    check('retry through the real practice path: uploaded as the run itself, flagged as a retry, with its own totals', rr.length === 1 && JSON.parse(rr[0].review).keys.length === wrongQs.length && sql("SELECT total FROM attempts WHERE uid = 'uidp' AND attempt_id = '" + rr[0].attempt_id + "'")[0].total === wrongQs.length, J(rows.map((r) => [r.scope, (r.review || '').length])));
+    check('retry through the real practice path: the other device shows the merged result', mergedY.correct === mergedX.correct && mergedX.correct > base.correct, J({ x: mergedX.correct, y: mergedY.correct, base: base.correct }));
+    [X, Y].forEach((d) => d.close());
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

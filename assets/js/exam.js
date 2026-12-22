@@ -273,6 +273,8 @@ const ExamEngine = {
     if (this._isTopic(this.config)) Storage.clearTopicExam(Storage.resultsKey(this.config));
 
     // Retry of a topic's incorrect questions: the page shown afterwards is the whole topic's results, updated
+    // The run itself stays available to sync (what the student just answered), even when the page is given the merged topic result
+    this.lastRun = results;
     if (practice) { const merged = this._mergeIntoLast(results); if (merged) return merged; }
     return results;
   },

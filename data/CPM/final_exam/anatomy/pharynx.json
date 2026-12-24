@@ -27,7 +27,7 @@
         "Pharyngeal tonsil",
         "Piriform fossa"
       ],
-      "answer": 2,
+      "answer": 1,
       "explanation": "Correct answer: C. Pharyngeal tonsil",
       "id": 2
     },
@@ -39,7 +39,7 @@
         "Recurrent laryngeal nerve",
         "Hypoglossal nerve"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "Correct answer: B. Internal laryngeal nerve",
       "id": 3
     },
@@ -51,7 +51,7 @@
         "Muscular coat",
         "Buccopharyngeal fascia"
       ],
-      "answer": 3,
+      "answer": 0,
       "explanation": "Correct answer: D. Buccopharyngeal fascia",
       "id": 4
     },

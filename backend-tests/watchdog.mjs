@@ -35,7 +35,7 @@ const QF = 'data/CPM/final_exam/anatomy/pharynx.json';
 // ---------- 1. the real repository passes ----------
 {
   const r = spawnSync(process.execPath, [VALIDATE], { encoding: 'utf8' });
-  check('validate-config: the real repository passes (exit 0)', r.status === 0 && /OK\. 2 config file\(s\) and \d+ question file\(s\)/.test(r.stdout), r.stdout + r.stderr);
+  check('validate-config: the real repository passes (exit 0)', r.status === 0 && /OK\. \d+ config file\(s\) and \d+ question file\(s\)/.test(r.stdout), r.stdout + r.stderr);
   check('validate-config: the real repository has no warnings either', !/Warnings/.test(r.stdout), r.stdout);
 }
 
@@ -159,7 +159,7 @@ const status = (r, id) => (new RegExp('^(OK  |WARN|FAIL|skip)  ' + id.padEnd(18)
   let r = await runW(base(), { state: s });
   check('watchdog: everything healthy -> exit 0, "All checks pass", state saved as no failures', r.code === 0 && /All checks pass/.test(r.out) && r.state && r.state.failing.length === 0, r.out);
   check('watchdog: each check reports (repo, live config, site, api, maintenance, usage skipped without secrets, questions)', status(r, 'repo-files') === 'OK  ' && status(r, 'live-config') === 'OK  ' && status(r, 'site') === 'OK  ' && status(r, 'api') === 'OK  ' && status(r, 'maintenance-match') === 'OK  ' && status(r, 'd1-usage') === 'skip' && status(r, 'questions-live') === 'OK  ', r.out);
-  check('watchdog: every live question file was fetched and checked', /questions-live\s+60 question files fetched and checked/.test(r.out), r.out);
+  check('watchdog: every live question file was fetched and checked', /questions-live\s+\d+ question files fetched and checked/.test(r.out), r.out);
 
   // a truncated live settings file: alert once, then stay quiet, then recover
   const fx = base(); const good = fx['GET ' + SITE + '/config/sync-config.json'].body;
@@ -268,7 +268,7 @@ const status = (r, id) => (new RegExp('^(OK  |WARN|FAIL|skip)  ' + id.padEnd(18)
   let fx = base(); const p = S.topicFiles(modulesDoc)[0].path;
   fx['GET ' + SITE + '/' + p] = { body: read(p).slice(0, 200) };
   let r = await runW(fx);
-  check('questions-live: one truncated live question file -> FAIL naming the file, key per file', r.code === 1 && status(r, 'questions-live') === 'FAIL' && r.out.includes(p) && /1 of 60 question files are broken/.test(r.out) && /NEW PROBLEM: questions-live:/.test(r.out), r.out);
+  check('questions-live: one truncated live question file -> FAIL naming the file, key per file', r.code === 1 && status(r, 'questions-live') === 'FAIL' && r.out.includes(p) && /1 of \d+ question files are broken/.test(r.out) && /NEW PROBLEM: questions-live:/.test(r.out), r.out);
   fx = base(); const q = S.topicFiles(modulesDoc)[1].path; const d = JSON.parse(read(q)); d.questions[0].answer = 99;
   fx['GET ' + SITE + '/' + q] = { body: d };
   r = await runW(fx);

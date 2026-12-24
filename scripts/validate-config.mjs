@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { syncConfigErrors, modulesConfigErrors, questionFileErrors, topicFiles } from '../functions/_lib/schema.mjs';
+import { syncConfigErrors, modulesConfigErrors, questionFileErrors, topicFiles, correctionsErrors } from '../functions/_lib/schema.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const parse = (text) => JSON.parse(text.replace(/^\uFEFF/, ''));   // a byte-order mark is harmless to browsers, so it is not an error
@@ -68,6 +68,7 @@ export function validateRepo(root) {
     const r = read(p); if (!r) continue;
     docs[r.f] = r.doc;
     if (r.f === 'config/sync-config.json') guard(r.f, () => { for (const m of syncConfigErrors(r.doc)) err(r.f, m); });
+    if (r.f === 'config/corrections.json') guard(r.f, () => { for (const m of correctionsErrors(r.doc)) err(r.f, m); });
     if (r.f === 'config/modules.json') guard(r.f, () => { for (const m of modulesConfigErrors(r.doc)) err(r.f, m); });
   }
 

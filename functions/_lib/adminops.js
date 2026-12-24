@@ -149,3 +149,17 @@ export function checkPatch(b, q) {
   return patch;
 }
 
+
+// Answer-key corrections (config/corrections.json), recorded by the admin save in the same commit as the edit.
+export function correctionKey(cfg, path, id) {
+  const p = String(path).split('/');   // data/<module folder>/<exam type>/<subject>/<topic>.json
+  const m = (cfg.modules || []).find((x) => String(x.dataPath || x.id) === p[1]);
+  return [m ? m.id : p[1], p[2], p[3], String(p[4] || '').replace(/\.json$/, ''), id].join('|');
+}
+// One entry per question: `from` stays the first key ever replaced, `to` and `at` follow the latest edit; changing it back removes the entry.
+export function recordAnswerChange(doc, k, from, to, at) {
+  const items = doc.items = Array.isArray(doc.items) ? doc.items : [];
+  const i = items.findIndex((x) => x.k === k);
+  if (i >= 0) { const first = items[i].from; if (first === to) items.splice(i, 1); else items[i] = { k, from: first, to, at }; }
+  else if (from !== to) items.push({ k, from, to, at });
+}

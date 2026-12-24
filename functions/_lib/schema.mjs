@@ -274,3 +274,25 @@ export function questionFileErrors(doc) {
   if (isObj(doc) && Number.isInteger(doc.nextId) && doc.nextId <= maxId) warnings.push('nextId (' + doc.nextId + ') is not above the highest question id (' + maxId + ')');
   return { errors, warnings };
 }
+
+// config/corrections.json: answer keys changed after students may have used them. The admin save adds an entry in the same
+// commit as the edit; the review pages use it to show the new key with a note. { version: 1, items: [{ k, from, to, at }] }
+// k is "module|examType|subject|topic|questionId" (the same key a stored review uses), from and to are option numbers.
+export function correctionsErrors(doc) {
+  const errs = [];
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['must be an object like {"version":1,"items":[]}'];
+  if (doc.version !== 1) errs.push('"version" must be 1');
+  if (!Array.isArray(doc.items)) return errs.concat('"items" must be a list');
+  if (doc.items.length > 5000) errs.push('has more than 5000 items');
+  const seen = new Set();
+  doc.items.slice(0, 5000).forEach((x, i) => {
+    const w = 'item ' + (i + 1) + ' ';
+    if (!x || typeof x !== 'object') return errs.push(w + 'is not an object');
+    if (typeof x.k !== 'string' || !/^[\w-]{1,40}(\|[\w-]{1,40}){3}\|\d{1,6}$/.test(x.k)) errs.push(w + 'has an invalid "k"');
+    else if (seen.has(x.k)) errs.push(w + 'repeats a question (' + x.k + ')'); else seen.add(x.k);
+    for (const f of ['from', 'to']) if (!Number.isInteger(x[f]) || x[f] < 0 || x[f] > 9) errs.push(w + '"' + f + '" must be a number from 0 to 9');
+    if (x.from === x.to) errs.push(w + 'does not change the answer');
+    if (!Number.isInteger(x.at) || x.at < 0) errs.push(w + '"at" must be a time in milliseconds');
+  });
+  return errs.slice(0, 20);
+}

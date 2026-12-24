@@ -1037,7 +1037,34 @@ topicResume(saved, where = 'main') {
 
   // One row of a review list (results page, Incorrect page, Saved page): a status mark, a small meta line and the
   // question cut to two lines; tapping the row opens the rest (`body`). Same markup everywhere so it behaves alike.
-  rvRow({ state, meta, saved = false, question, body, uid = '', attrs = '' }) {
+  // Answer keys corrected after exams were taken (config/corrections.json, written by the admin save). The review pages show the
+  // new key with a violet flag and a note; a result is scored against the new key, in both directions.
+  _corr: null,
+  setCorrections(doc) {
+    const m = new Map();
+    (doc && Array.isArray(doc.items) ? doc.items : []).forEach(i => { if (i && typeof i.k === 'string' && Number.isInteger(i.to)) m.set(i.k, i); });
+    this._corr = m;
+  },
+  _keyNote(c, userAnswer) {
+    const mine = userAnswer !== undefined && userAnswer === c.to;
+    return `<p class="rv-keynote">Answer key updated. ${mine ? 'Your answer matches the new key.' : `The correct answer is now ${this.examLetter(c.to)}.`}</p>`;
+  },
+  applyCorrections(results) {
+    if (!this._corr || !this._corr.size || !results || !Array.isArray(results.perQuestion)) return results;
+    const rc = results.config || {}, at = results.completedAt || 0;
+    let changed = false;
+    const per = results.perQuestion.map(pq => {
+      const c = this._corr.get([pq._module || rc.module, pq._examType || rc.examType, pq._subject || rc.subject, pq._subSubject || rc.subSubject, pq.id].join('|'));
+      if (!c || (pq.answer === c.to && at >= (c.at || 0))) return pq;   // taken after the correction: nothing to show
+      changed = true;
+      return { ...pq, answer: c.to, correct: !!pq.answered && pq.userAnswer === c.to, _changed: true, _corr: c };
+    });
+    if (!changed) return results;
+    const correct = per.filter(p => p.correct).length, unanswered = per.filter(p => !p.answered).length;
+    return { ...results, perQuestion: per, correct, unanswered, incorrect: per.length - correct - unanswered, score: per.length ? Math.round(correct / per.length * 100) : 0 };
+  },
+
+  rvRow({ state, meta, saved = false, question, body, uid = '', attrs = '', changed = false }) {
     // A case question shows only its question in the row (with the case number in the meta line); the case itself
     // is the first thing in the opened row.
     const cs = this.examCaseSplit(question);
@@ -1049,9 +1076,10 @@ topicResume(saved, where = 'main') {
       saved:   '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     };
     const star = '<svg class="icon rv__saved" viewBox="0 0 24 24" aria-label="Saved"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-    return `<div class="rv rv--${state}"${uid ? ` data-uid="${UI.esc(uid)}"` : ''}${attrs ? ` ${attrs}` : ''}>
+    const flag = '<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4.5L18 13H5"/></svg>';
+    return `<div class="rv rv--${state}${changed ? ' rv--changed' : ''}"${uid ? ` data-uid="${UI.esc(uid)}"` : ''}${attrs ? ` ${attrs}` : ''}>
       <button type="button" class="rv__head" aria-expanded="false">
-        <span class="rv__mark">${marks[state]}</span>
+        <span class="rv__mark">${changed ? flag : marks[state]}</span>
         <span class="rv__main">
           <span class="rv__meta"><span class="rv__meta-text">${UI.esc(meta)}</span>${saved ? star : ''}</span>
           <span class="rv__q">${UI.esc(question)}</span>
@@ -1067,6 +1095,7 @@ topicResume(saved, where = 'main') {
   },
 
   renderResults(results, config, opts = {}) {
+    results = this.applyCorrections(results);
     const et    = config.examTypes.find(e => e.id === results.config.examType);
     const mod   = config.modules.find(m => m.id === results.config.module);
     const isWide = !!results.config.scope;
@@ -1150,13 +1179,14 @@ topicResume(saved, where = 'main') {
         const cls = oi === pq.answer ? ' rv-opt--ok' : (pq.answered && oi === pq.userAnswer) ? ' rv-opt--bad' : '';
         return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${L(oi)}</span><span class="rv-opt__text">${UI.esc(opt)}</span></li>`;
       }).join('');
-      const note = pq.answered ? '' : '<p class="rv-skipnote">Not answered</p>';
+      const note = (pq._changed ? this._keyNote(pq._corr, pq.userAnswer) : '') + (pq.answered ? '' : '<p class="rv-skipnote">Not answered</p>');
       const saveBtn = pq.id === undefined ? '' : `<button type="button" class="btn btn--ghost btn--sm res-save${isSaved ? ' is-saved' : ''}" data-save-q="${i}" aria-pressed="${isSaved}">${star}<span class="res-save__text">${isSaved ? 'Saved' : 'Save'}</span></button>`;
       return this.rvRow({
         state,
         attrs:    `data-state="${state}" data-saved="${isSaved ? 1 : 0}" data-topic="${UI.esc(topicKey(pq))}"`,
         meta:     `Q${i + 1}${(isWide && pq._subSubjectLabel) ? ` · ${pq._subSubjectLabel}` : ''}`,
         saved:    isSaved,
+        changed:  !!pq._changed,
         question: pq.question,
         body:     `${note}<ul class="rv-opts">${opts}</ul>${this._explanationBlock(pq.explanation, pq.options[pq.answer])}${saveBtn ? `<div class="rv__foot"><span class="rv__foot-text"></span>${saveBtn}</div>` : ''}`,
       });
@@ -1247,17 +1277,21 @@ topicResume(saved, where = 'main') {
 
   reviewItem(kind, q, config) {
     const saved = kind === 'saved';
+    const c = this._corr && this._corr.get([q.module, q.examType, q.subject, q.subSubject, q.id].join('|'));
+    const changed = !!c && q.answer !== c.to;
+    const keyNote = changed ? this._keyNote(c, saved ? undefined : q.userAnswer) : '';
+    if (changed) q = { ...q, answer: c.to };
     const et    = config.examTypes.find(e => e.id === q.examType);
     const opts  = q.options.map((opt, i) => {
       const cls = i === q.answer ? ' rv-opt--ok' : (!saved && i === q.userAnswer) ? ' rv-opt--bad' : '';
       return `<li class="rv-opt${cls}"><span class="rv-opt__letter">${this.examLetter(i)}</span><span class="rv-opt__text">${UI.esc(opt)}</span></li>`;
     }).join('');
-    const body = `<ul class="rv-opts">${opts}</ul>${this._explanationBlock(q.explanation, q.options[q.answer])}
+    const body = `${keyNote}<ul class="rv-opts">${opts}</ul>${this._explanationBlock(q.explanation, q.options[q.answer])}
       <div class="rv__foot">
         <span class="rv__foot-text">${UI.esc(et ? et.label : '')}</span>
         <button class="btn btn--ghost btn--sm" data-remove-uid="${UI.esc(q.uid)}">${saved ? 'Remove from saved' : `${this.examIcon('check')} Mark as mastered`}</button>
       </div>`;
-    return this.rvRow({ state: saved ? 'saved' : 'wrong', meta: this._reviewMeta(q, config), question: q.question, body, uid: q.uid });
+    return this.rvRow({ state: saved ? 'saved' : 'wrong', changed, meta: this._reviewMeta(q, config), question: q.question, body, uid: q.uid });
   },
 
   // The list of an Incorrect / Saved page in the chosen order: 'newest' (default), 'oldest', or 'topic' (grouped under

@@ -18,10 +18,11 @@
 import { json, readJson, errorResponse, HttpError } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/admin.js';
 import { gh, getHead, readAt, commitFiles } from '../../_lib/github.js';
-import { applyConfigOp, qListOf, checkPatch, bad } from '../../_lib/adminops.js';
-import { modulesConfigErrors, questionFileErrors } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
+import { applyConfigOp, qListOf, checkPatch, bad, correctionKey, recordAnswerChange } from '../../_lib/adminops.js';
+import { modulesConfigErrors, questionFileErrors, correctionsErrors } from '../../_lib/schema.mjs';   // the one schema also used by the build check and the watchdog
 
 const CFG = 'config/modules.json';
+const CORR = 'config/corrections.json';
 const PATH_RE = /^data\/[\w-]+\/[\w-]+\/[\w-]+\/[\w-]+\.json$/;
 const MAX_OPS = 300;
 const RANK = { add_topic: 0, set_module: 1, set_topic: 1, set_redline: 1, q_add: 2, q_edit: 3, q_del: 4, remove_topic: 5 };
@@ -33,7 +34,7 @@ async function run(g, ops) {
   const cf = await readAt(g, CFG, head.commit);
   let cfg; try { cfg = JSON.parse(cf.text); } catch (e) { throw new HttpError(422, 'bad_file', 'config/modules.json is not valid JSON'); }
   if (!cfg || !Array.isArray(cfg.modules)) throw new HttpError(422, 'bad_file', 'config/modules.json has no modules');
-  let cfgTouched = false; const files = new Map(), idMap = [], notes = [], removals = [];
+  let cfgTouched = false; const files = new Map(), idMap = [], notes = [], removals = [], answerChanges = [];
 
   async function file(path) {
     if (files.has(path)) return files.get(path);
@@ -81,7 +82,9 @@ async function run(g, ops) {
       }
       if (op.op === 'q_edit') {
         if (!op.patch || typeof op.patch !== 'object') throw bad('patch is required');
+        const was = cur.answer;
         Object.assign(cur, checkPatch(op.patch, cur)); notes.push('edit question #' + op.id + ' (' + op.path + ')');
+        if (cur.answer !== was) { answerChanges.push({ k: correctionKey(cfg, op.path, op.id), from: was, to: cur.answer }); notes.push('answer key of question #' + op.id + ' changed (' + op.path + ')'); }
       } else {
         if (!Array.isArray(f.doc)) f.doc.nextId = Math.max(Number(f.doc.nextId) || 0, f.list.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1);
         f.list.splice(i, 1); notes.push('remove question #' + op.id + ' (' + op.path + ')');
@@ -96,7 +99,19 @@ async function run(g, ops) {
   if (cfgTouched) { const ce = modulesConfigErrors(cfg); if (ce.length) throw invalid(CFG, ce); }
   for (const f of files.values()) { if (!f.touched || dropped.has(f.path)) continue; const qe = questionFileErrors(f.doc).errors; if (qe.length) throw invalid(f.path, qe); }
 
+  // A changed answer key is recorded in config/corrections.json in the same commit, so review pages can show the new key.
+  let corrText = null;
+  if (answerChanges.length) {
+    const cr = await readAt(g, CORR, head.commit, true);
+    let doc; try { doc = cr ? JSON.parse(cr.text) : { version: 1, items: [] }; } catch (e) { throw new HttpError(422, 'bad_file', CORR + ' is not valid JSON'); }
+    const at = Date.now();
+    for (const c of answerChanges) recordAnswerChange(doc, c.k, c.from, c.to, at);
+    const ce = correctionsErrors(doc); if (ce.length) throw invalid(CORR, ce);
+    corrText = JSON.stringify(doc, null, 1) + '\n';
+    if (cr && cr.text === corrText) corrText = null;
+  }
   const out = [];
+  if (corrText) out.push({ path: CORR, text: corrText });
   if (cfgTouched) out.push({ path: CFG, text: JSON.stringify(cfg, null, 2) + (cf.text.endsWith('\n') ? '\n' : '') });
   const gone = new Set(removals);
   for (const f of files.values()) {

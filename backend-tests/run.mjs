@@ -1337,6 +1337,28 @@ try {
       check('review: a 1146 question exam is accepted', r2.status === 200 && r2.data.acceptedAttempts.length === 1, J(r2.data).slice(0, 200));
     }
 
+    // ---- answer-key corrections (config/corrections.json) ----
+    {
+      const ops = await import('../functions/_lib/adminops.js'), sc = await import('../functions/_lib/schema.mjs');
+      const cfg = { modules: [{ id: 'ENDO_REPRO', dataPath: 'endo' }, { id: 'CPM' }] };
+      check('corrections: the key uses the module id (not its folder) and the topic file name', ops.correctionKey(cfg, 'data/endo/end_module/physiology/feedback_mechanisms.json', 12) === 'ENDO_REPRO|end_module|physiology|feedback_mechanisms|12' && ops.correctionKey(cfg, 'data/CPM/final_exam/anatomy/larynx.json', 3) === 'CPM|final_exam|anatomy|larynx|3');
+      const doc = { version: 1, items: [] }, k = 'CPM|final_exam|anatomy|larynx|3';
+      ops.recordAnswerChange(doc, k, 1, 2, 100);
+      check('corrections: a changed answer is recorded once', J(doc.items) === J([{ k, from: 1, to: 2, at: 100 }]));
+      ops.recordAnswerChange(doc, k, 2, 3, 200);
+      check('corrections: a second change keeps the first key as `from` and the newest as `to`', J(doc.items) === J([{ k, from: 1, to: 3, at: 200 }]));
+      ops.recordAnswerChange(doc, k, 3, 1, 300);
+      check('corrections: changing it back to the original removes the entry', doc.items.length === 0);
+      ops.recordAnswerChange(doc, k, 2, 2, 400);
+      check('corrections: an edit that leaves the answer alone records nothing', doc.items.length === 0);
+      check('corrections: the committed file passes the shared schema', sc.correctionsErrors({ version: 1, items: [{ k, from: 1, to: 2, at: 5 }] }).length === 0);
+      for (const [label, d] of [['wrong version', { version: 2, items: [] }], ['items not a list', { version: 1, items: 5 }], ['bad key', { version: 1, items: [{ k: 'a b', from: 1, to: 2, at: 1 }] }], ['same answer', { version: 1, items: [{ k, from: 2, to: 2, at: 1 }] }], ['answer out of range', { version: 1, items: [{ k, from: 1, to: 12, at: 1 }] }], ['repeated question', { version: 1, items: [{ k, from: 1, to: 2, at: 1 }, { k, from: 2, to: 3, at: 2 }] }]]) {
+        check('corrections: the schema refuses ' + label, sc.correctionsErrors(d).length > 0);
+      }
+      const { validateRepo } = await import('../scripts/validate-config.mjs');
+      check('corrections: the repository check accepts the shipped (empty) file', !validateRepo(new URL('..', import.meta.url).pathname).errors.length);
+    }
+
     // ---- a missing table must never take the API down ----
     await sql('DROP TABLE app_settings');
     r = await api('/api/state', { tok: tS });

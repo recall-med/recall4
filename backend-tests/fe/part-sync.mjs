@@ -378,6 +378,28 @@ try {
     [X, Y].forEach((d) => d.close());
   }
 
+  // a corrected answer key: violet flag and note on every review page, scored against the new key in both directions
+  {
+    const X = await boot(); await X.signIn('uidk', 'uidk@example.com');
+    const out = X.w.eval(`(function () {
+      const mk = (id, answer, user) => ({ id, question: 'Q' + id, options: ['a', 'b', 'c', 'd'], answer, explanation: '', userAnswer: user, answered: user !== undefined, correct: user === answer, _module: 'CPM', _examType: 'final_exam', _subject: 'anatomy', _subSubject: 'larynx' });
+      const res = { config: { module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx' }, completedAt: 1000, total: 3, correct: 1, incorrect: 2, unanswered: 0, score: 33, timeSec: 5,
+        perQuestion: [mk(1, 0, 0), mk(2, 1, 0), mk(3, 2, 1)] };   // right, wrong, wrong
+      UI.setCorrections({ version: 1, items: [{ k: 'CPM|final_exam|anatomy|larynx|2', from: 1, to: 0, at: 5000 }, { k: 'CPM|final_exam|anatomy|larynx|1', from: 0, to: 2, at: 5000 }] });
+      const adj = UI.applyCorrections(res);
+      const html = UI.rvRow({ state: 'wrong', meta: 'm', question: 'q', body: 'b', changed: true });
+      const item = UI.reviewItem('incorrect', { uid: 'u', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', id: 2, question: 'Q2', options: ['a', 'b', 'c'], answer: 1, userAnswer: 0, explanation: '' }, App.config);
+      const plain = UI.reviewItem('incorrect', { uid: 'u', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', id: 9, question: 'Q9', options: ['a', 'b', 'c'], answer: 1, userAnswer: 0, explanation: '' }, App.config);
+      const later = UI.applyCorrections({ ...res, completedAt: 9000, perQuestion: [mk(2, 0, 0)] });
+      return JSON.stringify({ correct: adj.correct, incorrect: adj.incorrect, score: adj.score, flags: adj.perQuestion.map((p) => !!p._changed), mark: /rv--changed/.test(html) && /M5 21V4/.test(html),
+        item: /rv--changed/.test(item) && /matches the new key/.test(item), plain: /rv--changed|rv-keynote/.test(plain), later: !later.perQuestion[0]._changed });
+    })()`);
+    const o = JSON.parse(out);
+    check('corrections: the score follows the new key in both directions and only the changed questions are flagged', o.correct === 1 && o.incorrect === 2 && o.score === 33 && J(o.flags) === J([true, true, false]), out);
+    check('corrections: the flag mark, the Incorrect page note (your answer matches the new key) and unchanged questions', o.mark && o.item && !o.plain && o.later, out);
+    X.close();
+  }
+
   // errors from the page itself
   const pageErrors = [off, g, A, B].flatMap((d) => d.errors).filter((e) => !/Could not load|not implemented|fonts|navigation|import/i.test(e));
   check('no script errors were raised inside the page', pageErrors.length === 0, J(pageErrors.slice(0, 3)));

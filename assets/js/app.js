@@ -114,6 +114,8 @@ const App = {
     const bootTimer = setTimeout(() => UI.setContent(UI.skeletonAppBoot(), 'swap'), 150);
     try {
       this.config = await this._loadConfig();
+      // answer keys corrected after exams were taken; not awaited, the pages work without it until it arrives
+      fetch('config/corrections.json').then(r => (r.ok ? r.json() : null)).then(d => UI.setCorrections(d)).catch(() => {});
       clearTimeout(bootTimer);
       document.title = this.config.siteTitle;
       // Ops round: wait (at most 1.5 s) for the settings file so a maintenance gate or a notice is there from the first paint, not after a flash.

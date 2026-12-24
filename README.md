@@ -724,3 +724,6 @@ MIT — free to use, modify, and distribute.
 One exam can hold up to 2000 questions. Large upload queues are split automatically; an exam the server refuses is set aside on the device so it cannot block the rest.
 
 On a second device the app downloads the account's exam history in pages after sign-in (newest first), and rebuilds the newest results from it.
+
+## Corrected answer keys
+When an admin changes a question's correct answer, the save also records it in `config/corrections.json`. Exam reviews, the Incorrect list and Saved then show the new answer with a violet flag and a short note, and a result is scored against the new answer.

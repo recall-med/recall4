@@ -43,6 +43,7 @@ fs.copyFileSync(path.join(SITE_DIR, 'admin.html'), path.join(tmp, 'admin.html'))
   const cp = path.join(tmp, 'config/modules.json'), cj = JSON.parse(fs.readFileSync(cp, 'utf8'));
   const clear = (n) => { if (Array.isArray(n)) n.forEach(clear); else if (n && typeof n === 'object') { if (typeof n.id === 'string' && 'hidden' in n && !Array.isArray(n.subSubjects) && n.subSubjects === undefined && n.examTypes === undefined && n.dataPath === undefined) delete n.hidden; Object.values(n).forEach(clear); } };
   cj.modules.forEach((m) => clear(m.subSubjects));
+  cj.dashboardTitle = 'Welcome, Batch #4.'; cj.dashboardSubtitle = 'By Your Professors.';   // the owner edits these from the dashboard: tests start from the original wording
   fs.writeFileSync(cp, JSON.stringify(cj, null, 2) + '\n');
 }
 // Same for config/sync-config.json: the owner's real file can carry saved notice / maintenance wording (admin saves keep the words).
@@ -162,6 +163,10 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, h
         const isApi = url.includes('/api/');
         // config/sync-config.json can be replaced per test (syncConfig option), e.g. { customVerifyEmail: true }
         // The real config file with customVerifyEmail pinned to false (the owner switches it on for real; the tests must not depend on that), plus any per-test values.
+        // net.corrFile: 'fail' = the corrections file cannot be fetched; an object = the file's content for this test
+        if (/config\/corrections\.json/.test(url) && dev.net.corrFile) {
+          return dev.net.corrFile === 'fail' ? new Response('nope', { status: 500 }) : new Response(JSON.stringify(dev.net.corrFile), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
         if (/config\/sync-config\.json/.test(url)) {
           dev.cfgFetches++;
           if (dev.net.cfgFail) return new Response('nope', { status: 500 });

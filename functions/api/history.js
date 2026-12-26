@@ -5,7 +5,7 @@
 
 import { readJson, errorResponse, HttpError } from '../_lib/http.js';
 import { touchUser } from '../_lib/db.js';
-import { reqInt, reqId } from '../_lib/validate.js';
+import { reqInt } from '../_lib/validate.js';
 
 const PAGE = 40;
 const MAX_REVIEW_CHARS = 150000; // keeps one answer small (free-plan Workers CPU is 10 ms)
@@ -19,7 +19,8 @@ export async function onRequest({ request, env, data }) {
     if (body.before !== undefined) {
       if (!body.before || typeof body.before !== 'object') throw new HttpError(400, 'bad_request', 'before is invalid');
       at = reqInt(body.before.at, 'before.at', 0, 1e14);
-      id = reqId(body.before.id, 'before.id');
+      if (typeof body.before.id !== 'string' || body.before.id.length > 64) throw new HttpError(400, 'bad_request', 'before.id is invalid');
+      id = body.before.id;   // only compared with stored ids, so any string is safe
     }
     const user = await touchUser(env.DB, data.uid, Date.now(), data.email);
     const { results } = await env.DB.prepare(

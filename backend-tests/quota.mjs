@@ -147,7 +147,14 @@ try {
   console.log(`INFO full pull, 300 exams: ${r.reads} rows read, ${r.writes} written, ${r.calls} database calls`);
   check('meter works: rows_read is reported by the local database', r.reads > 0, J([r.reads, r.writes]));
   check('full pull: totals come from the running totals and match the real count (300 exams)', r.data && r.data.stats.completedExams === 300 && r.data.stats.totalAttempted === u7raw.a, J(r.data && r.data.stats));
-  check('full pull budget: at most 160 rows read and 0 written for a student with 300 exams (was about 1,000)', r.reads <= 160 && r.writes === 0, J([r.reads, r.writes]));
+  check('full pull budget: at most 50 rows read and 0 written for a student with 300 exams (was about 1,000, then 74 with 30 attempt summaries)', r.reads <= 50 && r.writes === 0, J([r.reads, r.writes]));
+  const hp = await api('/api/history', { tok: t7, method: 'POST', body: {} });
+  console.log(`INFO history page (40 exams), 300 exams stored: ${hp.reads} rows read`);
+  check('history page budget: one page of 40 exams reads at most 100 rows and writes none', hp.status === 200 && hp.reads <= 100 && hp.writes === 0 && hp.data.attempts.length === 40, J([hp.status, hp.reads, hp.writes, hp.data && hp.data.attempts && hp.data.attempts.length]));
+  let more = hp.data.next, pages = 1, total = hp.reads;
+  while (more && pages < 20) { const nx = await api('/api/history', { tok: t7, method: 'POST', body: { before: more } }); total += nx.reads; more = nx.data.next; pages++; }
+  console.log(`INFO downloading all 300 exams on a new device: ${pages} pages, ${total} rows read`);
+  check('a new device downloads 300 exams in 8 pages for under 800 rows read, once', pages === 8 && total <= 800, J([pages, total]));
   const rh = await api('/api/state', { tok: tH });
   console.log(`INFO full pull, 3,000 exams: ${rh.reads} rows read`);
   check('full pull does not grow with history: 3,000 exams read no more than 10% above 300 exams', rh.reads <= r.reads * 1.1 + 2 && rh.data.stats.completedExams === 3000, J([r.reads, rh.reads]));

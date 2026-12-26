@@ -741,3 +741,13 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - Known gap (as designed): an answer changed by editing the file on GitHub directly is not recorded.
 - Tests: backend 444, watchdog 118 (three assertions no longer hard-code 60 question files / 2 config files), quota 49, pwa 22, sync 73, pages 332, account 131, admin 134, ops 83, import 23, nav 85.
 - NOT built (stage 2b-2): account accuracy that follows corrections (device computes it from full history plus the corrections file), removing the 30 summaries from the pull, quota figures for history, high-load switch tests.
+
+## 40. Round log (2026-12-24, step 1 part B stage 2b-2: flags after refresh, accuracy, lighter pull)
+- Flags disappeared after a refresh: the corrections file was fetched without waiting, so review pages could draw before it arrived. Now the copy saved on the device (`dqb_corrections`) is applied at once, the file is fetched with a 1.5 s limit before the first page, and the saved copy is refreshed. Offline keeps the flags.
+- Dashboard accuracy follows corrections: while the history downloads, each attempt is compared with the corrections (`accDeltaOf`; a right answer that is now wrong is -1, a wrong one that is now right +1). Only attempts that differ are kept in `S.accDelta`; `setLocalStats` adds the sum to the server's totals. When the corrections change (`S.accSig`) the history is read once more. The server's own totals stay "as answered" (admin views).
+- The pull no longer carries the 30 attempt summaries (`functions/_lib/db.js`). Attempts come from `POST /api/history` only. Older app versions already open will not show their attempts list until they are reloaded.
+- `/api/history`: the page marker's id is accepted as any string up to 64 characters (it is only compared, never stored).
+- Measured (quota test): full pull 44 rows read (was 74); one history page of 40 exams 86 rows; a new device with 300 exams downloads them in 8 pages, 653 rows, once. Saving an exam is unchanged (5 to 6 rows written).
+- Tests: backend 444, quota 51, watchdog 118, pwa 22, sync 79 (new: corrections kept after refresh and offline, accuracy in both directions, high-load `off` makes no history call, `slow` waits between pages), pages 332, account 131, admin 134, ops 83, import 23, nav 85. Four older tests that read attempts from the pull now read them from the history.
+- Also in this zip: `backend-tests/fe/harness.mjs` gained `net.corrFile`; `sync.js` carries the earlier history-download robustness code that had not been shipped yet.
+- NOT built: IndexedDB (step 2), a "restoring your history" screen, the guest nudge (off by default).

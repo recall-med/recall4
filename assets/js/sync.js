@@ -83,7 +83,7 @@
       meta: { progress: {}, incorrect: {}, flags: {} },
       dirty: {}, outbox: [], pendingReset: null,
       settingsAt: 0, lastPull: 0, lastSync: 0,
-      histSince: 0, histBefore: null, histNewest: 0, histWant: 0, histLog: []   // history download: how far this device has caught up
+      histSince: 0, histBefore: null, histNewest: 0, histWant: 0, histLog: [], accDelta: {}, accSig: null   // history download: how far this device has caught up
     };
   }
   function loadStore() {
@@ -345,7 +345,7 @@
     S.meta.progress = {}; S.meta.incorrect = {};
     Object.keys(S.dirty).forEach(function (k) { if (k.charAt(0) !== 'f') delete S.dirty[k]; });
     S.outbox = [];
-    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0;
+    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0; S.accDelta = {}; S.accSig = null;
     S.settingsAt = 0; S.settingsDirty = false;
     save();
     schedule(800);
@@ -420,16 +420,43 @@
     return n;
   }
 
+  // ─── Accuracy that follows corrected answer keys ───────────────────────────
+  // The server's totals count answers as they were given. While the history is downloaded, every attempt is compared with
+  // config/corrections.json and its difference is kept (S.accDelta, only attempts that differ); the dashboard adds the sum.
+  // When the corrections change (S.accSig), the history is read once more, so nothing stale is left.
+  function corrSig() {
+    var m = typeof UI !== "undefined" && UI._corr;
+    if (!m || !m.size) return null;
+    var n = 0, t = 0; m.forEach(function (c) { n++; t += (c.at || 0) + c.to; });
+    return n + ':' + t;
+  }
+  function accDeltaSum() { var s = 0, m = S.accDelta || {}; for (var k in m) s += m[k]; return s; }
+  function accDeltaOf(a) {
+    var rv = a.review, m = typeof UI !== "undefined" && UI._corr, at = a.client_ts || a.created_at, d = 0;
+    if (!m || !m.size || !rv || !Array.isArray(rv.keys) || !Array.isArray(rv.answers)) return 0;
+    for (var i = 0; i < rv.keys.length; i++) {
+      var c = m.get(rv.keys[i]), pick = rv.answers[i];
+      if (!c || !(pick >= 0)) continue;
+      var seen = typeof rv.solution === 'string' && /[0-9]/.test(rv.solution.charAt(i)) ? Number(rv.solution.charAt(i)) : (at < (c.at || 0) ? c.from : c.to);
+      if (seen === c.to) continue;   // taken under the new key already
+      var was = typeof rv.correct === 'string' && /[01]/.test(rv.correct.charAt(i)) ? rv.correct.charAt(i) === '1' : pick === seen;
+      d += (pick === c.to ? 1 : 0) - (was ? 1 : 0);
+    }
+    return d;
+  }
+  function histNeeded() { return S.histWant > (S.histSince || 0) || !!S.histBefore || typeof S.histSince !== 'number' || (corrSig() || null) !== (S.accSig || null); }
+
   // ─── Applying server data locally ────────────────────────────────────────
   function setLocalStats(serverStats) {
     S.lastStats = serverStats;
     var pend = S.outbox.reduce(function (a, x) {
       a.att += x.attempted; a.cor += x.correct; a.n += 1; a.t += x.timeSec; return a;
     }, { att: 0, cor: 0, n: 0, t: 0 });
+    var fix = accDeltaSum();   // answers whose key was corrected since: right to wrong is -1, wrong to right is +1
     Storage._set(STORAGE_KEYS.STATS, {
       totalAttempted: serverStats.totalAttempted + pend.att,
-      totalCorrect: serverStats.totalCorrect + pend.cor,
-      totalIncorrect: serverStats.totalIncorrect + (pend.att - pend.cor),
+      totalCorrect: Math.max(0, serverStats.totalCorrect + pend.cor + fix),
+      totalIncorrect: Math.max(0, serverStats.totalIncorrect + (pend.att - pend.cor) - fix),
       completedExams: serverStats.completedExams + pend.n,
       totalTimeSpentSec: serverStats.totalTimeSpentSec + pend.t
     });
@@ -642,7 +669,10 @@
     if (histRunning) { histAgain = true; return; }   // a newer exam arrived during a download: go round again, never skip it
     if (!canSync()) return;
     histRunning = true; histAgain = false;
-    var built = 0, want = S.histWant || 0;
+    var built = 0, want = S.histWant || 0, accChanged = false;
+    try { if (typeof UI !== "undefined" && UI._corrReady) await UI._corrReady; } catch (e) { /* the file is optional */ }
+    var sig = corrSig();
+    if (sig !== (S.accSig || null)) { S.accSig = sig; S.accDelta = {}; S.histSince = 0; S.histBefore = null; S.histNewest = 0; accChanged = true; save(); }
     try {
       for (var page = 0; page < 200; page++) {
         if (opsBlocked() || !canSync()) break;   // high-load 'off' or maintenance: paused, resumes at the next pull
@@ -653,6 +683,7 @@
         var rows = res.attempts || [];
         if (first && rows.length) S.histNewest = rows[0].created_at;
         var ch = mergeHistory(rows);
+        if (sig) rows.forEach(function (r) { var d = accDeltaOf(r), had = (S.accDelta || {})[r.attempt_id] || 0; if (d !== had) { (S.accDelta = S.accDelta || {})[r.attempt_id] = d; if (!d) delete S.accDelta[r.attempt_id]; accChanged = true; } });
         for (var i = 0; i < rows.length && built < HIST_REBUILD; i++) {
           if (!rows[i].review) continue;
           try { if (await rebuildResult(rows[i])) { built++; ch = true; } } catch (e) { /* file not available now */ }
@@ -660,6 +691,7 @@
         if (res.next) S.histBefore = res.next;
         else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, want); S.histBefore = null; S.histNewest = 0; S.histVer = S.dataVersion; }
         save();
+        if (accChanged && S.lastStats) { accChanged = false; setLocalStats(S.lastStats); ch = true; }
         if (ch) refreshView();
         if (!res.next) break;
         var h = highLoad();
@@ -699,7 +731,7 @@
     if (haveLast && state.lastExamAt > (S.histSince || 0)) S.histWant = state.lastExamAt;
     save();
     if (ch) refreshView();
-    if (S.histWant > (S.histSince || 0) || S.histBefore || typeof S.histSince !== 'number' || verChanged) setTimeout(runHistory, 300);
+    if (S.histWant > (S.histSince || 0) || S.histBefore || typeof S.histSince !== 'number' || verChanged || (corrSig() || null) !== (S.accSig || null)) setTimeout(runHistory, 300);
   }
 
   // Another device reset the account: mirror that here (flags are kept).
@@ -710,7 +742,7 @@
     S.meta.progress = {}; S.meta.incorrect = {};
     Object.keys(S.dirty).forEach(function (k) { if (k.charAt(0) !== 'f') delete S.dirty[k]; });
     S.outbox = []; S.settingsAt = 0; S.settingsDirty = false;
-    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0;
+    S.histSince = 0; S.histBefore = null; S.histNewest = 0; S.histWant = 0; S.accDelta = {}; S.accSig = null;
     await applyState(state);
     if (typeof UI !== 'undefined' && UI.toast) UI.toast('Progress was reset on another device.', 'success');
   }
@@ -815,7 +847,7 @@
       if (typeof res.isAdmin === 'boolean') { S.isAdmin = res.isAdmin; setAdminFlag(res.isAdmin); }
       S.lastPull = now(); save();
       // An interrupted download carries on; a device that signed in before this feature existed (no cursor yet) starts it once.
-      if (S.histBefore || typeof S.histSince !== 'number') setTimeout(runHistory, 300);
+      if (histNeeded()) setTimeout(runHistory, 300);
       return res;
     }
     // A device that has never pulled this account yet (just signed in) is empty anyway: no 'reset on another device' notice.

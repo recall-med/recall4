@@ -57,13 +57,8 @@ export function shapeScope(row, epoch) {
 export async function buildState(db, user) {
   const uid = user.uid;
   const epoch = user.reset_epoch;
-  const [scopeRows, attemptRows] = await Promise.all([
-    db.prepare('SELECT scope_key, progress, incorrect, flags, version FROM scopes WHERE uid = ?').bind(uid).all(),
-    db.prepare(
-      'SELECT attempt_id, created_at, module, exam_type, subject, sub_subject, scope, score, correct, total, ' +
-      'attempted, time_sec FROM attempts WHERE uid = ? AND epoch = ? ORDER BY created_at DESC LIMIT 30'
-    ).bind(uid, epoch).all(),
-  ]);
+  // The attempts themselves are no longer part of the pull: a device downloads them through POST /api/history.
+  const scopeRows = await db.prepare('SELECT scope_key, progress, incorrect, flags, version FROM scopes WHERE uid = ?').bind(uid).all();
   const scopes = {};
   for (const row of scopeRows.results) scopes[row.scope_key] = shapeScope(row, epoch);
   const settings = parseJson(user.settings, {});
@@ -77,7 +72,6 @@ export async function buildState(db, user) {
     stats: statsOf(user),
     dataVersion: user.data_version,
     lastExamAt: user.last_exam_at || null,
-    attempts: attemptRows.results,
     serverTime: Date.now(),
   };
 }

@@ -114,8 +114,18 @@ const App = {
     const bootTimer = setTimeout(() => UI.setContent(UI.skeletonAppBoot(), 'swap'), 150);
     try {
       this.config = await this._loadConfig();
-      // answer keys corrected after exams were taken; not awaited, the pages work without it until it arrives
-      fetch('config/corrections.json').then(r => (r.ok ? r.json() : null)).then(d => UI.setCorrections(d)).catch(() => {});
+      // Answer keys corrected after exams were taken. The copy saved on this device is applied at once, then the file is fetched (waiting at
+      // most 1.5 s) so a review page is never drawn without its violet flags, also after a refresh or offline.
+      try { const c = JSON.parse(localStorage.getItem('dqb_corrections') || 'null'); if (c) UI.setCorrections(c); } catch (e) { /* none saved yet */ }
+      UI._corrReady = Promise.race([
+        fetch('config/corrections.json').then(r => (r.ok ? r.json() : null)).then(d => {
+          if (!d || !Array.isArray(d.items)) return;
+          UI.setCorrections(d);
+          try { localStorage.setItem('dqb_corrections', JSON.stringify(d)); } catch (e) { /* full or blocked store */ }
+        }).catch(() => {}),
+        new Promise(r => setTimeout(r, 1500)),
+      ]);
+      await UI._corrReady;
       clearTimeout(bootTimer);
       document.title = this.config.siteTitle;
       // Ops round: wait (at most 1.5 s) for the settings file so a maintenance gate or a notice is there from the first paint, not after a flash.

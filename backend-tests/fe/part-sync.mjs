@@ -54,6 +54,7 @@ try {
   const inc = B.S().getIncorrect();
   check('device B: sees the 2 incorrect questions, rebuilt with full text', inc.length === 2 && inc.every((q) => /^Question \d about larynx\?$/.test(q.question) && q.options.length === 4 && q.subSubjectLabel));
   check('device B: sees the flagged question', B.S().getFlagged().length === 1 && B.S().getFlagged()[0].id === 4);
+  await until(() => B.S().getExamHistory().length === 1, 6000);   // the attempts arrive through the history download, no longer inside the pull
   const sB = B.S().getStats();
   check('device B: same statistics and history as device A', sB.completedExams === 1 && sB.totalAttempted === 3 && B.S().getExamHistory().length === 1);
   check('device B: subject progress matches', J(B.S().getProgress()[sc] && B.S().getProgress()[sc].score) === J(A.S().getProgress()[sc].score));
@@ -398,6 +399,50 @@ try {
     check('corrections: the score follows the new key in both directions and only the changed questions are flagged', o.correct === 1 && o.incorrect === 2 && o.score === 33 && J(o.flags) === J([true, true, false]), out);
     check('corrections: the flag mark, the Incorrect page note (your answer matches the new key) and unchanged questions', o.mark && o.item && !o.plain && o.later, out);
     X.close();
+  }
+
+  // the corrections survive a refresh: the copy saved on the device is used when the file cannot be fetched, and the file is saved when it can
+  {
+    const doc = { version: 1, items: [{ k: 'CPM|final_exam|anatomy|larynx|2', from: 1, to: 0, at: 5000 }] };
+    const D1 = await boot({ net: { corrFile: doc } });
+    check('corrections: the file is applied before the first page and saved on the device', D1.w.eval('UI._corr.size') === 1 && /larynx\|2/.test(D1.w.localStorage.getItem('dqb_corrections') || ''), D1.w.localStorage.getItem('dqb_corrections'));
+    const saved = D1.w.localStorage.getItem('dqb_corrections'); D1.close();
+    const D2 = await boot({ net: { corrFile: 'fail' }, storage: { dqb_corrections: saved } });
+    check('corrections: after a refresh with the file unreachable (offline) the flags are still there', D2.w.eval('UI._corr.size') === 1, D2.w.eval('String(UI._corr && UI._corr.size)'));
+    D2.close();
+  }
+
+  // dashboard accuracy follows corrected keys: an attempt answered under the old key is counted under the new one
+  {
+    const doc = { version: 1, items: [{ k: 'CPM|final_exam|anatomy|larynx|1', from: 0, to: 2, at: 4102444800000 }, { k: 'CPM|final_exam|anatomy|larynx|2', from: 1, to: 0, at: 4102444800000 }] };
+    const X = await boot({ net: { corrFile: doc } }); await X.signIn('uidc', 'uidc@example.com');
+    const push = (id, keys, answers, correct, solution, ok) => X.w.eval(`Sync._state().outbox.push({ attemptId: '${id}', module: 'CPM', examType: 'final_exam', subject: 'anatomy', subSubject: 'larynx', scope: null, score: 0, correct: ${ok}, total: ${keys.length}, attempted: ${keys.length}, timeSec: 5, clientTs: Date.now(), review: { keys: ${JSON.stringify(keys)}, answers: ${JSON.stringify(answers)}, correct: '${correct}', solution: '${solution}', meta: {} } })`);
+    const q1 = 'CPM|final_exam|anatomy|larynx|1', q2 = 'CPM|final_exam|anatomy|larynx|2';
+    push('accuracy-exam-1', [q1], [0], '1', '0', 1);   // right under the old key, wrong under the new one
+    push('accuracy-exam-2', [q1], [0], '1', '0', 1);   // the same again
+    push('accuracy-exam-3', [q2], [0], '0', '1', 0);   // wrong under the old key, right under the new one
+    await X.flush(); await until(() => X.w.Sync._state().outbox.length === 0, 8000);
+    const Y = await boot({ net: { corrFile: doc } }); await Y.signIn('uidc', 'uidc@example.com');
+    await until(() => Object.keys(Y.w.Sync._state().accDelta || {}).length === 3, 8000);
+    await until(() => (JSON.parse(Y.w.localStorage.getItem('dqb_stats') || '{}')).totalCorrect === 1, 8000);
+    const st = JSON.parse(Y.w.localStorage.getItem('dqb_stats')), ad = Y.w.Sync._state().accDelta;
+    check('accuracy: the dashboard totals follow the corrected keys in both directions (server says 2 right of 3; the new keys make it 1 right of 3)', ad['accuracy-exam-1'] === -1 && ad['accuracy-exam-2'] === -1 && ad['accuracy-exam-3'] === 1 && st.totalAttempted === 3 && st.totalCorrect === 1 && st.totalIncorrect === 2, J({ ad, st }));
+    X.close(); Y.close();
+  }
+
+  // high-load switches and the history download: `off` makes no history call, `slow` waits between pages
+  {
+    const hc = (d) => d.calls.filter((c) => /\/api\/history/.test(c.url)).length;
+    const Off = await boot({ syncConfig: { highLoad: { on: true, sync: 'off' } } }); await Off.signIn('uidh', 'uidh@example.com');
+    await sleep(2500);
+    check('high-load off: the history is not downloaded', hc(Off) === 0 && Off.S().getExamHistory().length === 0, J([hc(Off), Off.S().getExamHistory().length]));
+    Off.close();
+    const Slow = await boot({ syncConfig: { highLoad: { on: true, sync: 'slow' } } }); await Slow.signIn('uidh', 'uidh@example.com');
+    await until(() => hc(Slow) >= 1, 8000); await sleep(2500);
+    check('high-load slow: the second page of the history waits (about 5 seconds), nothing is lost', hc(Slow) === 1 && Slow.S().getExamHistory().length === 40, J([hc(Slow), Slow.S().getExamHistory().length]));
+    await until(() => Slow.S().getExamHistory().length >= 106, 14000);
+    check('high-load slow: the whole history still arrives, once', Slow.S().getExamHistory().length === 106, J(Slow.S().getExamHistory().length));
+    Slow.close();
   }
 
   // errors from the page itself

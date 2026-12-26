@@ -99,6 +99,7 @@ try {
   await sleep(350);
   check('L: a cover is shown while the account loads (no empty-dashboard flash)', !!L1.w.document.getElementById('sync-loading') && /Loading your progress/.test(L1.w.document.getElementById('sync-loading').textContent));
   await lp; await until(() => !L1.w.document.getElementById('sync-loading'), 4000);
+  await until(() => L1.S().getExamHistory().length >= 1, 8000);   // the attempts list comes through the history download, just after the pull
   check('L: the cover is gone once the data has loaded, and the data is there', !L1.w.document.getElementById('sync-loading') && L1.S().getExamHistory().length >= 1);
   const L2 = await boot();
   L2.net.offline = true;

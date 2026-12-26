@@ -51,6 +51,8 @@ async function token(uid, o = {}) {
   return jwt.sign(o.key || good.privateKey);
 }
 
+// the attempts a student has saved now come from POST /api/history, no longer from the pull
+const hist = async (tok) => { const r = await api('/api/history', { method: 'POST', tok, body: {} }); return r.data.attempts || []; };
 async function api(p, { method = 'GET', tok, body, raw, headers = {} } = {}) {
   const h = { ...headers };
   if (tok) h.Authorization = 'Bearer ' + tok;
@@ -274,7 +276,7 @@ try {
   } });
   check('sync: user A writes progress, flag and an attempt', r.status === 200 && r.data.acceptedAttempts.length === 1, J(r.data));
   r = await api('/api/state?uid=userA', { tok: tB });
-  check('isolation: user B cannot see user A data (even with ?uid=userA)', r.status === 200 && Object.keys(r.data.scopes).length === 0 && r.data.attempts.length === 0 && r.data.stats.completedExams === 0);
+  check('isolation: user B cannot see user A data (even with ?uid=userA)', r.status === 200 && Object.keys(r.data.scopes).length === 0 && !('attempts' in r.data) && r.data.stats.completedExams === 0);
   r = await api('/api/sync', { method: 'POST', tok: tB, body: { baseEpoch: 0, deviceId: dev(), uid: 'userA', scopes: { [SCOPE]: { flags: { 9: { epoch: 0, rev: 1, updatedAt: 1 } } } } } });
   const stA = await api('/api/state', { tok: tA });
   check('isolation: a uid in the body is ignored; A has none of B\'s flags', r.status === 200 && !stA.data.scopes[SCOPE].flags[9]);
@@ -354,7 +356,7 @@ try {
   r = await api('/api/account', { method: 'POST', tok: tDel, body: { confirm: 'delete' } });
   check('delete account: repeating it is harmless', r.status === 200 && (await cntRows('keepUser')).u === 1);
   r = await api('/api/state', { tok: tDel });
-  check('after deletion a new sign-in starts from an empty account', r.status === 200 && r.data.epoch === 0 && Object.keys(r.data.scopes).length === 0 && r.data.attempts.length === 0);
+  check('after deletion a new sign-in starts from an empty account', r.status === 200 && r.data.epoch === 0 && Object.keys(r.data.scopes).length === 0 && (await hist(tDel)).length === 0);
 
   // ===== reset, stale offline device, flags survive =====
   const tR = await token('resetUser');
@@ -367,19 +369,19 @@ try {
   r = await api('/api/reset', { method: 'POST', tok: tR, body: { fromEpoch: 0 } });
   check('reset retry with the same fromEpoch is a no-op (epoch stays 1)', r.data.epoch === 1 && r.data.already === true);
   let st = (await api('/api/state', { tok: tR })).data;
-  check('after reset: progress, incorrect, attempts and stats are gone', st.epoch === 1 && st.scopes[SCOPE].progress === null && Object.keys(st.scopes[SCOPE].incorrect).length === 0 && st.attempts.length === 0 && st.stats.completedExams === 0);
+  check('after reset: progress, incorrect, attempts and stats are gone', st.epoch === 1 && st.scopes[SCOPE].progress === null && Object.keys(st.scopes[SCOPE].incorrect).length === 0 && (await hist(tR)).length === 0 && st.stats.completedExams === 0);
   check('after reset: the flag survives', !!st.scopes[SCOPE].flags[8] && !st.scopes[SCOPE].flags[8].removed);
   const lateFlag = { epoch: 0, rev: 1, updatedAt: Date.now() - 100, flaggedAt: Date.now() - 100 };
   r = await api('/api/sync', { method: 'POST', tok: tR, body: { ...staleDev, attempts: [attempt()], scopes: { [SCOPE]: { ...staleDev.scopes[SCOPE], flags: { 12: lateFlag } } } } });
   check('stale offline payload: droppedStale notice returned', r.status === 200 && r.data.droppedStale === true);
   st = (await api('/api/state', { tok: tR })).data;
-  check('stale offline payload: its progress, incorrect and attempts did not come back', st.scopes[SCOPE].progress === null && Object.keys(st.scopes[SCOPE].incorrect).length === 0 && st.attempts.length === 0);
+  check('stale offline payload: its progress, incorrect and attempts did not come back', st.scopes[SCOPE].progress === null && Object.keys(st.scopes[SCOPE].incorrect).length === 0 && (await hist(tR)).length === 0);
   check('stale offline payload: its flag is still merged', !!st.scopes[SCOPE].flags[12]);
   r = await api('/api/sync', { method: 'POST', tok: tR, body: { baseEpoch: 5, deviceId: dev() } });
   check('baseEpoch ahead of the server -> 400', r.status === 400);
   r = await api('/api/sync', { method: 'POST', tok: tR, body: { baseEpoch: 1, deviceId: dev(), attempts: [attempt()], scopes: { [SCOPE]: { progress: prog(1, Date.now() - 50, { epoch: 1 }) } } } });
   st = (await api('/api/state', { tok: tR })).data;
-  check('new-epoch data after reset is accepted', r.data.droppedStale === false && st.attempts.length === 1 && st.scopes[SCOPE].progress.epoch === 1);
+  check('new-epoch data after reset is accepted', r.data.droppedStale === false && (await hist(tR)).length === 1 && st.scopes[SCOPE].progress.epoch === 1);
 
   // ===== validation: sizes, types =====
   const tV = await token('validUser');
@@ -922,7 +924,7 @@ try {
     let sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dA, knownVersion: 0, attempts: [a1], scopes: { [SCOPE]: { progress: prog(1, Date.now()) } } } });
     check('sync: one exam plus one topic share ONE batch and raise the version by exactly one (the trigger carries it) and inSync is true', sy.status === 200 && sy.data.dataVersion === 1 && sy.data.inSync === true && sy.data.stats.completedExams === 1 && sy.data.stats.totalAttempted === 10 && sy.data.stats.totalCorrect === 7, J(sy.data).slice(0, 250));
     x = await api('/api/state?v=0', { tok: tq });
-    check('pull: after a change the old version gets the full state with the exam in it', x.data.unchanged !== true && x.data.dataVersion === 1 && x.data.attempts.length === 1 && x.data.stats.completedExams === 1);
+    check('pull: after a change the old version gets the full state with the exam in it', x.data.unchanged !== true && x.data.dataVersion === 1 && !('attempts' in x.data) && x.data.stats.completedExams === 1);
     x = await api('/api/state?v=1', { tok: tq });
     check('pull: the version from the sync answer is accepted as up to date', x.data.unchanged === true);
     sy = await api('/api/sync', { method: 'POST', tok: tq, body: { baseEpoch: 0, deviceId: dB, knownVersion: 0, scopes: { [SCOPE]: { progress: p2 } } } });

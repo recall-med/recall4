@@ -140,7 +140,7 @@ class Loader extends ResourceLoader {
   fetch(url) { if (url.startsWith(BASE)) return super.fetch(url); return Promise.resolve(Buffer.from('')); }
 }
 let deviceCount = 0;
-async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {}, blockSession = false, configDate = 0 } = {}) {
+async function boot({ idb = null, storage = {}, cloud = true, net = {}, syncConfig = null, hash = '', session = {}, blockSession = false, configDate = 0 } = {}) {
   const id = ++deviceCount;
   const calls = [];
   // dev.cfg is the live settings-file override (tests may change it and call Ops.refresh()); configDate shifts the server clock (ms) the Date header reports
@@ -151,6 +151,7 @@ async function boot({ storage = {}, cloud = true, net = {}, syncConfig = null, h
     url: BASE + '/' + hash, runScripts: 'dangerously', resources: new Loader(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
+      if (idb) w.indexedDB = idb;   // a fake IndexedDB (jsdom has none); pass the same one to a second boot to keep the data
       for (const [k, v] of Object.entries(session)) w.sessionStorage.setItem(k, v);
       // blockSession: sessionStorage throws from the first line of the page (private mode, a full or blocked store)
       if (blockSession) Object.defineProperty(w, 'sessionStorage', { configurable: true, get() { throw new w.DOMException('blocked', 'SecurityError'); } });

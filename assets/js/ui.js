@@ -1037,6 +1037,14 @@ topicResume(saved, where = 'main') {
 
   // One row of a review list (results page, Incorrect page, Saved page): a status mark, a small meta line and the
   // question cut to two lines; tapping the row opens the rest (`body`). Same markup everywhere so it behaves alike.
+  // A slim bar while a new device is still downloading an account's history (null removes it)
+  restoreBar(done, total) {
+    let el = document.getElementById('restore-bar');
+    if (done === null) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'restore-bar'; el.className = 'restore-bar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = total ? `Restoring your history\u2026 ${Math.min(done, total)} of ${total}` : 'Restoring your history\u2026';
+  },
+
   // Answer keys corrected after exams were taken (config/corrections.json, written by the admin save). The review pages show the
   // new key with a violet flag and a note; a result is scored against the new key, in both directions.
   _corr: null,

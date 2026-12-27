@@ -19,6 +19,8 @@ const STORAGE_KEYS = {
 const Storage = {
 
   _get(key) {
+    const H = this._heavy;
+    if (H.mem && H.keys.includes(key)) return H.mem[key] === undefined ? null : H.mem[key];
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
@@ -29,6 +31,8 @@ const Storage = {
   },
 
   _set(key, value) {
+    const H = this._heavy;
+    if (H.mem && H.keys.includes(key)) { H.mem[key] = value; this._heavyDirty(key); return; }
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
@@ -36,7 +40,118 @@ const Storage = {
     }
   },
 
-  _delete(key) { localStorage.removeItem(key); },
+  _delete(key) {
+    const H = this._heavy;
+    if (H.mem && H.keys.includes(key)) { delete H.mem[key]; this._heavyDirty(key); return; }
+    localStorage.removeItem(key);
+  },
+
+  // ─── Heavy collections: attempt history and detailed results ──────────────
+  // With IndexedDB they live there: read into memory once at start (so every page reads them synchronously, as before) and written
+  // through after each change. Without IndexedDB (or if anything about it fails) they stay in localStorage exactly as before, with
+  // the smaller limits. The small, instantly-saved data (exam in progress, settings, progress, flags, Incorrect list, stats) always
+  // stays in localStorage. Storage.heavyReady resolves when the choice is made; the app and the sync wait for it.
+  _heavy: { keys: [STORAGE_KEYS.EXAM_HISTORY, STORAGE_KEYS.LAST_RESULTS], mem: null, db: null, mode: 'local', note: '', dirty: {}, rev: '', timer: null },
+
+  heavyMode() { return this._heavy.mode; },
+  // How much this device keeps: more with IndexedDB, the old limits otherwise
+  caps() { return this._heavy.mode === 'idb' ? { results: 100, bytes: 0, history: 3000 } : { results: 40, bytes: 1500000, history: 500 }; },
+
+  async initHeavy(factory) {
+    const H = this._heavy;
+    if (H.mem) return H.mode;
+    try {
+      const idb = factory || (typeof indexedDB !== 'undefined' ? indexedDB : null);
+      if (!idb) throw new Error('IndexedDB is not available');
+      const db = await new Promise((res, rej) => {
+        const r = idb.open('recall', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+      });
+      const read = k => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      const write = (k, v) => new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+      const mem = {};
+      for (const k of H.keys) { const v = await read(k); if (v !== undefined) mem[k] = v; }
+      H.rev = (await read('rev')) || '';
+      // One-time move from localStorage. The old copy is deleted only after the new one has been read back and matches; anything
+      // that fails leaves localStorage untouched and the app in the simple mode below.
+      for (const k of H.keys) {
+        const raw = localStorage.getItem(k);
+        if (raw == null) continue;
+        let old; try { old = JSON.parse(raw); } catch (e) { continue; }   // unreadable: leave it alone
+        const merged = this._mergeHeavy(k, mem[k], old);
+        await write(k, merged);
+        if (JSON.stringify(await read(k)) !== JSON.stringify(merged)) throw new Error('read-back did not match');
+        mem[k] = merged;
+        localStorage.removeItem(k);
+      }
+      H.db = db; H.mem = mem; H.mode = 'idb';
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* optional */ }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this._heavyFlush(); else this._heavyRefresh(); });
+      }
+    } catch (e) {
+      H.mode = 'local'; H.mem = null; H.note = String((e && e.message) || e);
+      console.warn('[Storage] history kept in the simple mode:', H.note);
+    }
+    return H.mode;
+  },
+
+  // Old copy and IndexedDB copy together, so nothing is lost if both exist
+  _mergeHeavy(key, a, b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    if (key === STORAGE_KEYS.EXAM_HISTORY) {
+      const seen = new Set(), out = [];
+      [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).forEach(h => { const id = h && (h.attemptId || ('t' + h.id)); if (id && !seen.has(id)) { seen.add(id); out.push(h); } });
+      return out.sort((x, y) => (y.id || 0) - (x.id || 0));
+    }
+    const out = { ...a };
+    Object.keys(b || {}).forEach(k => { if (!out[k] || (b[k].completedAt || 0) > (out[k].completedAt || 0)) out[k] = b[k]; });
+    return out;
+  },
+
+  _heavyDirty(key) {
+    const H = this._heavy;
+    H.dirty[key] = true;
+    if (!H.timer) H.timer = Promise.resolve().then(() => this._heavyFlush());   // one write for a burst of changes
+  },
+
+  async _heavyFlush() {
+    const H = this._heavy;
+    H.timer = null;
+    const keys = Object.keys(H.dirty);
+    if (!H.db || !keys.length) return;
+    H.dirty = {};
+    const rev = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    try {
+      await new Promise((res, rej) => {
+        const t = H.db.transaction('kv', 'readwrite'), os = t.objectStore('kv');
+        keys.forEach(k => { if (H.mem[k] === undefined) os.delete(k); else os.put(H.mem[k], k); });
+        os.put(rev, 'rev');
+        t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      });
+      H.rev = rev;
+    } catch (e) {
+      // Could not save to IndexedDB (storage full or cleared): keep a copy where it always worked
+      console.warn('[Storage] IndexedDB write failed, kept in localStorage:', e);
+      keys.forEach(k => { try { if (H.mem[k] !== undefined) localStorage.setItem(k, JSON.stringify(H.mem[k])); } catch (e2) { /* nothing more to do */ } });
+    }
+  },
+
+  // Another tab may have saved since: take its copy when this tab has nothing waiting to be written
+  async _heavyRefresh() {
+    const H = this._heavy;
+    if (!H.db || Object.keys(H.dirty).length) return;
+    try {
+      const read = k => new Promise((res, rej) => { const q = H.db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      const rev = (await read('rev')) || '';
+      if (rev === H.rev || Object.keys(H.dirty).length) return;
+      for (const k of H.keys) { const v = await read(k); if (v === undefined) delete H.mem[k]; else H.mem[k] = v; }
+      H.rev = rev;
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('recall-history-refreshed'));
+    } catch (e) { /* the next visit tries again */ }
+  },
 
   // ─── Question-count cache ─────────────────────────────────────────────────
   // Remembers how many questions each topic file has, so pages can open instantly
@@ -127,7 +242,7 @@ const Storage = {
   addExamResult(result) {
     const history = this.getExamHistory();
     history.unshift({ ...result, id: Date.now() });
-    if (history.length > 500) history.length = 500;
+    if (history.length > this.caps().history) history.length = this.caps().history;
     this._set(STORAGE_KEYS.EXAM_HISTORY, history);
   },
 
@@ -149,15 +264,16 @@ const Storage = {
 
   saveAttempt(key, results) { this.saveLastResults(`${key}#${results.completedAt || Date.now()}`, results); },
 
-  // Newest 40 records, and never more than about 1.5 MB of text in total (oldest go first)
+  // Newest 100 records with IndexedDB; without it the newest 40 and about 1.5 MB of text (oldest go first)
   saveLastResults(key, results) {
     try { if (JSON.stringify(results).length > 600000) return; } catch (e) { return; }
     const all  = this._get(STORAGE_KEYS.LAST_RESULTS) || {};
     all[key]   = results;
     const order = Object.keys(all).sort((a, b) => (all[b].completedAt || 0) - (all[a].completedAt || 0));
-    order.slice(40).forEach(k => delete all[k]);
-    let size = JSON.stringify(all).length;
-    for (let i = order.length - 1; i > 0 && size > 1500000; i--) { if (all[order[i]] && order[i] !== key) { size -= JSON.stringify(all[order[i]]).length; delete all[order[i]]; } }
+    const cap = this.caps();
+    order.slice(cap.results).forEach(k => delete all[k]);
+    let size = cap.bytes ? JSON.stringify(all).length : 0;
+    for (let i = order.length - 1; i > 0 && cap.bytes && size > cap.bytes; i--) { if (all[order[i]] && order[i] !== key) { size -= JSON.stringify(all[order[i]]).length; delete all[order[i]]; } }
     this._set(STORAGE_KEYS.LAST_RESULTS, all);
   },
 
@@ -192,13 +308,16 @@ const Storage = {
   },
 
   resetAll() {
-    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    Object.values(STORAGE_KEYS).forEach(k => this._delete(k));
   },
 
   // Wipe all history but keep flagged questions
   wipeHistory() {
     const flagged = this.getFlagged();
-    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    Object.values(STORAGE_KEYS).forEach(k => this._delete(k));
     if (flagged.length > 0) this._set(STORAGE_KEYS.FLAGGED, flagged);
   },
 };
+
+// Choose where the heavy collections live as early as possible; the app and the sync wait for this.
+Storage.heavyReady = Storage.initHeavy().catch(() => 'local');

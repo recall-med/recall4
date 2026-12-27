@@ -577,7 +577,7 @@
     });
     if (!added) return false;
     hist.sort(function (x, y) { return y.id - x.id; });
-    if (hist.length > 500) hist.length = 500;
+    if (hist.length > Storage.caps().history) hist.length = Storage.caps().history;
     Storage._set(STORAGE_KEYS.EXAM_HISTORY, hist);
     return true;
   }
@@ -586,7 +586,7 @@
   // Another device's exams come in through POST /api/history (newest first, 100 a page). The cursor is kept on this device;
   // each run asks from 5 minutes before it, and attempts already here are skipped by attemptId. Quiet on every failure:
   // the next pull tries again. The full result of the newest exams is rebuilt from the review plus the question files.
-  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40, histRunning = false, histAgain = false, histFails = 0;
+  var HIST_OVERLAP_MS = 5 * 60 * 1000, HIST_REBUILD = 40 /* the older limit; Storage.caps().results applies */, histRunning = false, histAgain = false, histFails = 0;
 
   // Why a result could not be rebuilt (last 10), readable at /?histdiag=1 so a problem can be diagnosed on a phone.
   function whyNot(a, why) {
@@ -669,7 +669,7 @@
     if (histRunning) { histAgain = true; return; }   // a newer exam arrived during a download: go round again, never skip it
     if (!canSync()) return;
     histRunning = true; histAgain = false;
-    var built = 0, want = S.histWant || 0, accChanged = false;
+    var built = 0, want = S.histWant || 0, accChanged = false, restoring = !S.histSince && !S.histBefore && Storage.getExamHistory().length === 0, restored = false;
     try { if (typeof UI !== "undefined" && UI._corrReady) await UI._corrReady; } catch (e) { /* the file is optional */ }
     var sig = corrSig();
     if (sig !== (S.accSig || null)) { S.accSig = sig; S.accDelta = {}; S.histSince = 0; S.histBefore = null; S.histNewest = 0; accChanged = true; save(); }
@@ -684,10 +684,11 @@
         if (first && rows.length) S.histNewest = rows[0].created_at;
         var ch = mergeHistory(rows);
         if (sig) rows.forEach(function (r) { var d = accDeltaOf(r), had = (S.accDelta || {})[r.attempt_id] || 0; if (d !== had) { (S.accDelta = S.accDelta || {})[r.attempt_id] = d; if (!d) delete S.accDelta[r.attempt_id]; accChanged = true; } });
-        for (var i = 0; i < rows.length && built < HIST_REBUILD; i++) {
+        for (var i = 0; i < rows.length && built < Storage.caps().results; i++) {
           if (!rows[i].review) continue;
           try { if (await rebuildResult(rows[i])) { built++; ch = true; } } catch (e) { /* file not available now */ }
         }
+        if (restoring && res.next && typeof UI !== 'undefined' && UI.restoreBar) { restored = true; UI.restoreBar(Storage.getExamHistory().length, (Storage.getStats() || {}).completedExams || 0); }
         if (res.next) S.histBefore = res.next;
         else { S.histSince = Math.max(S.histSince || 0, S.histNewest || 0, want); S.histBefore = null; S.histNewest = 0; S.histVer = S.dataVersion; }
         save();
@@ -703,7 +704,7 @@
       S.histErr = { code: (err && err.code) || 'error', status: (err && err.status) || 0, at: now() }; save();
       if (histFails < 3 && !(err && err.status === 401)) setTimeout(runHistory, 20000 * (++histFails));
     }
-    finally { histRunning = false; if (histAgain) { histAgain = false; setTimeout(runHistory, 300); } }
+    finally { if (restored && typeof UI !== 'undefined' && UI.restoreBar) UI.restoreBar(null); histRunning = false; if (histAgain) { histAgain = false; setTimeout(runHistory, 300); } }
   }
 
   // Remembers on this device that the signed-in person is an admin, so the app can show hidden topics (a display convenience only).
@@ -888,7 +889,7 @@
     var snap = { at: now(), label: label, data: {} };
     Object.keys(STORAGE_KEYS).forEach(function (k) {
       if (k === 'LAST_RESULTS' || k === 'TOPIC_EXAMS') return;   // bulky, device-local and re-creatable: not part of the safety backup
-      var v = lsGet(STORAGE_KEYS[k]);
+      var v = k === 'EXAM_HISTORY' ? (Storage.getExamHistory().length ? JSON.stringify(Storage.getExamHistory()) : null) : lsGet(STORAGE_KEYS[k]);   // the history may live in IndexedDB
       if (v != null) snap.data[STORAGE_KEYS[k]] = v;
     });
     var key = 'dqb_backup_' + label;
@@ -1888,5 +1889,6 @@
 
   // The header exists already (this script is loaded at the end of <body>, before app.js).
   histDiag();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  function startWhenReady() { Promise.resolve(window.Storage ? Storage.heavyReady : null).catch(function () {}).then(start); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWhenReady); else startWhenReady();
 })();

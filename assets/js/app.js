@@ -113,6 +113,7 @@ const App = {
     // Only show the boot skeleton if the config is slow to arrive; on a normal visit it would just flash.
     const bootTimer = setTimeout(() => UI.setContent(UI.skeletonAppBoot(), 'swap'), 150);
     try {
+      await Storage.heavyReady;
       this.config = await this._loadConfig();
       // Answer keys corrected after exams were taken. The copy saved on this device is applied at once, then the file is fetched (waiting at
       // most 1.5 s) so a review page is never drawn without its violet flags, also after a refresh or offline.

@@ -727,3 +727,6 @@ On a second device the app downloads the account's exam history in pages after s
 
 ## Corrected answer keys
 When an admin changes a question's correct answer, the save also records it in `config/corrections.json`. Exam reviews, the Incorrect list and Saved then show the new answer with a violet flag and a short note, and a result is scored against the new answer.
+
+## Where the history is kept
+The attempt history and detailed results are kept in IndexedDB when the browser supports it (larger limits, with one-time automatic move from the older storage); otherwise they stay in localStorage as before. Small, instantly-saved data always stays in localStorage.

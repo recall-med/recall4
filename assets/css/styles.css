@@ -3478,3 +3478,7 @@ button.case-card__head:active::after { opacity: 1; transition-duration: .05s; }
 .att__more { align-self: center; font-size: .72rem; font-weight: 600; color: var(--text-3); }
 .att__side { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; align-items: center; gap: 0.5rem; }
 .att__go { color: var(--accent-text); transition: transform var(--dur); }
+
+/* Restoring the history on a new device */
+.restore-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; padding: .625rem 1rem calc(.625rem + env(safe-area-inset-bottom, 0px)); text-align: center;
+  font-size: .875rem; font-weight: 500; color: var(--text-2); background: var(--surface-solid); border-top: .0625rem solid var(--border); }

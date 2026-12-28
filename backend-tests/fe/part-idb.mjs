@@ -82,4 +82,11 @@ try {
   clearInterval(watch);
   check('M8: the restore bar shows a count while the pages arrive and is gone afterwards', seen.length > 0 && seen.every((t) => /^Restoring your history\u2026( \d+ of \d+)?$/.test(t)) && !Y8.w.document.getElementById('restore-bar') && Y8.S().getExamHistory().length === 106, J2({ seen: seen.slice(0, 3), n: Y8.S().getExamHistory().length }));
   [X8, Y8].forEach((d) => d.close());
+
+  // M9 the diagnostic screen says which storage a device uses, and why when it is the simple one
+  const M9 = await boot({ query: '?histdiag=1', idb: { open() { throw new Error('storage is blocked'); } } });
+  await sleep(4700);
+  const shown9 = (M9.w.document.querySelector('pre') || {}).textContent || '';
+  check('M9: /?histdiag=1 shows the storage in use and the reason for the simple mode', /"storage": "local"/.test(shown9) && /storage is blocked/.test(shown9), shown9.slice(0, 200));
+  M9.close();
 } catch (e) { H.crash(e); } finally { await H.finish(); }

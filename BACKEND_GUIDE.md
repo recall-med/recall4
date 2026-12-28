@@ -105,7 +105,7 @@ All JSON. Everything except health needs `Authorization: Bearer <Firebase ID tok
 | Route | Purpose |
 | --- | --- |
 | `GET /api/health` | `{ok:true}`. `?db=1` also checks the database binding. Public. |
-| `GET /api/state[?v=<dataVersion>]` | Epoch, settings, session, scopes, derived stats, last 30 attempts, `dataVersion`. With `?v=` equal to the account's current version the answer is `{ok, unchanged:true, isAdmin, epoch, dataVersion, serverTime}` (about 3 rows read). A wrong, stale or malformed `v` just gets the full state |
+| `GET /api/state[?v=<dataVersion>]` | Epoch, settings, session, scopes, derived stats, `lastExamAt` (time of the newest exam, tells a device whether it has to download more history), `dataVersion`. The attempts are no longer part of this answer: a device downloads them with `POST /api/history`. With `?v=` equal to the account's current version the answer is `{ok, unchanged:true, isAdmin, epoch, dataVersion, serverTime}` (about 3 rows read). A wrong, stale or malformed `v` just gets the full state |
 | `POST /api/history` | Body `{since?, before?:{at,id}}`. The caller's attempts in the current reset epoch with reviews, newest first, at most 40 (fewer if large, about 150,000 characters of review per page); `next` is the `before` for the following page. Read only. Not used by the app yet. |
 | `POST /api/sync` | Body `{baseEpoch, deviceId, knownVersion?, scopes?, attempts?, settings?}`. Exams and topic rows are written in ONE batch. Returns merged scopes, stats, accepted and rejected attempt ids, `dataVersion` and `inSync` (true only when the sent `knownVersion` was current at the start and nothing else changed the account meanwhile, so the device may skip a full pull) |
 | `POST /api/reset` | Body `{fromEpoch}` |
@@ -669,3 +669,6 @@ Rule: any value that is not markup written in the code goes through `UI.esc` (or
 
 ## config/corrections.json
 Written only by `POST /api/admin/commit` (a `q_edit` that changes `answer`), in the same commit as the edit. Checked by `scripts/validate-config.mjs`. Direct edits of a question file on GitHub do not update it.
+
+## History on the device (client side, no server change in step 2)
+The server does not know where a device keeps the history. In the browser, `assets/js/storage.js` keeps the attempt history and the detailed results in IndexedDB when available (limits: 100 results, 3,000 attempts) and in localStorage otherwise (40 results, 500 attempts). `/?histdiag=1` shows which one a device uses. A new device downloads the history through `POST /api/history`: for 300 exams that is 8 pages and about 650 rows read, once; a normal pull reads about 44 rows.

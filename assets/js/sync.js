@@ -1865,7 +1865,8 @@
     if (!/[?&]histdiag(=|&|$)/.test(location.search)) return;
     setTimeout(function () {
       var all = Storage._get(STORAGE_KEYS.LAST_RESULTS) || {};
-      var info = { signedIn: !!S.uid, since: S.histSince, want: S.histWant, before: S.histBefore, error: S.histErr || null, log: S.histLog || [],
+      var H = Storage._heavy || {};
+      var info = { storage: Storage.heavyMode ? Storage.heavyMode() : 'unknown', storageNote: H.note || null, limits: Storage.caps ? Storage.caps() : null, signedIn: !!S.uid, since: S.histSince, want: S.histWant, before: S.histBefore, error: S.histErr || null, log: S.histLog || [],
         attemptsList: (Storage.getExamHistory() || []).length, results: Object.keys(all).map(function (k) { return k.replace(/^[^|]*\|/, ''); }) };
       var pre = document.createElement('pre');
       pre.style.cssText = 'position:fixed;inset:0;z-index:99999;margin:0;padding:16px;overflow:auto;background:#0b1220;color:#e6edf7;font:12px/1.5 monospace;white-space:pre-wrap';

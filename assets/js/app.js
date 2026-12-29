@@ -247,6 +247,7 @@ const App = {
   _pauseExamIfLeaving(nextPage) {
     const leavingExam = (this.currentPage === 'exam' || this.currentPage === 'resume-exam')
       && nextPage !== 'exam' && nextPage !== 'resume-exam';
+    if (leavingExam && window.Resume) Resume.save();
     if (!leavingExam) return;
     const st = ExamEngine.state;
     const running = !!(this._examShown && ExamEngine.config && st && !st.submitted && !st.paused);
@@ -913,6 +914,7 @@ const App = {
         if (!ok) return;
         const cur = Storage.loadCurrentExam();
         if (cur && cur.config && !cur.config.scope && !cur.config.retryOf) Storage.clearTopicExam(Storage.resultsKey(cur.config));
+        if (cur && cur.config && window.Resume) Resume.end(cur.config, true);
         Storage.clearCurrentExam();
         this._examLive(false);
         UI.toast('Exam abandoned.', 'success');

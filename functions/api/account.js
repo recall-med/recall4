@@ -25,6 +25,7 @@ export async function onRequest({ request, env, data }) {
       env.DB.prepare('DELETE FROM attempts WHERE uid = ?').bind(uid),
       env.DB.prepare('DELETE FROM scopes WHERE uid = ?').bind(uid),
       env.DB.prepare('DELETE FROM user_weeks WHERE uid = ?').bind(uid),   // the only per-person rollup row; the daily rollup holds no identity
+      env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(uid),
       env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(uid),
     ]);
     await dropStudentsCache(new URL(request.url).origin);

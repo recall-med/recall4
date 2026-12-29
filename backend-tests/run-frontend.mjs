@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here  = path.dirname(fileURLToPath(import.meta.url));
-const ALL   = ['sync', 'import', 'account', 'admin', 'pages', 'nav', 'ops', 'idb'];
+const ALL   = ['sync', 'import', 'account', 'admin', 'pages', 'nav', 'ops', 'idb', 'resume'];
 const asked = process.argv.slice(2).filter((a) => ALL.includes(a));
 const parts = asked.length ? asked : ALL;
 const parallel = process.env.FE_PARALLEL ? process.env.FE_PARALLEL !== '0' : os.cpus().length >= 4;

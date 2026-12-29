@@ -32,6 +32,7 @@ export async function onRequest({ request, env, data }) {
       await env.DB.batch([
         env.DB.prepare('DELETE FROM attempts WHERE uid = ?').bind(uid),
         env.DB.prepare('DELETE FROM scopes WHERE uid = ?').bind(uid),
+        env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(uid),
         env.DB.prepare('DELETE FROM user_weeks WHERE uid = ?').bind(uid),
         env.DB.prepare("UPDATE users SET blocked = 1, settings = '{}', session = NULL, reset_epoch = reset_epoch + 1, session_version = session_version + 1, data_version = data_version + 1, stat_exams = 0, stat_attempted = 0, stat_correct = 0, stat_time = 0, all_exams = 0, all_attempted = 0, all_correct = 0, last_exam_at = NULL, first_exam_at = NULL WHERE uid = ?").bind(uid),
       ]);

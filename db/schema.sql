@@ -103,3 +103,20 @@ CREATE TABLE IF NOT EXISTS email_sends (k TEXT PRIMARY KEY, n INTEGER NOT NULL, 
 -- (cached 30 s per running instance) and answers 503 `maintenance` to everyone except administrators while it is on.
 CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 INSERT OR IGNORE INTO app_settings (key, value) VALUES ('maintenance', '{"on":false}');
+
+-- Cross-device resume: one row per half-finished exam.
+CREATE TABLE IF NOT EXISTS sessions (
+  uid TEXT NOT NULL,
+  key TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  PRIMARY KEY (uid, key)
+) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS sessions_added AFTER INSERT ON sessions
+BEGIN
+  UPDATE users SET data_version = data_version + 1 WHERE uid = NEW.uid;
+END;
+CREATE TRIGGER IF NOT EXISTS sessions_changed AFTER UPDATE ON sessions
+BEGIN
+  UPDATE users SET data_version = data_version + 1 WHERE uid = NEW.uid;
+END;

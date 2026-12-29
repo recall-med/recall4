@@ -119,6 +119,8 @@ try {
   const life0 = (await sql("SELECT all_exams, all_attempted, all_correct FROM users WHERE uid = 'u7'"))[0];
   const lifeRaw = (await sql("SELECT COUNT(*) AS n, SUM(attempted) AS a, SUM(correct) AS c FROM attempts WHERE uid = 'u7'"))[0];
   check('migration 2: lifetime totals equal the stored exams for a student', life0.all_exams === lifeRaw.n && life0.all_attempted === lifeRaw.a && life0.all_correct === lifeRaw.c && life0.all_exams === 300, J([life0, lifeRaw]));
+  const migS = d1(['--file', path.join(repo, 'db/migrate-sessions.sql')]);
+  check('migration: db/migrate-sessions.sql runs on the migrated database', migS.status === 0, (migS.stdout + migS.stderr).slice(-500));
   const mig2b = d1(['--file', path.join(repo, 'db/migrate-quota-followup.sql')]);
   check('migration 2 is safe to run twice (only the "duplicate column" lines fail; the totals come out the same)', (await sql("SELECT all_exams FROM users WHERE uid = 'u7'"))[0].all_exams === 300 && (await sql("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name = 'attempts_rollup'"))[0].n === 1, (mig2b.stdout + mig2b.stderr).slice(-200));
   const u7 = (await sql("SELECT stat_exams, stat_attempted, stat_correct, stat_time, last_exam_at, first_exam_at, data_version FROM users WHERE uid = 'u7'"))[0];

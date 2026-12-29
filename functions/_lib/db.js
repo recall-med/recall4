@@ -54,6 +54,8 @@ export function shapeScope(row, epoch) {
   };
 }
 
+export const SESSION_TTL = 14 * 86400000;
+
 export async function buildState(db, user) {
   const uid = user.uid;
   const epoch = user.reset_epoch;
@@ -61,12 +63,14 @@ export async function buildState(db, user) {
   const scopeRows = await db.prepare('SELECT scope_key, progress, incorrect, flags, version FROM scopes WHERE uid = ?').bind(uid).all();
   const scopes = {};
   for (const row of scopeRows.results) scopes[row.scope_key] = shapeScope(row, epoch);
+  const open = await db.prepare("SELECT key, updated_at, json_extract(payload, '$.summary') AS summary FROM sessions WHERE uid = ? AND updated_at > ?")
+    .bind(uid, Date.now() - SESSION_TTL).all();
   const settings = parseJson(user.settings, {});
   return {
     epoch,
     sessionVersion: user.session_version,
     settings: settings && settings.data ? settings : null,
-    session: parseJson(user.session, null),
+    sessions: open.results.map((r) => ({ key: r.key, updatedAt: r.updated_at, ...parseJson(r.summary, {}) })),
     profile: user.first_name ? { firstName: user.first_name, lastName: user.last_name || '' } : null,
     scopes,
     stats: statsOf(user),

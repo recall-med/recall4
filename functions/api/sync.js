@@ -247,6 +247,11 @@ export async function onRequest({ request, env, data }) {
     // moved by exactly this request's own bumps). Then the device holds the complete current state and may skip the next full pull.
     const counters = await readCounters(db, uid);
     const inSync = req.knownVersion !== null && req.knownVersion === startVersion && counters.version === startVersion + bumps;
+    // A finished exam closes its half-finished copy in the same request.
+    if (Array.isArray(body.endSessions)) {
+      const ended = body.endSessions.slice(0, 10).filter((k) => typeof k === 'string' && k.length <= 200);
+      if (ended.length) await db.batch(ended.map((k) => db.prepare('DELETE FROM sessions WHERE uid = ? AND key = ?').bind(uid, k)));
+    }
     return json({
       ok: true, droppedStale: false, epoch,
       acceptedAttempts: accepted, rejectedAttempts: rejected,

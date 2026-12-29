@@ -53,7 +53,8 @@ const ExamEngine = {
   _isTopic(c) { return !!c && !c.scope && !c.retryOf; },
 
   async resume(topicKey) {
-    const saved = topicKey ? Storage.getTopicExam(topicKey) : Storage.loadCurrentExam();
+    let saved = topicKey ? Storage.getTopicExam(topicKey) : Storage.loadCurrentExam();
+    if (saved && saved.remote) saved = window.Resume ? await Resume.materialise(saved) : null;
     if (!saved || !saved.state || saved.state.submitted) return false;
     this.config    = saved.config;
     this.questions = saved.questions;
@@ -89,6 +90,7 @@ const ExamEngine = {
   save() {
     if (!this.config || this.state.submitted) return;
     const snap = {
+      savedAt:   Date.now(),
       config:    this.config,
       questions: this.questions,
       state:     { ...this.state, flagged: [...this.state.flagged] },
@@ -269,6 +271,7 @@ const ExamEngine = {
       if (kind) Storage.saveAttempt(Storage.resultsKey(this.config), rec); else Storage.saveLastResults(Storage.resultsKey(this.config), rec);
     }
 
+    if (window.Resume) Resume.end(this.config, false);
     Storage.clearCurrentExam();
     if (this._isTopic(this.config)) Storage.clearTopicExam(Storage.resultsKey(this.config));
 

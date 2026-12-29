@@ -445,20 +445,23 @@ try {
   // ===== session / exam resume =====
   const tS = await token('sessionUser');
   const dev1 = dev(), dev2 = dev();
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev1, label: 'Phone', baseEpoch: 0, sessionVersion: 0, session: { keys: ['a'], answers: [1], elapsedMs: 5000 } } });
-  check('session: device 1 saves an in-progress exam', r.status === 200 && r.data.sessionVersion === 0);
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev2, baseEpoch: 0, sessionVersion: 0, session: { keys: ['b'] } } });
-  check('session: device 2 cannot overwrite without takeover (409 session_owned)', r.status === 409 && r.data.error === 'session_owned');
-  r = await api('/api/session', { tok: tS });
-  check('session: GET shows device 1 label for the "Resume from ..." prompt', r.data.session && r.data.session.label === 'Phone' && r.data.session.data.keys[0] === 'a');
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev2, label: 'Laptop', baseEpoch: 0, sessionVersion: 0, takeover: true, session: { keys: ['a'], answers: [1, 2], elapsedMs: 9000 } } });
-  check('session: explicit takeover succeeds and bumps the version', r.status === 200 && r.data.sessionVersion === 1);
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev1, baseEpoch: 0, sessionVersion: 0, session: { keys: ['a'], answers: [1, 2, 3] } } });
-  check('session: old device learns it was taken over (409)', r.status === 409);
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev2, baseEpoch: 0, sessionVersion: 1, session: null } });
-  check('session: owner can clear it when the exam ends', r.status === 200 && (await api('/api/session', { tok: tS })).data.session === null);
-  r = await api('/api/session', { method: 'PUT', tok: tS, body: { deviceId: dev2, baseEpoch: 0, sessionVersion: 1, session: { pad: 'x'.repeat(70 * 1024) } } });
-  check('session: payload over 64 KB rejected', r.status === 413 || r.status === 400);
+  const T0 = Date.now() - 5000;
+  const put = (extra) => api('/api/session', { method: 'PUT', tok: tS, body: { baseEpoch: 0, key: 'current', updatedAt: T0, summary: { answered: 1, total: 4, title: 'T' }, data: { answers: [1] }, ...extra } });
+  const got = async () => (await api('/api/session', { method: 'POST', tok: tS, body: { key: 'current' } })).data.session;
+  const pulled = async () => (await api('/api/state', { tok: tS })).data.sessions;
+  r = await put({});
+  check('session: save', r.status === 200 && typeof r.data.dataVersion === 'number');
+  check('session: the pull has the summary only', (await pulled())[0].answered === 1 && !('data' in (await pulled())[0]));
+  await put({ updatedAt: T0 - 1000, data: { answers: [9] } });
+  check('session: an older save loses', (await got()).data.answers[0] === 1);
+  r = await put({ data: { pad: 'x'.repeat(70 * 1024) } });
+  check('session: too large is refused', r.status === 413);
+  r = await api('/api/sync', { method: 'POST', tok: tS, body: { baseEpoch: 0, deviceId: dev1, scopes: {}, endSessions: ['current'] } });
+  check('session: an upload closes it', r.status === 200 && (await pulled()).length === 0);
+  await put({ updatedAt: Date.now() });
+  check('session: fetch returns the answers', (await got()).data.answers[0] === 1);
+  await put({ data: null });
+  check('session: clear', (await got()) === null && (await pulled()).length === 0);
 
 
   // ===== profile name (first required, last optional, not unique, changeable, small blocklist) =====
@@ -942,7 +945,7 @@ try {
     await api('/api/profile', { method: 'POST', tok: tq, body: { firstName: 'Quota', lastName: 'Test' } });
     const v1b = (await api('/api/state', { tok: tq })).data.dataVersion;
     check('profile: a new name raises the version, the same name again does not', v1 === v0 + 1 && v1b === v1, J([v0, v1, v1b]));
-    const se = await api('/api/session', { method: 'PUT', tok: tq, body: { deviceId: dA, baseEpoch: 0, sessionVersion: 0, session: { q: 1 } } });
+    const se = await api('/api/session', { method: 'PUT', tok: tq, body: { baseEpoch: 0, key: 'current', updatedAt: Date.now(), summary: { answered: 0, total: 1 }, data: { q: 1 } } });
     const v2 = (await api('/api/state', { tok: tq })).data.dataVersion;
     check('session: saving the in-progress exam raises the version', se.status === 200 && v2 === v1 + 1, J([se.status, v1, v2]));
     // delete-and-recount paths

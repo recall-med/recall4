@@ -672,3 +672,12 @@ Written only by `POST /api/admin/commit` (a `q_edit` that changes `answer`), in 
 
 ## History on the device (client side, no server change in step 2)
 The server does not know where a device keeps the history. In the browser, `assets/js/storage.js` keeps the attempt history and the detailed results in IndexedDB when available (limits: 100 results, 3,000 attempts) and in localStorage otherwise (40 results, 500 attempts). `/?histdiag=1` shows which one a device uses. A new device downloads the history through `POST /api/history`: for 300 exams that is 8 pages and about 650 rows read, once; a normal pull reads about 44 rows.
+
+## Cross-device resume (2026-12-29)
+- Saved only when a student leaves an unfinished exam (tab hidden, page close, leaving the exam). Unchanged exams are skipped. High-load mode: no saves.
+- D1 table `sessions` (one row per topic, plus `current`), 14 days, at most 10 rows. A save writes 2 rows (the row and `users.data_version`).
+- The pull sends summaries only. The answers are fetched with `POST /api/session` when Resume is tapped. No key appears in a URL.
+- Cleared by: the attempt upload, abandon, reset, account delete, admin removal. Sign-out clears the device only.
+- Code: `assets/js/resume.js`, `functions/api/session.js`. Test: `node fe/part-resume.mjs`.
+- Deploy order: run `db/migrate-sessions.sql` in the D1 console FIRST, then upload the files. The other way round breaks sync.
+- Not yet checked on a phone.

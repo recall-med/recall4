@@ -761,3 +761,12 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - "Restoring your history…" (`UI.restoreBar`): a slim bar at the bottom, shown only on a device with no history while more than one page has to be downloaded; it counts against the account's completed exams and disappears at the end.
 - Tests: new part `idb` (13: move and read-back, reload, two tabs, no IndexedDB, failing IndexedDB, 60 results kept, guest import and second device in IndexedDB mode, the restore bar) using `fake-indexeddb` (devDependency of `backend-tests`; run `npm install` there once). Other suites unchanged and passing: sync 79, pages 332, account 131, admin 134, ops 83, import 23, nav 85, pwa 22.
 - Not verified on real hardware: IndexedDB behaviour on the owner's phones, eviction under storage pressure, memory use with 100 large results.
+
+## Cross-device resume (2026-12-29)
+- Saved only when a student leaves an unfinished exam (tab hidden, page close, leaving the exam). Unchanged exams are skipped. High-load mode: no saves.
+- D1 table `sessions` (one row per topic, plus `current`), 14 days, at most 10 rows. A save writes 2 rows (the row and `users.data_version`).
+- The pull sends summaries only. The answers are fetched with `POST /api/session` when Resume is tapped. No key appears in a URL.
+- Cleared by: the attempt upload, abandon, reset, account delete, admin removal. Sign-out clears the device only.
+- Code: `assets/js/resume.js`, `functions/api/session.js`. Test: `node fe/part-resume.mjs`.
+- Deploy order: run `db/migrate-sessions.sql` in the D1 console FIRST, then upload the files. The other way round breaks sync.
+- Not yet checked on a phone.

@@ -404,6 +404,7 @@
       if (data) body.settings = { data: data, updatedAt: S.settingsAt || now() };
     }
     var empty = !nEntries && !attempts.length && !body.settings;
+    if (window.Resume && attempts.length) body.endSessions = Resume.ended().slice(0, 10);
     return { body: body, sent: sent, attempts: attempts, empty: empty };
   }
   function sanitizeSettings(obj) {
@@ -715,6 +716,7 @@
   }
 
   async function applyState(state) {
+    if (window.Resume) Resume.merge(state.sessions);
     S.baseEpoch = state.epoch;
     if (typeof state.isAdmin === 'boolean') { S.isAdmin = state.isAdmin; setAdminFlag(state.isAdmin); }   // only /api/state says; the server still checks every admin call
     if (state.profile && state.profile.firstName) S.name = { firstName: state.profile.firstName, lastName: state.profile.lastName || '' };
@@ -814,6 +816,7 @@
       }
       var accepted = {};
       (res.acceptedAttempts || []).forEach(function (id) { accepted[id] = 1; });
+      if (window.Resume && pl.body.endSessions) Resume.cleared(pl.body.endSessions);
       var rejectedStale = {};
       (res.rejectedAttempts || []).forEach(function (x) { if (x.reason === 'stale_epoch') rejectedStale[x.attemptId] = 1; });
       S.outbox = S.outbox.filter(function (a) { return !accepted[a.attemptId] && !rejectedStale[a.attemptId]; });
@@ -1257,6 +1260,7 @@
       return;
     }
     try {
+      if (window.Resume) { await Promise.race([Resume.save(), new Promise(function (r) { setTimeout(r, 4000); })]); Resume.reset(); }
       if (!force && S.uid && canSync() && pendingCount()) {
         await Promise.race([syncNow('force'), new Promise(function (r) { setTimeout(r, 8000); })]);
       }
@@ -1816,6 +1820,14 @@
     });
     window.addEventListener('pagehide', function () { if (tracking() && pendingCount() && canSync()) syncNow('hide'); });
   }
+
+  if (window.Resume) Resume.connect({
+    tracking: function () { return tracking() && canSync(); },
+    api: function (path, method, body, opts) { return authed(function (force) { return api(path, method, body, Object.assign({ forceRefresh: force }, opts)); }); },
+    epoch: function () { return S.baseEpoch; },
+    saved: function (v) { if (v === S.dataVersion + 1) { S.dataVersion = v; save(); } },
+    questions: loadQuestions, label: labelFor
+  });
 
   // ─── Start ───────────────────────────────────────────────────────────────
   function applyFlag(on) {

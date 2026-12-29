@@ -3,11 +3,11 @@
 // POST /api/session { key }                                       fetch one, only when Resume is tapped
 // The newer updatedAt wins. Keys travel in the body, never in a URL.
 import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
-import { touchUser, parseJson, readCounters, SESSION_TTL } from '../_lib/db.js';
+import { touchUser, parseJson, readCounters, closeSession, SESSION_TTL } from '../_lib/db.js';
 import { LIMITS, reqInt } from '../_lib/validate.js';
 import { loadServerConfig } from '../_lib/config.js';
 
-const MAX_ROWS = 10;
+const MAX_ROWS = 30;
 
 export async function onRequest({ request, env, data }) {
   try {
@@ -21,14 +21,13 @@ export async function onRequest({ request, env, data }) {
     if (request.method === 'POST') {
       const row = await db.prepare('SELECT updated_at, payload FROM sessions WHERE uid = ? AND key = ? AND updated_at > ?')
         .bind(uid, key, now - SESSION_TTL).first();
-      return json({ ok: true, session: row ? { key, updatedAt: row.updated_at, ...parseJson(row.payload, {}) } : null });
+      return json({ ok: true, session: row && row.payload !== '{}' ? { key, updatedAt: row.updated_at, ...parseJson(row.payload, {}) } : null });
     }
     if (reqInt(body.baseEpoch, 'baseEpoch', 0, 1e6) !== user.reset_epoch) {
       return json({ ok: false, error: 'stale_epoch', epoch: user.reset_epoch }, 409);
     }
     if (body.data === null) {
-      const del = await db.prepare('DELETE FROM sessions WHERE uid = ? AND key = ?').bind(uid, key).run();
-      if (del.meta.changes) await db.prepare('UPDATE users SET data_version = data_version + 1 WHERE uid = ?').bind(uid).run();
+      await closeSession(db, uid, key, now).run();
     } else {
       // High-load mode: clears still work, saves are refused.
       if ((await loadServerConfig(env, request)).highLoadActive) return json({ ok: true, skipped: 'high_load' });

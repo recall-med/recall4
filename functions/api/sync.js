@@ -8,7 +8,7 @@
 // a full pull afterwards (see inSync below).
 
 import { json, readJson, errorResponse, HttpError } from '../_lib/http.js';
-import { touchUser, readCounters, buildState, parseJson } from '../_lib/db.js';
+import { closeSession, touchUser, readCounters, buildState, parseJson } from '../_lib/db.js';
 import { mergeMaps, mergeEntry, clampEntry, dropOlderEpoch, canonical } from '../_lib/merge.js';
 import {
   LIMITS, SCOPE_KEY, reqInt, reqId, validateProgress, validateIncorrect,
@@ -242,16 +242,17 @@ export async function onRequest({ request, env, data }) {
         incorrect: v.incorrect, flags: v.flags,
       };
     }
+    // A finished exam closes its half-finished copy in the same request.
+    if (Array.isArray(body.endSessions)) {
+      const ended = body.endSessions.slice(0, 10).filter((k) => typeof k === 'string' && k.length <= 200);
+      if (ended.length) await db.batch(ended.map((k) => closeSession(db, uid, k, Date.now())));
+      bumps += ended.length;   // each closed row raises the version once, through the trigger
+    }
     // One row read gives the fresh totals and version. inSync is true only when this device already held the
     // version that was current when the request began AND nothing else changed the account meanwhile (the version
     // moved by exactly this request's own bumps). Then the device holds the complete current state and may skip the next full pull.
     const counters = await readCounters(db, uid);
     const inSync = req.knownVersion !== null && req.knownVersion === startVersion && counters.version === startVersion + bumps;
-    // A finished exam closes its half-finished copy in the same request.
-    if (Array.isArray(body.endSessions)) {
-      const ended = body.endSessions.slice(0, 10).filter((k) => typeof k === 'string' && k.length <= 200);
-      if (ended.length) await db.batch(ended.map((k) => db.prepare('DELETE FROM sessions WHERE uid = ? AND key = ?').bind(uid, k)));
-    }
     return json({
       ok: true, droppedStale: false, epoch,
       acceptedAttempts: accepted, rejectedAttempts: rejected,

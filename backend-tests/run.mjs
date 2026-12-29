@@ -457,11 +457,11 @@ try {
   r = await put({ data: { pad: 'x'.repeat(70 * 1024) } });
   check('session: too large is refused', r.status === 413);
   r = await api('/api/sync', { method: 'POST', tok: tS, body: { baseEpoch: 0, deviceId: dev1, scopes: {}, endSessions: ['current'] } });
-  check('session: an upload closes it', r.status === 200 && (await pulled()).length === 0);
+  check('session: an upload closes it', r.status === 200 && (await pulled()).every((x) => !x.total));
   await put({ updatedAt: Date.now() });
   check('session: fetch returns the answers', (await got()).data.answers[0] === 1);
   await put({ data: null });
-  check('session: clear', (await got()) === null && (await pulled()).length === 0);
+  check('session: clear', (await got()) === null && (await pulled()).every((x) => !x.total));
 
 
   // ===== profile name (first required, last optional, not unique, changeable, small blocklist) =====

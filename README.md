@@ -739,3 +739,5 @@ The attempt history and detailed results are kept in IndexedDB when the browser 
 - Code: `assets/js/resume.js`, `functions/api/session.js`. Test: `node fe/part-resume.mjs`.
 - Deploy order: run `db/migrate-sessions.sql` in the D1 console FIRST, then upload the files. The other way round breaks sync.
 - Not yet checked on a phone.
+
+- Fix: a finished or abandoned exam leaves a closed row in `sessions` (payload `{}`), so an older copy from a closed tab cannot bring the card back. No new SQL. Costs 2 writes per finished exam.

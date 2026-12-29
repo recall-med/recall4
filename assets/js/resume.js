@@ -1,7 +1,9 @@
 // Cross-device resume. Saves a half-finished exam only when the student leaves it, and shows other devices' saves as
 // stubs ({remote:true}) in the normal local slots. The full exam is fetched when Resume is tapped.
 window.Resume = (function () {
-  var sent = {}, ended = {}, bridge = null;
+  var sent = {}, ended = {}, bridge = null, STORE = 'dqb_resume_ended';
+  try { ended = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) {}
+  function keep() { try { localStorage.setItem(STORE, JSON.stringify(ended)); } catch (e) {} }
   function keyOf(c) { return c.scope || c.retryOf ? 'current' : Storage.resultsKey(c); }
   function ready() { return !!bridge && bridge.tracking(); }
 
@@ -14,7 +16,7 @@ window.Resume = (function () {
     if (!answered || sent[key] === mark) return;
     var elapsed = (s.elapsedMs || 0) + (s.paused ? 0 : Date.now() - s.startTime);
     sent[key] = mark;
-    delete ended[key];
+    delete ended[key]; keep();
     try {
       var res = await bridge.api('/session', 'PUT', {
         baseEpoch: bridge.epoch(), key: key, updatedAt: e.savedAt || Date.now(),
@@ -38,9 +40,9 @@ window.Resume = (function () {
   function end(config, now) {
     if (!config || !ready()) return;
     var key = keyOf(config);
-    ended[key] = true; delete sent[key];
+    ended[key] = true; delete sent[key]; keep();
     if (now) bridge.api('/session', 'PUT', { baseEpoch: bridge.epoch(), key: key, data: null }, { keepalive: true })
-      .then(function () { delete ended[key]; }).catch(function () {});
+      .then(function () { delete ended[key]; keep(); }).catch(function () {});
   }
 
   function stub(r) {
@@ -55,7 +57,13 @@ window.Resume = (function () {
     var busy = typeof App !== 'undefined' && (App.currentPage === 'exam' || App.currentPage === 'resume-exam');
     var cur = Storage.loadCurrentExam(), live = {}, newest = null;
     list.forEach(function (r) {
-      if (!r.config || ended[r.key]) return;
+      if (ended[r.key]) return;
+      if (!r.config) {   // closed on some device: drop any copy saved before that
+        var t = r.key === 'current' ? null : Storage.getTopicExam(r.key);
+        if (t && (t.savedAt || 0) < r.updatedAt) Storage.clearTopicExam(r.key);
+        if (!busy && cur && (cur.savedAt || 0) < r.updatedAt && (cur.key || keyOf(cur.config)) === r.key) { Storage.clearCurrentExam(); cur = null; }
+        return;
+      }
       live[r.key] = true;
       if (!newest || r.updatedAt > newest.updatedAt) newest = r;
       if (r.key === 'current') return;
@@ -100,6 +108,6 @@ window.Resume = (function () {
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
   window.addEventListener('pagehide', function () { save(); });
   return { connect: function (b) { bridge = b; }, save: save, end: end, merge: merge, materialise: materialise,
-    ended: function () { return Object.keys(ended); }, cleared: function (keys) { keys.forEach(function (k) { delete ended[k]; }); },
-    reset: function () { sent = {}; ended = {}; } };
+    ended: function () { return Object.keys(ended); }, cleared: function (keys) { keys.forEach(function (k) { delete ended[k]; }); keep(); },
+    reset: function () { sent = {}; ended = {}; keep(); } };
 })();

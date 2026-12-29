@@ -56,6 +56,11 @@ export function shapeScope(row, epoch) {
 
 export const SESSION_TTL = 14 * 86400000;
 
+export function closeSession(db, uid, key, now) {
+  return db.prepare("INSERT INTO sessions (uid, key, updated_at, payload) VALUES (?, ?, ?, '{}') " +
+    "ON CONFLICT (uid, key) DO UPDATE SET updated_at = excluded.updated_at, payload = '{}'").bind(uid, key, now);
+}
+
 export async function buildState(db, user) {
   const uid = user.uid;
   const epoch = user.reset_epoch;

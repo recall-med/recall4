@@ -1,0 +1,55 @@
+# Runs the whole test suite on every push to main or test, each part side by side.
+# It only reads the repository. No secrets are used and nothing live is touched.
+name: Tests
+
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: backend, run: run.mjs }
+          - { name: quota, run: quota.mjs }
+          - { name: watchdog, run: watchdog.mjs }
+          - { name: pwa, run: pwa.mjs }
+          - { name: sync, run: run-frontend.mjs sync }
+          - { name: import, run: run-frontend.mjs import }
+          - { name: account, run: run-frontend.mjs account }
+          - { name: admin, run: run-frontend.mjs admin }
+          - { name: pages, run: run-frontend.mjs pages }
+          - { name: nav, run: run-frontend.mjs nav }
+          - { name: ops, run: run-frontend.mjs ops }
+          - { name: idb, run: run-frontend.mjs idb }
+          - { name: resume, run: run-frontend.mjs resume }
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Test
+        run: node ${{ matrix.run }} 2>&1 | tee result.log
+      - name: Report failures
+        if: failure()
+        run: |
+          grep -E '^(FAIL|UNCAUGHT|UNHANDLED)' result.log | head -9 | sed 's/%/%25/g; s/^/::error::/' || true
+          echo "::error::${{ matrix.name }} failed. Open the Test step for the full log."

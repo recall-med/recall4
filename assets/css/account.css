@@ -227,3 +227,15 @@
 }
 .acct-spam .icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin-top: .1rem; color: var(--accent-text); }
 .acct-spam[dir="rtl"] { text-align: right; }
+
+/* Privacy notice (hardening round) */
+.acct-privacy { margin: .5rem 0 .9rem; font-size: .78rem; line-height: 1.55; color: var(--text-3); }
+.acct-privacy summary { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; gap: .4rem; cursor: pointer; color: var(--text-2); font-weight: 600; list-style: none; border-radius: var(--radius); }
+.acct-privacy summary::-webkit-details-marker { display: none; }
+.acct-privacy summary::after { content: ""; width: .4rem; height: .4rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.1rem) rotate(45deg); transition: transform .2s ease; }
+.acct-privacy[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.acct-privacy summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.acct-privacy__body { text-align: left; overflow-wrap: anywhere; }
+.acct-privacy__body p { margin: .5rem 0 0; }
+.acct-privacy__body ul { margin: .35rem 0 0; padding-left: 1.1rem; list-style: disc; }
+.acct-privacy__body strong { color: var(--text); font-weight: 600; }

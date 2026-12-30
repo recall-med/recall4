@@ -99,7 +99,7 @@ try {
   hdr(A).acct.click(); await sleep(30);
   const view = A.w.document.getElementById('account-view');
   check('account view shows email, sign-in method and sync status', /student@example\.com/.test(view.textContent) && /Signed in with email/.test(view.textContent) && /Up to date/.test(view.textContent));
-  check('account view: admin note says totals only; no import note when there is nothing to import', /combined usage totals/.test(view.textContent) && !/before signing in/.test(view.textContent) && !view.querySelector('[data-acct=to-import]'));
+  check('account view: privacy notice says what is stored and what admins see; no import note when there is nothing to import', /Admins can see your name, email/.test(view.textContent) && !/combined usage totals/.test(view.textContent) && ['display name and email', 'exam attempts', 'progress, incorrect', 'Unfinished exams', 'Delete account removes'].every((t) => view.querySelector('.acct-privacy').textContent.includes(t)) && !/before signing in/.test(view.textContent) && !view.querySelector('[data-acct=to-import]'));
   const emoji = /\p{Extended_Pictographic}/u;
   check('no emoji in account interface text', !emoji.test(view.textContent) && !emoji.test(fs.readFileSync(path.join(SITE_DIR, 'assets/js/sync.js'), 'utf8').replace(/[\u2026\u2014]/g, '')));
   A.w.document.getElementById('account-close').click();

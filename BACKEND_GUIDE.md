@@ -401,7 +401,7 @@ Front end only (`app.js`, `ui.js`, `styles.css`); no server, D1, verification, e
 
 **Where the switches live.** `config/sync-config.json` has three new blocks, edited only from the admin System tab (a bad hand edit is ignored by students, and the dashboard shows a red Config problem card):
 
-- `highLoad {on, sync: "slow"|"off", until?}`. Slow: pulls at least 5 minutes apart, the tab-return refresh waits 15 minutes, uploads are batched at least 30 seconds, the admin caches stretch like `lowLoadMode`. Off: `canSync()` is false, so no sync calls; progress waits in the outbox and uploads when it ends. The one exception is the single `/api/state` read at sign-in, which attaches the right account to the device (it is user-started and needed for guest-import decisions). The old `lowLoadMode` boolean still works and means the same as slow without the notice. There are no cloud resume saves in the client yet, so nothing to switch for them.
+- `highLoad {on, sync: "slow"|"off", until?}`. Slow: pulls at least 5 minutes apart, the tab-return refresh waits 15 minutes, uploads are batched at least 30 seconds, the admin caches stretch like `lowLoadMode`. Off: `canSync()` is false, so no sync calls; progress waits in the outbox and uploads when it ends. The one exception is the single `/api/state` read at sign-in, which attaches the right account to the device (it is user-started and needed for guest-import decisions). The old `lowLoadMode` boolean still works and means the same as slow without the notice. High-load mode (either level) also stops cloud session saves: the app stops sending them (an open page notices within 15 minutes, a reload at once) and `/api/session` refuses them (`skipped: high_load`). Clearing a finished or abandoned session still works.
 - `notice {on, title{en,ar?}, subtitle{en,ar?}, until?}`: replaces the dashboard heading (never shown on the exam screen).
 - `maintenance {on, mode: "now"|"scheduled", from?, back?, title, message}`: the full-screen gate.
 
@@ -450,6 +450,47 @@ Owner requirement (plan section 21): be told when a setting or JSON file is bad 
 - `?cloud=1` is stored in `localStorage`, so an app installed from the same browser should keep it (not verified on a phone).
 - Checks: `validate-config.mjs` and the watchdog warn about a bad manifest or missing icon; they never fail for it. Tests: `node backend-tests/pwa.mjs`.
 - No service worker, server or D1 change. 0 function requests added.
+
+## 5q. Hardening round (privacy, emergency exit, rate limit, recovery, pilot load)
+
+**Privacy notice.** `privacyHtml()` in `sync.js` (account window: sign in, create account, both account views) and README "Privacy". Change them together with anything that changes what is stored, who sees it or what deleting removes.
+
+**Emergency exit (the admin dashboard is unavailable).**
+1. Cloudflare, Storage & Databases, D1, `recall-db`, Console: `UPDATE app_settings SET value = '{"on":false}' WHERE key = 'maintenance';` The server stops refusing students within 30 seconds.
+2. GitHub, `config/sync-config.json`, pencil: in the `maintenance` block only, change `"on": true` to `"on": false` (for High-load, the same in `highLoad`). Commit to `main`.
+3. Cloudflare, Workers & Pages, `recall-med`, Deployments: the newest one must say Success. A failed build keeps the old file (and the old gate) live.
+
+A Pages rollback alone is not an exit: it does not change the D1 switch.
+
+**Rate limit.** A free WAF rate-limit rule needs a zone (a domain in the Cloudflare account). The free plan has 1 rule, 10-second counting and 10-second block (Cloudflare docs, checked 2026-12-30). Rule for a zone: URI Path starts with `/api/`, 100 requests per 10 s per IP, Block. Without a zone there is no edge limit: anyone can spend the 100,000 daily function requests (invalid tokens count too), which pauses cloud sync until 00:00 UTC; studying continues locally. Even with a zone, `recall-med.pages.dev/api/*` bypasses the rule.
+
+**Point-in-time recovery.** D1 Time Travel: 7 days on the free plan, 30 on paid (Cloudflare docs, checked 2026-12-30). D1 only (not Firebase accounts, GitHub content or Cloudflare variables). A restore rewinds the whole database, including the maintenance switch and deleted accounts.
+
+**Load per action (quota meter, local D1).**
+
+| Action | Rows read | Rows written | Function requests |
+| --- | --- | --- | --- |
+| First call of a visit (`last_seen`) | 3 | 2 | (part of the call) |
+| Full pull | 44 | 0 | 1 |
+| Unchanged pull | 3 | 0 | 1 |
+| Exam only | 7 | 5 | 1 |
+| Topic change only | 7 | 2 | 1 |
+| Session save | 9 | 2 | 1 |
+| Session fetch (Resume) | 4 | 0 | 1 |
+| Exam that ends a saved session | 7 | 7 | 1 |
+| History, 40 exams | 86 | 0 | 1 |
+
+Heavy day, assumed per student [Guessing]: 10 exams (each ending a saved session), 20 topic syncs, 10 session saves, 5 resumes, 20 unchanged and 10 full pulls, 12 `last_seen` touches, 10 other calls.
+
+| Students, all heavy the same day | Requests (of 100,000) | Rows written (of 100,000) | Rows read (of 5,000,000) |
+| --- | --- | --- | --- |
+| 30 (pilot) | about 2,600 (3%) | about 4,600 (5%) | about 45,000 (1%) |
+| 30, five times heavier | about 13,000 (13%) | about 23,000 (23%) | about 225,000 (5%) |
+| 600 | about 51,000 (51%) | about 92,000 (92%) | about 900,000 (18%) |
+
+The 600 row is the limit to watch before announcing: writes run out first. Workers CPU time (10 ms per request on free) is not measured.
+
+---
 
 ## 6. Recipes for adding features
 
@@ -609,7 +650,7 @@ Anyone can call `/api/*` without any key, and every request counts against Cloud
 | 1 | Rate limiting (above) | Decide: accept the risk, or custom domain. Test that exam-night traffic is not blocked. |
 | 2 | Security headers | **Partly done:** `_headers` sets `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `frame-ancestors 'none'` and a Permissions-Policy. **Still open:** a full CSP allowing only what sign-in needs (`gstatic.com` scripts, Google and Firebase auth domains and popup, same-origin API). It cannot be tested without real Google and Firebase sign-in, and a wrong CSP breaks sign-in for everyone, so it waits for Phase 3b and a real-phone test. |
 | 3 | Bot sign-ups | Firebase App Check or email verification is not enforced (deliberate, to avoid blocking students before exams). Decide and document. |
-| 4 | Account and data deletion | **Done.** Delete account removes cloud data and the Firebase sign-in, and the server requires a sign-in no older than 10 minutes. The account window now says progress is kept until the account is deleted. Emails exist only in Firebase and go when the account is deleted. |
+| 4 | Account and data deletion | **Done.** Delete account removes cloud data and the Firebase sign-in, and the server requires a sign-in no older than 10 minutes. The account window now says progress is kept until the account is deleted. Names and emails are stored in Firebase and in D1 `users`; Delete account removes both (an admin *Remove* keeps them on a blocked row). |
 | 5 | Public repo exposure | `backend-tests/` and `db/schema.sql` are downloadable on the live site. No secrets inside. **Left as is:** Pages has no free way to exclude a folder without a build step, and moving them would break the test setup. |
 | 6 | Pinned Firebase SDK | `auth.js` loads Firebase `10.14.1` from `gstatic.com` with no integrity check (dynamic imports cannot use it). **Verified by use** (real sign-ins and a real account deletion worked). Keep the version pinned, never `latest`. |
 | 7 | Admin access | Set `ADMIN_UIDS` **only** in Cloudflare variables. Copy the owner's uid as **text** from the D1 `users` table; do not retype it from a screenshot (capital I vs lowercase l). `/api/admin/summary` returns aggregates only. Emails and per-student rows exist only in `/api/admin/students`, which checks the same admin list. **Secrets:** the GitHub token is a fine-grained token limited to this one repository (Contents: read and write), stored only as an encrypted Cloudflare variable, never in the repo; `GITHUB_API` is honoured only on localhost so a variable can never redirect the token. |

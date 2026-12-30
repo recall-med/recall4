@@ -686,6 +686,29 @@ How it works, the API, the database, how to add features and the project status 
 
 ---
 
+## Privacy
+
+The same notice is in the account window ("What Recall stores about you"). Change both together.
+
+**Stored for a verified account**
+- Display name and email address.
+- Exam attempts, including the chosen answers, scores and times.
+- Progress, incorrect and saved questions, and settings.
+- Unfinished (saved) exam sessions, resumable on another device for up to 14 days.
+
+**Who can see it**
+- Admins: name, email, account id, join date, last exam date, number of exams and percentage correct. Question statistics are combined.
+- The person who runs Recall also has direct access to the database.
+
+**Deleting**
+- *Delete account* (account window) removes the account record, attempts, progress and saved sessions, and the sign-in.
+- The database's point-in-time history can still hold a copy for up to 7 days (Cloudflare free plan).
+- Daily totals that carry no name or id stay. The project mailbox keeps the emails it has sent.
+- *Reset progress* hides old exams. It does not erase them.
+- When an admin removes a student, the study data is deleted, but the name and email stay on a blocked record.
+
+Google Firebase handles sign-in; Recall's server never receives a password. Without an account, study data stays on the device.
+
 ## Roadmap
 
 Recently added:

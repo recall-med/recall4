@@ -194,6 +194,19 @@ try {
   console.log(`INFO topic only: ${topicOnly.reads} rows read, ${topicOnly.writes} written`);
   check('sync budget: a topic change alone writes at most 2 rows (the topic row and one version bump)', topicOnly.status === 200 && topicOnly.writes <= 2, J([topicOnly.reads, topicOnly.writes]));
 
+  // resume saves (hardening round: the numbers behind the pilot load estimate)
+  const t10 = await token('u10');
+  const put = (n) => api('/api/session', { method: 'PUT', tok: t10, body: { baseEpoch: 0, key: sc, updatedAt: Date.now() - 1000 + n, summary: { answered: n, total: 40, title: '', index: n, config: { module: 'CPM' } }, data: { config: { module: 'CPM' }, ids: Array.from({ length: 40 }, (_, i) => ['subj', 'topic1', i + 1]), answers: { 0: 1 }, currentIndex: n, flagged: [], elapsedMs: 1000 } } });
+  const warm = await api('/api/session', { method: 'POST', tok: t10, body: { key: sc } });   // first call of the session: records last_seen and the email
+  console.log(`INFO first call of a visit: ${warm.reads} rows read, ${warm.writes} written`);
+  const s1 = await put(1), s2 = await put(2);
+  const s3 = await api('/api/session', { method: 'POST', tok: t10, body: { key: sc } });
+  console.log(`INFO resume: first save ${s1.reads} read ${s1.writes} written; later save ${s2.reads} read ${s2.writes} written; fetch on Resume ${s3.reads} read ${s3.writes} written`);
+  check('resume budget: a save writes at most 2 rows, a fetch writes none', s1.status === 200 && s2.status === 200 && s3.status === 200 && s1.writes <= 2 && s2.writes <= 2 && s3.writes === 0, J([s1.status, s1.writes, s2.writes, s3.writes]));
+  const fin = await api('/api/sync', { method: 'POST', tok: t10, body: { baseEpoch: 0, deviceId: 'device-aaaa-1111', attempts: [att('q-fin-0001')], endSessions: [sc] } });
+  console.log(`INFO exam that ends a saved session: ${fin.reads} rows read, ${fin.writes} written`);
+  check('finishing a resumed exam writes at most 7 rows', fin.status === 200 && fin.writes <= 7, J([fin.reads, fin.writes]));
+
   // the biggest realistic request
   const big = { baseEpoch: 0, deviceId: 'device-cccc-3333', attempts: Array.from({ length: 30 }, (_, i) => ({ ...att('big-' + String(i).padStart(4, '0')), review: { keys: Array.from({ length: 100 }, (_, q) => sc + '|' + (q + 1)), answers: Array.from({ length: 100 }, () => 1) } })), scopes: {}, settings: { data: { theme: 'dark' }, updatedAt: NOW } };
   for (let i = 0; i < 40; i++) big.scopes['CPM|end_module|subj|t' + (i + 1)] = { progress: progress(10 + i) };

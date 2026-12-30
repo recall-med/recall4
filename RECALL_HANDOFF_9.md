@@ -772,3 +772,111 @@ Design: plan v3 section 21. Only this round was done. Email-sending code untouch
 - Not yet checked on a phone.
 
 - Fix: a finished or abandoned exam leaves a closed row in `sessions` (payload `{}`), so an older copy from a closed tab cannot bring the card back. No new SQL. Costs 2 writes per finished exam.
+
+## 42. Round log (2026-12-30, hardening round: BUILT and tested, not yet on the live site)
+- Privacy notice in the account window (`sync.js`, `account.css`) and README "Privacy". The old account line "combined usage totals only" was false (admins see per-student rows) and is gone.
+- Fixed: the student action dialog title escaped names twice (`admin.html`).
+- Tests: `fe/harness.mjs` now blanks `config/corrections.json` in the temp copy (the real entries for CPM pharynx 2 to 4 hit the fixtures: 3 failures in `pages` on untouched main). New checks: admin title, resume and finish quota figures.
+- Docs: BACKEND_GUIDE 5q (emergency exit, rate limit, recovery, load table). No SQL, variables, email code or middleware change.
+- Baseline on main `0008b29` before changes: pwa 22, watchdog 118, backend 444, quota 52, sync 79, import 23, account 131, admin 134, pages 329 passed / 3 failed, nav 85, ops 83, idb 14, resume 11.
+- After: pwa 22, watchdog 118, backend 444, quota 54, sync 79, import 23, account 131, admin 135, pages 332, nav 85, ops 83, idb 14, resume 11; 0 failed.
+
+### Pilot-readiness checklist
+Do these in order. Write the date and result next to each.
+
+**P0. Fix three wrong answer keys (live now)**
+1. Open `recall-med.pages.dev/admin.html`, Content, CPM card, Final Exam, Anatomy, Pharynx.
+2. Edit question #2: select **Pharyngeal tonsil** (C), press Apply edit.
+3. Question #3: select **Internal laryngeal nerve** (B), Apply edit. Question #4: select **Buccopharyngeal fascia** (D), Apply edit.
+4. Press Save on the bottom bar. You should see one new commit on GitHub, and `config/corrections.json` with an empty `items` list.
+Result: ______
+
+**P1. First real admin Save:** done. `main` holds admin commits (`39b9285`, `e506a4b`). P0 is a further check.
+
+**P2. Firebase API key restriction (plan section 19, S7)**
+1. Open `https://console.cloud.google.com/apis/credentials?project=recall-med`.
+2. Click the browser key (ends `g9j74cU`). Decline any "free trial" or "activate" offer.
+3. Under Application restrictions you should see **Websites** selected, with `https://recall-med.pages.dev/*` and `https://recall-med.firebaseapp.com/*`.
+4. If not, add them, Save, wait 5 minutes, then sign in by email and by Google in a private tab. If sign-in breaks, set it back to None and report the message.
+Result: ______
+
+**P3. Firebase authorized domains**
+1. Open `https://console.firebase.google.com/project/recall-med/authentication/settings`.
+2. Click Authorized domains. You should see `recall-med.pages.dev` and `recall-med.firebaseapp.com` (`recall-med.web.app` is normal; `localhost` may be absent).
+3. A domain you do not recognise: do not delete yet, report it.
+Result: ______
+
+**P4. Real email delivery (Gmail, Outlook, ZNU)**
+For each address:
+1. Private tab, `https://recall-med.pages.dev/?cloud=1`, header **Sign in**, Create account.
+2. You should see the verify window. Check Inbox, then Spam/Junk, for up to 5 minutes.
+3. Open the link. The app should notice and show the account.
+4. Sign out, Sign in, Forgot password, enter the address. Check the reset email the same way.
+5. Sign in, account window, Delete account.
+
+| Address | Verify: Inbox / Junk / none | Reset: Inbox / Junk / none | Link works |
+| --- | --- | --- | --- |
+| Gmail | | | |
+| Outlook | | | |
+| ZNU | | | |
+
+Earlier results: Gmail inbox, Outlook Junk (accepted). ZNU has not been tried. Pass = the email arrives within 5 minutes and the link works.
+
+**P5. D1 point-in-time recovery (look only, never press Restore)**
+1. `dash.cloudflare.com`, Storage & Databases, D1 SQL database, `recall-db`.
+2. Look for a **Time Travel** tab [Likely: seen in another user's report, not in your account].
+3. Open it. Write down whether it offers a date/time, and the oldest date it accepts. Expected on free: 7 days back [Likely].
+4. Also open Workers & Pages, Plans (or Billing): the plan should read Free.
+5. No tab: write "no dashboard tab" and report it. Recovery would then need a command-line tool.
+Result: tab yes/no ______ oldest date ______
+If a restore is ever needed: turn maintenance on, note the time, then ask for help before pressing anything. It rewinds everyone; exams saved after that moment are lost, phones are unlikely to upload them again [Likely], and deleted accounts come back.
+
+**P6. Kill-switch drill** (below). Result: ______
+
+**P7. Rate-limit rule**
+1. `dash.cloudflare.com`, look at the account home for Websites / Domains.
+2. **No domain listed: there is no zone.** Write "accepted: no edge rate limit" (what it leaves open: BACKEND_GUIDE 5q). Stop here. No zone is recorded for this project, so this is the expected branch [Likely].
+3. Domain listed: open it, Security, WAF (or Security rules), Rate limiting rules, Create rule. Name `api-limit`. Field URI Path, operator starts with, value `/api/`. Characteristics IP. 5 requests per 10 seconds (test value). Action Block, duration 10 seconds. Deploy.
+4. Test: open `https://YOUR-DOMAIN/api/health` and reload 8 times quickly. You should see a Cloudflare "rate limited" page (error 1015). The same on `recall-med.pages.dev` will not block: that is the bypass.
+5. Edit the rule to **100** requests, Deploy. Then sign in on the domain and finish one exam: sync must work. Before using the domain for students it must also be added to Pages custom domains, the key restriction and Firebase authorized domains.
+Result: ______
+
+**P8. Pilot addresses:** give the 30 students `https://recall-med.pages.dev/?cloud=1` (`cloudEnabled` stays false).
+
+### Kill-switch drill
+Pick a quiet hour, never in an exam week: maintenance blocks **everyone**, including guests using the question bank now. You need: your admin device; a private/incognito window that has never signed in as admin (your admin browser is never blocked); one verified test student account signed in there at `/?cloud=1`. The dashboard notice must be off.
+
+**Query Q** (Cloudflare, D1, `recall-db`, Console):
+```
+SELECT key, datetime(updated_at/1000,'unixepoch','+2 hours') AS saved_cairo, length(payload) AS size FROM sessions ORDER BY updated_at DESC LIMIT 5;
+```
+
+**A. High-load mode**
+1. Student window: start a topic exam, answer one question, switch to another tab for 5 seconds. Run Q: a row with the time now and size above 2.
+2. Admin, System, High-load mode: switch on, Level Slow, "Ends automatically at" 30 minutes from now, Save. You should see "High-load mode saved: ON".
+3. Cloudflare, Workers & Pages, recall-med, Deployments: wait for Success.
+4. Student window: reload. The dashboard should say "Busy right now". The account window should say cloud sync is running slowly.
+5. Resume the exam, answer another question, switch tabs for 5 seconds. Run Q: **time and size unchanged** = session saves are stopped.
+6. Switch High-load off, Save, wait for Success, reload the student window. Answer one more, switch tabs, run Q: the time moves forward.
+
+**B. Maintenance, normal exit**
+1. Admin, System, Maintenance: When = Now, write a real title and message (the saved ones say "This is a test"), Preview, Turn on maintenance, confirm. You should see "Maintenance is ON".
+2. Wait for the deployment Success, then reload the student window. Expect a full page: your title and message, "Your saved progress on this device is safe.", a Check again button and an Admin link.
+3. Your admin device: the app still works and the dashboard says "Maintenance mode is ON".
+4. Turn off maintenance. The student window should come back by itself within about 3 minutes.
+
+**C. Maintenance, emergency exit (without the dashboard)**
+1. Turn maintenance on again as in B1 and wait until the student window is blocked.
+2. D1 Console: `UPDATE app_settings SET value = '{"on":false}' WHERE key = 'maintenance';`
+3. GitHub, repository recall4, `config`, `sync-config.json`, pencil icon. Find `"maintenance"` and change the `"on": true` directly under it to `"on": false`. Change nothing else. Commit changes, directly to main.
+4. Deployments: Success. Student window: press Check again. The page reloads within about 2 minutes.
+5. Admin, System: maintenance shows off.
+
+Note: a page already open can take up to 15 minutes to notice a switch; reloading is immediate.
+
+| Step | Date/time | What students saw | Pass/fail |
+| --- | --- | --- | --- |
+| A High-load on: saves stopped | | | |
+| A High-load off: saves resume | | | |
+| B Maintenance on/off | | | |
+| C Emergency exit | | | |

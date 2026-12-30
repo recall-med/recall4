@@ -1484,6 +1484,22 @@
     return '';
   }
 
+  // Privacy notice (hardening round). A native <details>: opening it never redraws the window, so nothing typed is lost.
+  // Keep it true: change it together with what the server stores, what admins see and what deleting removes (README "Privacy").
+  function privacyHtml() {
+    return '<details class="acct-privacy"><summary>What Recall stores about you</summary><div class="acct-privacy__body">' +
+      '<p>With a verified account, Recall stores:</p><ul>' +
+      '<li>Your display name and email address.</li>' +
+      '<li>Your exam attempts, including your answers, scores and times.</li>' +
+      '<li>Your progress, incorrect and saved questions, and settings.</li>' +
+      '<li>Unfinished exams, so you can resume them on another device for up to 14 days.</li></ul>' +
+      '<p><strong>Admins can see</strong> your name, email address, join date, last exam date, number of exams and percentage correct. The person who runs Recall can also open the database itself.</p>' +
+      '<p><strong>Deleting:</strong> Delete account removes your account and the items above. Backups can hold a copy for up to 7 days. Daily totals with no names stay, and Recall\u2019s mailbox keeps the emails it sent you. Reset progress only hides old exams.</p>' +
+      '<p>If an admin removes you, your study data is deleted, but your name and email stay on a blocked record.</p>' +
+      '<p>Google Firebase handles sign-in. Recall never receives your password. Without an account, your study data stays on this device.</p>' +
+      '</div></details>';
+  }
+
   function renderAccount() {
     var box = $('account-view'); if (!box) return;
     var h = '';
@@ -1504,7 +1520,7 @@
         '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
         '<button class="btn btn--primary acct-submit" type="submit">Sign in</button></form>' +
         '<div class="acct-links"><button class="acct-link" type="button" data-acct="to-reset">Forgot password?</button>' +
-        '<button class="acct-link" type="button" data-acct="to-signup">Create account</button></div>';
+        '<button class="acct-link" type="button" data-acct="to-signup">Create account</button></div>' + privacyHtml();
     } else if (view === 'signup') {
       h = '<h2 class="acct-title" id="account-title">Create account</h2>' +
         '<p class="acct-sub">Free. Your progress will sync across your devices.</p>' +
@@ -1516,7 +1532,7 @@
         field('Confirm password', 'confirm', 'password', 'new-password', 'minlength="6"') +
         '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
         '<button class="btn btn--primary acct-submit" type="submit">Create account</button></form>' +
-        '<div class="acct-links acct-links--center"><button class="acct-link" type="button" data-acct="to-signin">Already have an account? Sign in</button></div>';
+        '<div class="acct-links acct-links--center"><button class="acct-link" type="button" data-acct="to-signin">Already have an account? Sign in</button></div>' + privacyHtml();
     } else if (view === 'reset') {
       h = '<h2 class="acct-title" id="account-title">Reset password</h2>' +
         '<p class="acct-sub">Enter your email and we will send you a link to choose a new password.</p>' +
@@ -1589,7 +1605,7 @@
         '<button class="btn btn--ghost acct-signout" type="button" data-acct="signout">Sign out</button></div>' +
         '<div class="acct-manage"><div class="acct-card__label">Your data</div>' +
         '<p class="acct-note">Delete account removes only your sign-in. Progress saved on this device is kept.</p>' +
-        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost acct-danger" type="button" data-acct="to-delete">Delete account</button></div></div>';
+        '<div class="acct-actions acct-actions--row acct-actions--tall"><button class="btn btn--ghost acct-danger" type="button" data-acct="to-delete">Delete account</button></div></div>' + privacyHtml();
     } else { // account
       var email = (S.profile && S.profile.email) || (user && user.email) || '';
       var pid = (S.profile && S.profile.providerId) || (user && user.providerId) || '';
@@ -1606,7 +1622,8 @@
         '<div class="acct-card__value" id="acct-status" aria-live="polite">' + esc(statusText()) + '</div>' +
         '<button class="btn btn--ghost btn--sm" type="button" id="acct-sync-btn" data-acct="sync-now">Sync now</button></div>' +
         guestImportHtml() +
-        '<p class="acct-note">The admin dashboard shows combined usage totals only, such as exams per day. Your progress is kept until you delete your account.</p>' +
+        '<p class="acct-note">Admins can see your name, email and exam results summary. Your progress is kept until you delete your account.</p>' +
+        privacyHtml() +
         '<p class="acct-error" id="acct-error" role="alert" aria-live="polite"></p>' +
         '<div class="acct-actions acct-actions--row">' +
         (!viaGoogle && email ? '<button class="btn btn--ghost" type="button" data-acct="send-reset">Reset password</button>' : '') +

@@ -290,6 +290,7 @@ try {
     // ---- students tab ----
     spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--command', `UPDATE users SET email='ad1@example.com', first_name='Ada', last_name='One' WHERE uid='ad1'`], { cwd: tmp, encoding: 'utf8' });
     spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--command', `INSERT OR IGNORE INTO users (uid, created_at, last_seen) VALUES ('admin1', ${Date.now()}, ${Date.now()})`], { cwd: tmp, encoding: 'utf8' });
+    spawnSync(wr, ['d1', 'execute', 'recall-db', '--local', '--command', `INSERT OR IGNORE INTO users (uid, created_at, last_seen, first_name, last_name) VALUES ('esc1', ${Date.now()}, ${Date.now()}, 'A&B', 'O''Neil')`], { cwd: tmp, encoding: 'utf8' });
     let st = await go(A, '#students', 1000);
     check('students: lists accounts with name and email, filters All / Admins / Removed', /ad1@example\.com/.test(st) && /Ada One/.test(st) && /not yet on file/.test(st) && A.document.querySelectorAll('[data-sf]').length === 3, st.slice(0, 200));
     const si = A.document.getElementById('sq'); si.value = 'ad1@'; si.dispatchEvent(new A.Event('input', { bubbles: true }));
@@ -299,6 +300,10 @@ try {
     check('students: Remove asks first in a dialog naming the account', /Remove ad7/.test(A.document.querySelector('.rc-layer--dialog').textContent));
     await click(A, '.rc-layer--dialog [data-no]', 400);
     check('students: cancelling removes nobody', sql(`SELECT blocked FROM users WHERE uid='ad7'`)[0].blocked === 0);
+    await click(A, '[data-rm="esc1"]', 500);
+    const et = A.document.querySelector('.rc-layer--dialog h2').textContent;
+    check("students: a name with & and ' shows as typed in the dialog title (escaped once)", et === "Remove A&B O'Neil?", et);
+    await click(A, '.rc-layer--dialog [data-no]', 400);
     await click(A, '[data-rm="ad7"]', 500); await click(A, '.rc-layer--dialog [data-ok]', 1300);
     check('students: confirming blocks the account and shows it as Removed with Unblock', sql(`SELECT blocked FROM users WHERE uid='ad7'`)[0].blocked === 1 && /Removed/.test(A.document.getElementById('pane').textContent) && !!A.document.querySelector('[data-ub="ad7"]'));
     check('students: owner row is labelled Owner and has no Remove', /Owner/.test(A.document.getElementById('sb').textContent) && !A.document.querySelector('[data-rm="admin1"]'));

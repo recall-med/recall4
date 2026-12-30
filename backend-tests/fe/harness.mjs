@@ -53,6 +53,8 @@ fs.copyFileSync(path.join(SITE_DIR, 'admin.html'), path.join(tmp, 'admin.html'))
   sj.highLoad = { on: false, sync: 'slow' }; sj.notice = { on: false }; sj.maintenance = { on: false, mode: 'now' };
   fs.writeFileSync(sp, JSON.stringify(sj, null, 2) + '\n');
 }
+// Same for config/corrections.json: the owner's real answer-key corrections can point at the same ids as the fixtures (CPM pharynx 2-4).
+fs.writeFileSync(path.join(tmp, 'config/corrections.json'), J({ version: 1, items: [] }) + '\n');
 // small synthetic question files (the real question bank is not needed)
 function qfile(sub, n) {
   const dir = path.join(tmp, 'data/CPM/final_exam/anatomy'); fs.mkdirSync(dir, { recursive: true });

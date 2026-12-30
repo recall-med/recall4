@@ -883,7 +883,7 @@ async function students() {
     '<p>Admins can open this page, see student emails, and edit or remove questions and topics. Remove deletes a student\u2019s cloud data and blocks the account from syncing; their login stays in Firebase until you delete it there. To remove an admin account, first remove its admin rights.</p></div></div>';
 }
 async function studentAction(uid, action) {
-  const s = studentList.find((x) => x.uid === uid), who = esc((s && (s.email || [s.first_name, s.last_name].filter(Boolean).join(' '))) || uid);
+  const s = studentList.find((x) => x.uid === uid), who = (s && (s.email || [s.first_name, s.last_name].filter(Boolean).join(' '))) || uid;   // plain text: openLayer escapes the title
   const ask = { remove: ['Remove ' + who + '?', 'Their cloud progress is deleted and the account is blocked from syncing. Their Firebase login stays until you delete it there.', 'Remove', true],
     make_admin: ['Make ' + who + ' an admin?', 'Admins can open this page, see every student\u2019s email, and edit or remove questions and topics.', 'Make admin', false],
     remove_admin: ['Remove admin rights from ' + who + '?', 'They keep their student account.', 'Remove admin', true] }[action];

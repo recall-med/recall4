@@ -409,62 +409,52 @@
             {
               "id": "perineum",
               "label": "Perineum",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "male_genital_system",
               "label": "Male Genital System",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "third_week_and_folding",
               "label": "Third Week & Folding",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "umbilical_cord_yolk_sac_amnion_allantois",
               "label": "Umbilical Cord, Yolk Sac, Amnion & Allantois",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "anatomy_of_the_placenta",
               "label": "Placenta",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "git_resp_and_their_anomalies",
               "label": "GIT & Resp. & Their Anomalies",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "development_of_genital_ducts_and_gonads",
               "label": "Genital Ducts & Gonads & Their Anomalies",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "cvs_and_its_anomalies",
               "label": "CVS & Its Anomalies",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "development_of_face_and_palate",
               "label": "Face & Palate & Their Anomalies",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             },
             {
               "id": "cns",
               "label": "CNS",
-              "professor": "Prof. Samaa",
-              "hidden": true
+              "professor": "Prof. Samaa"
             }
           ],
           "physiology": [],
@@ -473,20 +463,17 @@
             {
               "id": "female_reproductive_system",
               "label": "Female Reproductive System",
-              "professor": "Dr. Sally Selim",
-              "hidden": true
+              "professor": "Dr. Sally Selim"
             },
             {
               "id": "adrenal_gland",
               "label": "Adrenal Gland",
-              "professor": "Dr. Sally Selim",
-              "hidden": true
+              "professor": "Dr. Sally Selim"
             },
             {
               "id": "pancreas",
               "label": "Pancreas",
-              "professor": "Dr. Sally Selim",
-              "hidden": true
+              "professor": "Dr. Sally Selim"
             }
           ]
         },

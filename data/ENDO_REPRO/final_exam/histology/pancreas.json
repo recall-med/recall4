@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "histology",
+    "subSubject": "pancreas",
+    "totalQuestions": 6
+  },
+  "questions": [
+    {
+      "question": "The endocrine portion of oancreas is represented by:",
+      "options": [
+        "islets of langerhans",
+        "pancreatic acini",
+        "centroacinar cells",
+        "intercalated cells"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. islets of langerhans",
+      "id": 1
+    },
+    {
+      "question": "compared with the surrounding exocrine acini, pancreatic islets appear:",
+      "options": [
+        "paler stained",
+        "dark stained",
+        "more esinophilic",
+        "deeply basophilic"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. paler stained",
+      "id": 2
+    },
+    {
+      "question": "The endocrine cells of pancreatic islets are arranged in:",
+      "options": [
+        "cords or clusters",
+        "follicles",
+        "acini",
+        "tubules"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. cords or clusters",
+      "id": 3
+    },
+    {
+      "question": "the capillaries within pancreatic islets are:",
+      "options": [
+        "fenestrated",
+        "continuous",
+        "without basal lamina",
+        "sinusoidal"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. fenestrated",
+      "id": 4
+    },
+    {
+      "question": "which hormone has a paracrine inhibitory effect on neighboring cells?",
+      "options": [
+        "somatostatin",
+        "thyroxin",
+        "aldosterone",
+        "cortisole"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. somatostatin",
+      "id": 5
+    },
+    {
+      "question": "a pancreatic histological section shows pale staining cell clusters with numerous capillaries surroned by serous acini. These structurs are :",
+      "options": [
+        "islets of langerhans",
+        "pancreatic acini",
+        "pancreatic ducts",
+        "connective tissue septa"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. islets of langerhans",
+      "id": 6
+    }
+  ]
+}

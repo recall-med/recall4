@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "histology",
+    "subSubject": "adrenal_gland",
+    "totalQuestions": 14
+  },
+  "questions": [
+    {
+      "question": "Cells of zona glomerulosa are arranged in :",
+      "options": [
+        "rounded clusters or arches",
+        "long srtight cords",
+        "irregular network",
+        "follicles"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. rounded clusters or arches",
+      "id": 1
+    },
+    {
+      "question": "the main hormone secreted by zona glomerulosa is",
+      "options": [
+        "aldosterone",
+        "cortisol",
+        "androgen",
+        "adrenaline"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. aldosterone",
+      "id": 2
+    },
+    {
+      "question": "Cells of zona fasiculata are arranged in :",
+      "options": [
+        "rounded clusters or arches",
+        "long srtight cords",
+        "irregular network",
+        "follicles"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. long srtight cords",
+      "id": 3
+    },
+    {
+      "question": "Cells of zona fasiculata are characterized by :",
+      "options": [
+        "basophilic cytoplasm",
+        "abundant lipid droplets and vacuolated cytoplasm",
+        "numerous secretory vesicles containing catecholamines",
+        "few mitochondria"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. abundant lipid droplets and vacuolated cytoplasm",
+      "id": 4
+    },
+    {
+      "question": "the vaculated appearance  of zona fasiculata cells in routine H&E sections is due to :",
+      "options": [
+        "glycogen accumulation",
+        "lipid dissolving during tissue preparation",
+        "protein accumulation",
+        "calcium deposition"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. lipid dissolving during tissue preparation",
+      "id": 5
+    },
+    {
+      "question": "zona fasiculata mainly secrets:",
+      "options": [
+        "mineralocorticoids",
+        "Glucocrticides",
+        "androgen",
+        "catecholamines"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Glucocrticides",
+      "id": 6
+    },
+    {
+      "question": "zona reticularis are typically:",
+      "options": [
+        "large basophilic cells",
+        "small eosinophilic cells",
+        "flattened cells",
+        "ciliated cells"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. small eosinophilic cells",
+      "id": 7
+    },
+    {
+      "question": "zona reticularis mainly secrets:",
+      "options": [
+        "mineralocorticoids",
+        "Glucocrticides",
+        "androgen",
+        "catecholamines"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. androgen",
+      "id": 8
+    },
+    {
+      "question": "the adrenal medulla is composed mainly of :",
+      "options": [
+        "chief cells",
+        "chromaffin cells",
+        "follicular cells",
+        "oxiphil cells"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. chromaffin cells",
+      "id": 9
+    },
+    {
+      "question": "chromaffin cells are modified:",
+      "options": [
+        "sympathetic post ganglionic neuron",
+        "sympathetic preganglionic neuron",
+        "parasympathetic neuron",
+        "sensory neurons"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. sympathetic preganglionic neuron",
+      "id": 10
+    },
+    {
+      "question": "Which hormones are secreted by adrenal medulla?",
+      "options": [
+        "mineralocorticoids",
+        "Glucocrticides",
+        "androgen",
+        "catecholamines"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. catecholamines",
+      "id": 11
+    },
+    {
+      "question": "a histological section of adrenal gland shows cells arranged in long straight cords separated by sinusoidal capillaries. The cells have vaculated cytoplasm. Which zone is this?",
+      "options": [
+        "zona glomerulosa",
+        "zona reticularis",
+        "zona faiculata",
+        "adrenal medulla"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. zona faiculata",
+      "id": 12
+    },
+    {
+      "question": "a patient has excessive aldosterone secretion. The most likely source is:",
+      "options": [
+        "zona glomerulosa",
+        "zona reticularis",
+        "zona faiculata",
+        "adrenal medulla"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. zona glomerulosa",
+      "id": 13
+    },
+    {
+      "question": "a histological section of adrenal gland shows cells arranged in anastomosing network with esinophilic cytoplam. These cells belong to?",
+      "options": [
+        "zona glomerulosa",
+        "zona reticularis",
+        "zona faiculata",
+        "adrenal medulla"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. zona reticularis",
+      "id": 14
+    }
+  ]
+}

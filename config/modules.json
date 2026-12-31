@@ -469,7 +469,26 @@
           ],
           "physiology": [],
           "biochemistry": [],
-          "histology": []
+          "histology": [
+            {
+              "id": "female_reproductive_system",
+              "label": "Female Reproductive System",
+              "professor": "Dr. Sally Selim",
+              "hidden": true
+            },
+            {
+              "id": "adrenal_gland",
+              "label": "Adrenal Gland",
+              "professor": "Dr. Sally Selim",
+              "hidden": true
+            },
+            {
+              "id": "pancreas",
+              "label": "Pancreas",
+              "professor": "Dr. Sally Selim",
+              "hidden": true
+            }
+          ]
         },
         "end_module": {
           "anatomy": [

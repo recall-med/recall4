@@ -426,13 +426,13 @@
             },
             {
               "id": "umbilical_cord_yolk_sac_amnion_allantois",
-              "label": "Umbilical Cord, Yolk Sac, Amnion and Allantois",
+              "label": "Umbilical Cord, Yolk Sac, Amnion & Allantois",
               "professor": "Prof. Samaa",
               "hidden": true
             },
             {
               "id": "anatomy_of_the_placenta",
-              "label": "Anatomy of the Placenta",
+              "label": "Placenta",
               "professor": "Prof. Samaa",
               "hidden": true
             },
@@ -444,7 +444,7 @@
             },
             {
               "id": "development_of_genital_ducts_and_gonads",
-              "label": "Development of Genital Ducts and Gonads and Their Anomalies",
+              "label": "Genital Ducts & Gonads & Their Anomalies",
               "professor": "Prof. Samaa",
               "hidden": true
             },
@@ -456,7 +456,7 @@
             },
             {
               "id": "development_of_face_and_palate",
-              "label": "Development of the Face and Palate and Their Anomalies",
+              "label": "Face & Palate & Their Anomalies",
               "professor": "Prof. Samaa",
               "hidden": true
             },

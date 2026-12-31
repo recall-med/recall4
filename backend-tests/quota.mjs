@@ -166,6 +166,10 @@ try {
   check('unchanged pull budget: answer says unchanged, at most 6 rows read, 0 written', r.data && r.data.unchanged === true && r.reads <= 6 && r.writes === 0, J([r.data, r.reads, r.writes]));
   check('unchanged pull carries no scopes, attempts or totals (a few bytes)', !('scopes' in r.data) && !('attempts' in r.data) && !('stats' in r.data));
 
+  // These budgets are for a student who has already finished an exam this week. The first exam of a week also adds one
+  // user_weeks row (weeks start Thursday 00:00 UTC), so seed it, or the checks fail depending on when they run.
+  await sql(`INSERT OR IGNORE INTO user_weeks (uid, week) VALUES ('u7', ${Math.floor(Date.now() / 604800000)}), ('u10', ${Math.floor(Date.now() / 604800000)})`);
+
   // a normal sync: one new exam and one topic update
   const sc = 'CPM|end_module|subj|t1';
   const att = (id) => ({ attemptId: id, module: 'CPM', examType: 'end_module', subject: 'subj', subSubject: 'topic1', score: 70, correct: 7, total: 10, attempted: 10, timeSec: 120, review: { keys: [sc + '|1'], answers: [2] } });

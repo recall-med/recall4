@@ -8,171 +8,171 @@
   },
   "questions": [
     {
-      "question": "Cells of zona glomerulosa are arranged in :",
+      "question": "Cells of zona glomerulosa are arranged in:",
       "options": [
-        "rounded clusters or arches",
-        "long srtight cords",
-        "irregular network",
-        "follicles"
+        "Rounded clusters or arches",
+        "Long straight cords",
+        "Irregular network",
+        "Follicles"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. rounded clusters or arches",
+      "explanation": "Correct answer: A. Rounded clusters or arches",
       "id": 1
     },
     {
-      "question": "the main hormone secreted by zona glomerulosa is",
+      "question": "The main hormone secreted by zona glomerulosa is:",
       "options": [
-        "aldosterone",
-        "cortisol",
-        "androgen",
-        "adrenaline"
+        "Aldosterone",
+        "Cortisol",
+        "Androgen",
+        "Adrenaline"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. aldosterone",
+      "explanation": "Correct answer: A. Aldosterone",
       "id": 2
     },
     {
-      "question": "Cells of zona fasiculata are arranged in :",
+      "question": "Cells of zona fasciculata are arranged in:",
       "options": [
-        "rounded clusters or arches",
-        "long srtight cords",
-        "irregular network",
-        "follicles"
+        "Rounded clusters or arches",
+        "Long straight cords",
+        "Irregular network",
+        "Follicles"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. long srtight cords",
+      "explanation": "Correct answer: B. Long straight cords",
       "id": 3
     },
     {
-      "question": "Cells of zona fasiculata are characterized by :",
+      "question": "Cells of zona fasciculata are characterized by:",
       "options": [
-        "basophilic cytoplasm",
-        "abundant lipid droplets and vacuolated cytoplasm",
-        "numerous secretory vesicles containing catecholamines",
-        "few mitochondria"
+        "Basophilic cytoplasm",
+        "Abundant lipid droplets and vacuolated cytoplasm",
+        "Numerous secretory vesicles containing catecholamines",
+        "Few mitochondria"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. abundant lipid droplets and vacuolated cytoplasm",
+      "explanation": "Correct answer: B. Abundant lipid droplets and vacuolated cytoplasm",
       "id": 4
     },
     {
-      "question": "the vaculated appearance  of zona fasiculata cells in routine H&E sections is due to :",
+      "question": "The vacuolated appearance of zona fasciculata cells in routine H&E sections is due to:",
       "options": [
-        "glycogen accumulation",
-        "lipid dissolving during tissue preparation",
-        "protein accumulation",
-        "calcium deposition"
+        "Glycogen accumulation",
+        "Lipid dissolving during tissue preparation",
+        "Protein accumulation",
+        "Calcium deposition"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. lipid dissolving during tissue preparation",
+      "explanation": "Correct answer: B. Lipid dissolving during tissue preparation",
       "id": 5
     },
     {
-      "question": "zona fasiculata mainly secrets:",
+      "question": "Zona fasciculata mainly secretes:",
       "options": [
-        "mineralocorticoids",
-        "Glucocrticides",
-        "androgen",
-        "catecholamines"
+        "Mineralocorticoids",
+        "Glucocorticoids",
+        "Androgen",
+        "Catecholamines"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. Glucocrticides",
+      "explanation": "Correct answer: B. Glucocorticoids",
       "id": 6
     },
     {
-      "question": "zona reticularis are typically:",
+      "question": "Zona reticularis cells are typically:",
       "options": [
-        "large basophilic cells",
-        "small eosinophilic cells",
-        "flattened cells",
-        "ciliated cells"
+        "Large basophilic cells",
+        "Small eosinophilic cells",
+        "Flattened cells",
+        "Ciliated cells"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. small eosinophilic cells",
+      "explanation": "Correct answer: B. Small eosinophilic cells",
       "id": 7
     },
     {
-      "question": "zona reticularis mainly secrets:",
+      "question": "Zona reticularis mainly secretes:",
       "options": [
-        "mineralocorticoids",
-        "Glucocrticides",
-        "androgen",
-        "catecholamines"
+        "Mineralocorticoids",
+        "Glucocorticoids",
+        "Androgen",
+        "Catecholamines"
       ],
       "answer": 2,
-      "explanation": "Correct answer: C. androgen",
+      "explanation": "Correct answer: C. Androgen",
       "id": 8
     },
     {
-      "question": "the adrenal medulla is composed mainly of :",
+      "question": "The adrenal medulla is composed mainly of:",
       "options": [
-        "chief cells",
-        "chromaffin cells",
-        "follicular cells",
-        "oxiphil cells"
+        "Chief cells",
+        "Chromaffin cells",
+        "Follicular cells",
+        "Oxyphil cells"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. chromaffin cells",
+      "explanation": "Correct answer: B. Chromaffin cells",
       "id": 9
     },
     {
-      "question": "chromaffin cells are modified:",
+      "question": "Chromaffin cells are modified:",
       "options": [
-        "sympathetic post ganglionic neuron",
-        "sympathetic preganglionic neuron",
-        "parasympathetic neuron",
-        "sensory neurons"
+        "Sympathetic postganglionic neuron",
+        "Sympathetic preganglionic neuron",
+        "Parasympathetic neuron",
+        "Sensory neurons"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. sympathetic preganglionic neuron",
+      "explanation": "Correct answer: B. Sympathetic preganglionic neuron",
       "id": 10
     },
     {
       "question": "Which hormones are secreted by adrenal medulla?",
       "options": [
-        "mineralocorticoids",
-        "Glucocrticides",
-        "androgen",
-        "catecholamines"
+        "Mineralocorticoids",
+        "Glucocorticoids",
+        "Androgen",
+        "Catecholamines"
       ],
       "answer": 3,
-      "explanation": "Correct answer: D. catecholamines",
+      "explanation": "Correct answer: D. Catecholamines",
       "id": 11
     },
     {
-      "question": "a histological section of adrenal gland shows cells arranged in long straight cords separated by sinusoidal capillaries. The cells have vaculated cytoplasm. Which zone is this?",
+      "question": "A histological section of adrenal gland shows cells arranged in long straight cords separated by sinusoidal capillaries. The cells have vacuolated cytoplasm. Which zone is this?",
       "options": [
-        "zona glomerulosa",
-        "zona reticularis",
-        "zona faiculata",
-        "adrenal medulla"
+        "Zona glomerulosa",
+        "Zona reticularis",
+        "Zona fasciculata",
+        "Adrenal medulla"
       ],
       "answer": 2,
-      "explanation": "Correct answer: C. zona faiculata",
+      "explanation": "Correct answer: C. Zona fasciculata",
       "id": 12
     },
     {
-      "question": "a patient has excessive aldosterone secretion. The most likely source is:",
+      "question": "A patient has excessive aldosterone secretion. The most likely source is:",
       "options": [
-        "zona glomerulosa",
-        "zona reticularis",
-        "zona faiculata",
-        "adrenal medulla"
+        "Zona glomerulosa",
+        "Zona reticularis",
+        "Zona fasciculata",
+        "Adrenal medulla"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. zona glomerulosa",
+      "explanation": "Correct answer: A. Zona glomerulosa",
       "id": 13
     },
     {
-      "question": "a histological section of adrenal gland shows cells arranged in anastomosing network with esinophilic cytoplam. These cells belong to?",
+      "question": "A histological section of adrenal gland shows cells arranged in anastomosing network with eosinophilic cytoplasm. These cells belong to?",
       "options": [
-        "zona glomerulosa",
-        "zona reticularis",
-        "zona faiculata",
-        "adrenal medulla"
+        "Zona glomerulosa",
+        "Zona reticularis",
+        "Zona fasciculata",
+        "Adrenal medulla"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. zona reticularis",
+      "explanation": "Correct answer: B. Zona reticularis",
       "id": 14
     }
   ]

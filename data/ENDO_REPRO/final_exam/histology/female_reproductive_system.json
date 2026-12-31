@@ -10,169 +10,169 @@
     {
       "question": "The ovarian follicles are mainly located in:",
       "options": [
-        "medulla",
-        "cortex",
-        "hilum",
-        "mesovarium"
+        "Medulla",
+        "Cortex",
+        "Hilum",
+        "Mesovarium"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. cortex",
+      "explanation": "Correct answer: B. Cortex",
       "id": 1
     },
     {
       "question": "The zona pellucida is secreted by:",
       "options": [
-        "theca cells only",
-        "granulosa cells and oocytes",
-        "stromal cells",
-        "corpus luteum cells"
+        "Theca cells only",
+        "Granulosa cells and oocytes",
+        "Stromal cells",
+        "Corpus luteum cells"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. granulosa cells and oocytes",
+      "explanation": "Correct answer: B. Granulosa cells and oocytes",
       "id": 2
     },
     {
-      "question": "The follicular fluid is found within the :",
+      "question": "The follicular fluid is found within the:",
       "options": [
-        "zona pellucida",
-        "antrum",
-        "corona radiata",
-        "theca externa"
+        "Zona pellucida",
+        "Antrum",
+        "Corona radiata",
+        "Theca externa"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. antrum",
+      "explanation": "Correct answer: B. Antrum",
       "id": 3
     },
     {
-      "question": "The uterine tube is lined by :",
+      "question": "The uterine tube is lined by:",
       "options": [
-        "stratified squamous epithelium",
-        "simple columnar epithelium",
-        "simple quboidal epihelium",
-        "transitional epithelium"
+        "Stratified squamous epithelium",
+        "Simple columnar epithelium",
+        "Simple cuboidal epithelium",
+        "Transitional epithelium"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. simple columnar epithelium",
+      "explanation": "Correct answer: B. Simple columnar epithelium",
       "id": 4
     },
     {
       "question": "The uterine tube contains which two main epithelial cell types?",
       "options": [
-        "goblet and basal cells",
-        "ciliated and goblet cells",
-        "ciliated and secretory cells",
-        "secretory and absorptive cells"
+        "Goblet and basal cells",
+        "Ciliated and goblet cells",
+        "Ciliated and secretory cells",
+        "Secretory and absorptive cells"
       ],
       "answer": 2,
-      "explanation": "Correct answer: C. ciliated and secretory cells",
+      "explanation": "Correct answer: C. Ciliated and secretory cells",
       "id": 5
     },
     {
-      "question": "The mucosal folds of the uterine tube are more highly developed in the :",
+      "question": "The mucosal folds of the uterine tube are more highly developed in the:",
       "options": [
-        "isthmus",
-        "ampulla",
-        "fimbria",
-        "intrauterine part"
+        "Isthmus",
+        "Ampulla",
+        "Fimbria",
+        "Intrauterine part"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. ampulla",
+      "explanation": "Correct answer: B. Ampulla",
       "id": 6
     },
     {
-      "question": "The endometrium consists of :",
+      "question": "The endometrium consists of:",
       "options": [
-        "serosa and muscularis",
-        "basal and functional layers",
-        "mucusa and submucusa",
-        "circular and longitudinal layers"
+        "Serosa and muscularis",
+        "Basal and functional layers",
+        "Mucosa and submucosa",
+        "Circular and longitudinal layers"
       ],
       "answer": 1,
-      "explanation": "Correct answer: B. basal and functional layers",
+      "explanation": "Correct answer: B. Basal and functional layers",
       "id": 7
     },
     {
-      "question": "Which endometrial layer is shed during menstration?",
+      "question": "Which endometrial layer is shed during menstruation?",
       "options": [
-        "functional layer",
-        "basal layer",
-        "myometrium",
-        "perimytrium"
+        "Functional layer",
+        "Basal layer",
+        "Myometrium",
+        "Perimetrium"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. functional layer",
+      "explanation": "Correct answer: A. Functional layer",
       "id": 8
     },
     {
       "question": "Spiral arteries mainly supply the:",
       "options": [
-        "perimytrium",
-        "basal layer only",
-        "myometrium",
-        "functional layer"
+        "Perimetrium",
+        "Basal layer only",
+        "Myometrium",
+        "Functional layer"
       ],
       "answer": 3,
-      "explanation": "Correct answer: D. functional layer",
+      "explanation": "Correct answer: D. Functional layer",
       "id": 9
     },
     {
-      "question": "The vagina is lined by :",
+      "question": "The vagina is lined by:",
       "options": [
-        "stratified non keratinized squamous epithelium",
-        "simple columnar epithelium",
-        "keratinized stratified squamous epihelium",
-        "transitional epithelium"
+        "Stratified non keratinized squamous epithelium",
+        "Simple columnar epithelium",
+        "Keratinized stratified squamous epithelium",
+        "Transitional epithelium"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. stratified non keratinized squamous epithelium",
+      "explanation": "Correct answer: A. Stratified non keratinized squamous epithelium",
       "id": 10
     },
     {
-      "question": "A histological section of the ovary shows a large follicle with a prominent antrum and an eccentrically located oocyte surrounded by corona radiate. This is:",
+      "question": "A histological section of the ovary shows a large follicle with a prominent antrum and an eccentrically located oocyte surrounded by corona radiata. This is:",
       "options": [
-        "mature grafian follicle",
-        "secondary follicle",
-        "primary follicle",
-        "primordial follicle"
+        "Mature Graafian follicle",
+        "Secondary follicle",
+        "Primary follicle",
+        "Primordial follicle"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. mature grafian follicle",
+      "explanation": "Correct answer: A. Mature Graafian follicle",
       "id": 11
     },
     {
       "question": "A histological section of the ovary shows a follicle with an oocyte surrounded by a single layer of cuboidal cells. This is:",
       "options": [
-        "mature grafian follicle",
-        "secondary follicle",
-        "unilaminar primary follicle",
-        "primordial follicle"
+        "Mature Graafian follicle",
+        "Secondary follicle",
+        "Unilaminar primary follicle",
+        "Primordial follicle"
       ],
       "answer": 2,
-      "explanation": "Correct answer: C. unilaminar primary follicle",
+      "explanation": "Correct answer: C. Unilaminar primary follicle",
       "id": 12
     },
     {
-      "question": "The ovarian surface epithelium is :",
+      "question": "The ovarian surface epithelium is:",
       "options": [
-        "simple squamous or low cuboidal epithelium",
-        "simple columnar epithelium",
-        "stratified squamous epihelium",
-        "transitional epithelium"
+        "Simple squamous or low cuboidal epithelium",
+        "Simple columnar epithelium",
+        "Stratified squamous epithelium",
+        "Transitional epithelium"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. simple squamous or low cuboidal epithelium",
+      "explanation": "Correct answer: A. Simple squamous or low cuboidal epithelium",
       "id": 13
     },
     {
-      "question": "The mammary gland is classified as :",
+      "question": "The mammary gland is classified as:",
       "options": [
-        "compound tubuloalveolar gland",
-        "simple tubular grand",
-        "simple alveolar grand",
-        "compound tubular grand"
+        "Compound tubuloalveolar gland",
+        "Simple tubular gland",
+        "Simple alveolar gland",
+        "Compound tubular gland"
       ],
       "answer": 0,
-      "explanation": "Correct answer: A. compound tubuloalveolar gland",
+      "explanation": "Correct answer: A. Compound tubuloalveolar gland",
       "id": 14
     },
     {

@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "development_of_genital_ducts_and_gonads",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 2-day-old male newborn is diagnosed with congenital absence of the vas deferens. Which embryonic duct normally gives rise to this structure?",
+      "options": [
+        "Paramesonephric duct",
+        "Mesonephric duct",
+        "Vitellointestinal duct",
+        "Allantois"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Mesonephric duct",
+      "id": 1
+    },
+    {
+      "question": "A 24-year-old female undergoes investigation for congenital absence of the uterine tubes. Which embryonic structures normally form these tubes?",
+      "options": [
+        "Mesonephric ducts",
+        "Sinovaginal bulbs",
+        "Paramesonephric ducts",
+        "Urogenital sinus"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Paramesonephric ducts",
+      "id": 2
+    },
+    {
+      "question": "A 3-day-old male newborn is found to have abnormal development of the mesonephric ducts. Which fetal hormone normally stimulates their development?",
+      "options": [
+        "Testosterone",
+        "Estrogen",
+        "Progesterone",
+        "Müllerian inhibitory factor"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Testosterone",
+      "id": 3
+    },
+    {
+      "question": "A 1-year-old male infant undergoes surgery during which persistent Müllerian structures are discovered. Deficiency of which substance best explains this finding?",
+      "options": [
+        "Testosterone",
+        "Growth hormone",
+        "Progesterone",
+        "Müllerian inhibitory factor"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Müllerian inhibitory factor",
+      "id": 4
+    },
+    {
+      "question": "A 27-year-old female presents with recurrent pregnancy loss. Imaging reveals a uterus with two horns caused by failure of fusion of the upper portions of the paramesonephric ducts. What is the diagnosis?",
+      "options": [
+        "Septate uterus",
+        "Bicornuate uterus",
+        "Unicornuate uterus",
+        "Infantile uterus"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Bicornuate uterus",
+      "id": 5
+    },
+    {
+      "question": "A 29-year-old female presents with infertility. Imaging reveals a normal external uterine contour but two uterine cavities separated by an internal partition. Which developmental defect explains this finding?",
+      "options": [
+        "Failure of both mesonephric ducts to develop",
+        "Complete failure of fusion of the paramesonephric ducts",
+        "Failure of resorption of the intervening uterine septum",
+        "Failure of development of one paramesonephric duct"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Failure of resorption of the intervening uterine septum",
+      "id": 6
+    },
+    {
+      "question": "A 2-day-old male newborn is diagnosed with an abnormality of gonadal development. Which embryonic mesodermal subdivision contributes to gonad formation?",
+      "options": [
+        "Intermediate mesoderm",
+        "Paraxial mesoderm",
+        "Somatic lateral plate mesoderm",
+        "Splanchnic lateral plate mesoderm"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Intermediate mesoderm",
+      "id": 7
+    },
+    {
+      "question": "A 6-month-old male infant is diagnosed with an undescended testis. Which embryonic ligament normally assists testicular descent?",
+      "options": [
+        "Inguinal ligament",
+        "Round ligament",
+        "Sacrotuberous ligament",
+        "Gubernaculum"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Gubernaculum",
+      "id": 8
+    },
+    {
+      "question": "A 4-month-old male infant presents with an empty scrotal sac on the right side. Ultrasound identifies the right testis within the inguinal canal. Which condition is present?",
+      "options": [
+        "Ectopic testis",
+        "Cryptorchidism",
+        "Testicular agenesis",
+        "Hydrocele"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cryptorchidism",
+      "id": 9
+    },
+    {
+      "question": "A 6-month-old male infant presents with a scrotal swelling containing fluid. Examination reveals a narrow communication between the peritoneal cavity and tunica vaginalis. Which developmental defect is responsible?",
+      "options": [
+        "Failure of degeneration of the mesonephric duct",
+        "Failure of testicular differentiation",
+        "Incomplete obliteration of the processus vaginalis",
+        "Persistence of the vitellointestinal duct"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Incomplete obliteration of the processus vaginalis",
+      "id": 10
+    }
+  ]
+}

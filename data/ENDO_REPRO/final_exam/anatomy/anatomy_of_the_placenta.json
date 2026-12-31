@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "anatomy_of_the_placenta",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 28-year-old female delivers a healthy baby. Examination of the placenta identifies its fetal component. From which structure does this component develop?",
+      "options": [
+        "Decidua basalis",
+        "Chorion frondosum",
+        "Decidua capsularis",
+        "Decidua parietalis"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Chorion frondosum",
+      "id": 1
+    },
+    {
+      "question": "A 30-year-old female undergoes placental examination after delivery. Which structure forms the maternal component of the placenta?",
+      "options": [
+        "Decidua capsularis",
+        "Chorion laeve",
+        "Decidua basalis",
+        "Amnion"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Decidua basalis",
+      "id": 2
+    },
+    {
+      "question": "A 27-year-old female delivers a full-term infant. The obstetrician examines the smooth, shiny fetal surface of the placenta. Which membrane covers this surface?",
+      "options": [
+        "Amnion",
+        "Decidua parietalis",
+        "Yolk sac",
+        "Allantois"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Amnion",
+      "id": 3
+    },
+    {
+      "question": "A 32-year-old female delivers a normal placenta. Its rough maternal surface is divided into numerous compartments. What are these compartments called?",
+      "options": [
+        "Chorionic sacs",
+        "Intervillous spaces",
+        "Amniotic folds",
+        "Cotyledons"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Cotyledons",
+      "id": 4
+    },
+    {
+      "question": "A 29-year-old female undergoes placental examination. Maternal blood is identified surrounding the chorionic villi. In which spaces is this blood located?",
+      "options": [
+        "Fetal capillaries",
+        "Intervillous spaces",
+        "Amniotic cavity",
+        "Chorionic cavity"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Intervillous spaces",
+      "id": 5
+    },
+    {
+      "question": "A 34-year-old female presents with painless vaginal bleeding during the third trimester. Ultrasound demonstrates placental attachment to the lower uterine segment, covering the internal cervical opening. What is the diagnosis?",
+      "options": [
+        "Placenta accreta",
+        "Placenta increta",
+        "Placenta previa",
+        "Placenta circumvallata"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Placenta previa",
+      "id": 6
+    },
+    {
+      "question": "A 36-year-old female experiences abnormal placental adherence. Histological examination demonstrates chorionic villi invading deeply into the myometrium without reaching the uterine serosa. What is the diagnosis?",
+      "options": [
+        "Placenta increta",
+        "Placenta previa",
+        "Placenta percreta",
+        "Placenta bilobata"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Placenta increta",
+      "id": 7
+    },
+    {
+      "question": "A 33-year-old female delivers a placenta consisting of one large lobe and an additional small accessory lobe. What is this abnormality called?",
+      "options": [
+        "Placenta membranacea",
+        "Placenta fenestrata",
+        "Placenta bilobata",
+        "Placenta succenturiata"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Placenta succenturiata",
+      "id": 8
+    },
+    {
+      "question": "A 25-year-old female delivers a placenta with the umbilical cord attached to its margin rather than near its center. Which abnormality is present?",
+      "options": [
+        "Velamentous insertion",
+        "Battledore placenta",
+        "Placenta previa",
+        "Placenta percreta"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Battledore placenta",
+      "id": 9
+    },
+    {
+      "question": "A 31-year-old female undergoes placental examination during the second half of pregnancy. The placental barrier is thinner than during early pregnancy. Which change best explains this observation?",
+      "options": [
+        "Thickening of the cytotrophoblast",
+        "Increased thickness of the villous mesoderm",
+        "Reduction of cytotrophoblast and villous mesoderm",
+        "Complete disappearance of fetal capillary endothelium"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Reduction of cytotrophoblast and villous mesoderm",
+      "id": 10
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "git_resp_and_their_anomalies",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 2-day-old male newborn is found to have a congenital abnormality of the stomach. Which division of the primitive gut gives rise to the stomach?",
+      "options": [
+        "Hindgut",
+        "Midgut",
+        "Proctodeum",
+        "Foregut"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Foregut",
+      "id": 1
+    },
+    {
+      "question": "A 5-day-old female newborn undergoes surgery for a congenital abnormality of the jejunum. Which embryonic subdivision gives rise to the jejunum?",
+      "options": [
+        "Midgut",
+        "Foregut",
+        "Hindgut",
+        "Stomodeum"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Midgut",
+      "id": 2
+    },
+    {
+      "question": "A 3-day-old male newborn is diagnosed with a congenital abnormality involving the descending colon. Which part of the primitive gut is responsible for its development?",
+      "options": [
+        "Foregut",
+        "Hindgut",
+        "Midgut",
+        "Proctodeum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Hindgut",
+      "id": 3
+    },
+    {
+      "question": "A 2-day-old female newborn presents with an absent anal opening. Examination reveals a persistent anal membrane. Which congenital condition is present?",
+      "options": [
+        "Tracheoesophageal fistula",
+        "Meckel's diverticulum",
+        "Imperforate anus",
+        "Esophageal atresia"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Imperforate anus",
+      "id": 4
+    },
+    {
+      "question": "A 4-day-old male newborn undergoes evaluation for a congenital defect involving the epithelial lining of the lower anal canal. Which embryonic structure gives rise to this lining?",
+      "options": [
+        "Foregut",
+        "Midgut",
+        "Hindgut endoderm",
+        "Proctodeal ectoderm"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Proctodeal ectoderm",
+      "id": 5
+    },
+    {
+      "question": "A 1-day-old male newborn presents with coughing and choking during feeding. Imaging confirms an abnormal communication between the trachea and esophagus. Which embryonic structure has developed abnormally?",
+      "options": [
+        "Tracheoesophageal septum",
+        "Septum transversum",
+        "Urorectal septum",
+        "Anal membrane"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Tracheoesophageal septum",
+      "id": 6
+    },
+    {
+      "question": "A 2-day-old female newborn develops respiratory distress during feeding. Imaging reveals that the upper esophagus ends blindly, while the distal esophagus communicates with the trachea. Which diagnosis is most appropriate?",
+      "options": [
+        "Isolated esophageal atresia",
+        "Esophageal atresia with distal tracheoesophageal fistula",
+        "H-type tracheoesophageal fistula without atresia",
+        "Laryngeal atresia"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Esophageal atresia with distal tracheoesophageal fistula",
+      "id": 7
+    },
+    {
+      "question": "A 28-year-old female participates in an embryological study demonstrating abnormal development of the respiratory diverticulum. From which region does this diverticulum normally arise?",
+      "options": [
+        "Dorsal wall of the midgut",
+        "Dorsal wall of the foregut",
+        "Ventral wall of the foregut",
+        "Ventral wall of the hindgut"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Ventral wall of the foregut",
+      "id": 8
+    },
+    {
+      "question": "A 1-day-old male newborn is diagnosed with abnormal development of the bronchial epithelial lining. Which germ layer gives rise to this lining?",
+      "options": [
+        "Ectoderm",
+        "Neural crest",
+        "Paraxial mesoderm",
+        "Endoderm"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Endoderm",
+      "id": 9
+    },
+    {
+      "question": "A 3-day-old female newborn is evaluated for an abnormality involving the cecum, ascending colon and proximal two-thirds of the transverse colon. Which embryonic region is affected?",
+      "options": [
+        "Midgut",
+        "Foregut",
+        "Hindgut",
+        "Proctodeum"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Midgut",
+      "id": 10
+    }
+  ]
+}

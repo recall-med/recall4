@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "development_of_face_and_palate",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 2-day-old male newborn presents with abnormal development of the maxilla. From which pharyngeal arch does the maxillary process develop?",
+      "options": [
+        "Second arch",
+        "Third arch",
+        "First arch",
+        "Fourth arch"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. First arch",
+      "id": 1
+    },
+    {
+      "question": "A 3-day-old female newborn presents with a congenital defect of the lower jaw. Which embryonic processes normally fuse to form the primitive lower jaw?",
+      "options": [
+        "Two mandibular processes",
+        "Two maxillary processes",
+        "Two lateral nasal processes",
+        "Two medial nasal processes"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Two mandibular processes",
+      "id": 2
+    },
+    {
+      "question": "A 1-day-old female newborn presents with abnormal development of the philtrum of the upper lip. Which embryonic processes normally contribute to this structure?",
+      "options": [
+        "Lateral nasal processes",
+        "Mandibular processes",
+        "Palatine shelves",
+        "Medial nasal processes"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Medial nasal processes",
+      "id": 3
+    },
+    {
+      "question": "A 4-month-old male infant presents with persistent watering of the eye caused by congenital obstruction of the nasolacrimal duct. Which embryonic groove normally gives rise to this duct?",
+      "options": [
+        "Groove between the medial nasal and mandibular processes",
+        "Groove between the maxillary and lateral nasal processes",
+        "Groove between the two mandibular processes",
+        "Groove between the two medial nasal processes"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Groove between the maxillary and lateral nasal processes",
+      "id": 4
+    },
+    {
+      "question": "A 2-day-old female newborn is diagnosed with a defect involving the primary palate anterior to the incisive foramen. Which embryonic structures normally form this region?",
+      "options": [
+        "Mandibular processes",
+        "Lateral nasal processes",
+        "Fused medial nasal processes",
+        "Palatine shelves"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Fused medial nasal processes",
+      "id": 5
+    },
+    {
+      "question": "A 1-day-old male newborn presents with a unilateral cleft upper lip. Failure of fusion between which embryonic processes is responsible?",
+      "options": [
+        "Maxillary and medial nasal processes",
+        "Maxillary and lateral nasal processes",
+        "Two mandibular processes",
+        "Two palatine shelves"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Maxillary and medial nasal processes",
+      "id": 6
+    },
+    {
+      "question": "A 3-day-old female newborn presents with an oblique facial cleft extending toward the medial corner of the eye, exposing the nasolacrimal duct. Which fusion failure caused this abnormality?",
+      "options": [
+        "Failure of fusion between the two medial nasal processes",
+        "Failure of fusion between the two mandibular processes",
+        "Failure of fusion between the maxillary and medial nasal processes",
+        "Failure of fusion between the maxillary and lateral nasal processes"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Failure of fusion between the maxillary and lateral nasal processes",
+      "id": 7
+    },
+    {
+      "question": "A 2-day-old male newborn presents with a rare midline cleft of the lower lip. Which embryonic processes failed to fuse?",
+      "options": [
+        "Maxillary processes",
+        "Mandibular processes",
+        "Medial nasal processes",
+        "Lateral nasal processes"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Mandibular processes",
+      "id": 8
+    },
+    {
+      "question": "A 1-month-old female infant presents with feeding difficulties and passage of milk through the nose. Examination reveals an isolated cleft of the secondary palate. Which developmental defect is responsible?",
+      "options": [
+        "Failure of fusion of the mandibular processes",
+        "Failure of fusion of the medial nasal processes",
+        "Failure of fusion of the palatine shelves",
+        "Failure of canalization of the nasolacrimal duct"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Failure of fusion of the palatine shelves",
+      "id": 9
+    },
+    {
+      "question": "A 2-day-old male newborn presents with a congenital defect involving the palatine shelves. From which embryonic processes do these shelves normally develop?",
+      "options": [
+        "Maxillary processes",
+        "Mandibular processes",
+        "Lateral nasal processes",
+        "Medial nasal processes"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Maxillary processes",
+      "id": 10
+    }
+  ]
+}

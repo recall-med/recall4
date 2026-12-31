@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "male_genital_system",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 28-year-old male is diagnosed with testicular carcinoma. Which lymph nodes are most likely to receive metastases initially?",
+      "options": [
+        "External iliac",
+        "Superficial inguinal",
+        "Para-aortic",
+        "Internal iliac"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Para-aortic",
+      "id": 1
+    },
+    {
+      "question": "A 23-year-old male presents with a left-sided varicocele. Into which vessel does the left testicular vein normally drain?",
+      "options": [
+        "Inferior vena cava",
+        "Left renal vein",
+        "Left common iliac vein",
+        "Portal vein"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Left renal vein",
+      "id": 2
+    },
+    {
+      "question": "A 35-year-old male undergoes surgery involving the right testicular artery. Which vessel is the normal origin of this artery?",
+      "options": [
+        "Abdominal aorta",
+        "Internal iliac artery",
+        "External iliac artery",
+        "Renal artery"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Abdominal aorta",
+      "id": 3
+    },
+    {
+      "question": "A 37-year-old male undergoes a vasectomy. Which structure within the spermatic cord is intentionally divided?",
+      "options": [
+        "Cremasteric artery",
+        "Testicular artery",
+        "Pampiniform plexus",
+        "Vas deferens"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Vas deferens",
+      "id": 4
+    },
+    {
+      "question": "A 27-year-old male undergoes inguinal surgery during which the cremasteric nerve is injured. This nerve is a branch of which nerve?",
+      "options": [
+        "Femoral nerve",
+        "Genitofemoral nerve",
+        "Obturator nerve",
+        "Pudendal nerve"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Genitofemoral nerve",
+      "id": 5
+    },
+    {
+      "question": "A 65-year-old male presents with difficulty initiating urination. Examination reveals enlargement of the prostatic lobe between the urethra and ejaculatory ducts. Which lobe is enlarged?",
+      "options": [
+        "Anterior lobe",
+        "Posterior lobe",
+        "Median lobe",
+        "Right lateral lobe"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Median lobe",
+      "id": 6
+    },
+    {
+      "question": "A 60-year-old male undergoes a digital rectal examination to assess the prostate. Which surface of the prostate is directly related to the rectum?",
+      "options": [
+        "Posterior surface",
+        "Anterior surface",
+        "Lateral surface",
+        "Base"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Posterior surface",
+      "id": 7
+    },
+    {
+      "question": "A 52-year-old male undergoes pelvic surgery. The surgeon identifies the base of the prostate. Which structure lies directly superior to it?",
+      "options": [
+        "Rectum",
+        "Perineal membrane",
+        "Pubic symphysis",
+        "Neck of the urinary bladder"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Neck of the urinary bladder",
+      "id": 8
+    },
+    {
+      "question": "A 25-year-old male undergoes surgical exploration of the spermatic cord at its beginning. Which anatomical opening is identified?",
+      "options": [
+        "Femoral ring",
+        "Deep inguinal ring",
+        "Obturator canal",
+        "Superficial inguinal ring"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Deep inguinal ring",
+      "id": 9
+    },
+    {
+      "question": "A 30-year-old male presents with infertility associated with dilatation of the venous network surrounding the testicular artery. Which structure is affected?",
+      "options": [
+        "Vesical venous plexus",
+        "Prostatic venous plexus",
+        "Pampiniform plexus",
+        "Rectal venous plexus"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Pampiniform plexus",
+      "id": 10
+    }
+  ]
+}

@@ -1,11 +1,13 @@
 # Recall: rules for every chat
 
-Read this first. Sources: `README.md` ("Interface Standards"), `RECALL_HANDOFF_9.md` (top and section 18), `BACKEND_GUIDE.md` ("Hard rules"). Also the owner's plan `recall-updated-plan-v3.md` (section 22, design; section 18, URL rules). Those sections apply in full; read them before the work they cover.
+Read this first. Sources: `README.md` ("Interface Standards"), `RECALL_HANDOFF_9.md` (top and section 18), `BACKEND_GUIDE.md` ("Hard rules"). Also the owner's plan `recall-updated-plan-v3.md` (section 22, design; section 18, URL rules). Those sections apply in full; read them before the work they cover. The plan file is not in the repo; ask the owner for it.
 
 ## Always
 - Stay at $0. Keep every free quota under control.
 - Keep changes minimal and only where the job needs them. Deliver only changed files.
 - Say what was not tested. Own any regression you introduce.
+- A change in behaviour also updates `README.md`, `BACKEND_GUIDE.md` and the tests.
+- This repo is public and its root is served as static files: treat every file as readable by students.
 
 ## Before any UI change
 - Read README "Interface Standards" and handoff section 18.
@@ -28,11 +30,13 @@ Read this first. Sources: `README.md` ("Interface Standards"), `RECALL_HANDOFF_9
 
 ## Secrets and safety
 - Only the owner creates, sees and holds secrets. Never ask for their values or put them in the repo or a test.
-- Never commit a root `wrangler.toml`.
+- Never commit a root `wrangler.toml` or `package.json`.
+- Text reaches HTML only through `UI.esc` or `textContent`.
 - Never set `Cross-Origin-Opener-Policy` in `_headers`.
 - Never trust a user id sent in a request; take it from the verified token.
 
 ## Data and backend
+- Question ids and topic ids are permanent: never renumber or reuse one.
 - Follow the safety rules in `BACKEND_GUIDE.md` section 6: every write safe to repeat, never return other users' rows, guests never depend on the server.
 - New synced data needs validation, server merge, client merge and tests.
 - Schema changes: update `db/schema.sql` and give the owner the SQL to run before the upload.

@@ -458,7 +458,14 @@
             }
           ],
           "physiology": [],
-          "biochemistry": [],
+          "biochemistry": [
+            {
+              "id": "biochemistry_from_end_module",
+              "label": "Biochemistry from End Module",
+              "professor": "Dr. Haidy Zidan",
+              "hidden": true
+            }
+          ],
           "histology": [
             {
               "id": "female_reproductive_system",

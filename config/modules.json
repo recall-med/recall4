@@ -457,7 +457,18 @@
               "professor": "Prof. Samaa"
             }
           ],
-          "physiology": [],
+          "physiology": [
+            {
+              "id": "endocrine_final_physiology",
+              "label": "Endocrine Final Physiology",
+              "professor": "Dr. Eman Abdelraouf"
+            },
+            {
+              "id": "reproduction_final_physiology",
+              "label": "Reproduction Final Physiology",
+              "professor": "Dr. Eman Abdelraouf"
+            }
+          ],
           "biochemistry": [
             {
               "id": "biochemistry_from_end_module",

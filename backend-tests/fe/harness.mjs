@@ -13,6 +13,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+import '../fast-sql.mjs';   // test speed-up: single database reads skip the wrangler CLI
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   // backend-tests/ (this file lives in backend-tests/fe/)
 const repo = path.resolve(here, '..');
@@ -201,7 +202,7 @@ async function boot({ query = '', idb = null, storage = {}, cloud = true, net = 
   await sleep(1500); if (process.env.DEBUG_FE) console.log('DEBUG', dev.errors, typeof dev.w.Sync, (() => { try { return dev.w.eval('typeof Storage + typeof ExamEngine + typeof App'); } catch (e) { return String(e); } })());
   const lex = (n) => { try { return dev.w.eval(n); } catch (e) { return undefined; } };
   dev.lex = lex;
-  await until(() => lex('typeof App !== "undefined" && App.currentPage') && dev.w.document.querySelector('#app .dashboard, #app .error-screen'));
+  await until(() => lex('typeof App !== "undefined" && App.currentPage') && dev.w.document.querySelector('#app .dashboard, #app .error-screen'), hash ? 500 : 8000);   // a deep link shows neither, so do not wait the full 8 s
   dev.provider = {
     onChange(cb) { dev.cb = cb; },
     getToken: async () => token(dev.uid, dev.authAge || 5, dev.claimVerified !== false, dev.email),   // the token claim can lag behind the account (stale claim)

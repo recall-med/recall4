@@ -232,7 +232,7 @@ async function boot({ query = '', idb = null, storage = {}, cloud = true, net = 
   dev.storage = () => Object.fromEntries(Array.from({ length: dev.w.localStorage.length }, (_, i) => { const k = dev.w.localStorage.key(i); return [k, dev.w.localStorage.getItem(k)]; }));
   dev.S = () => lex('Storage');
   dev.flush = () => dev.w.Sync._flush();
-  dev.close = () => dev.w.close();
+  dev.close = () => { lex('UI.setContent = () => {}'); dev.w.close(); };   // a late render in a closed window has no document and would crash the part
   // run a real exam through ExamEngine: picks = answer index per question position (undefined = skip)
   dev.exam = async (sub, picks, flagIdx = []) => {
     const E = lex('ExamEngine');

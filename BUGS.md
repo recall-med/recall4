@@ -14,7 +14,7 @@ Jobs 0-8 notes: read at commit `d9acad5`. Job 9: code at `d788570` (`main` `d037
 | 6 | not started | pending | B001 found while mapping | |
 | 7 | not started | pending | | |
 | 8 | not started | pending | | |
-| 9 | done | pending (proposal below; no code changed) | All 13 parts run and timed locally (1 core); CI run 7; coverage of promises 1-14 by test name; two speed-ups prototyped in a throwaway copy | Assertion quality of each check; per-job CI times; suite on `d0371db` locally |
+| 9 | done | done (speed-ups on `test`, CI run 24 green, 3 m 58 s; B003 still open) | All 13 parts run and timed locally (1 core); CI runs 7 and 24; coverage of promises 1-14 by test name | Assertion quality of each check; per-job CI times |
 | 10 | not started | pending | | |
 | 11 | not started | pending | | |
 | 12 | not started | pending | | |
@@ -118,7 +118,7 @@ Effect: parts fail within seconds or with unrelated errors; `ready()` only check
 
 ## Tests (job 9)
 
-### Why slow
+### Why slow (before the speed-ups)
 Local run, one core, parts one after another: all passed, about 1,450 s in total. CI run 7 (parts side by side): 5 m 22 s, success.
 
 | Part | Seconds | Checks |
@@ -137,22 +137,24 @@ Local run, one core, parts one after another: all passed, about 1,450 s in total
 | watchdog | 3 | 118 |
 | pwa | <1 | 22 |
 
-1. `sql()` starts the wrangler CLI for every query (about 1.5 s each). Backend: 121 of 124 s. Account 88 s, sync 46 s, ops 16 s, admin 7 s.
-2. `boot()` waits for `.dashboard` or `.error-screen`, which a deep-link boot never shows, so it sits out the full 8 s. Confirmed in nav (9 times, 72 s). Pages has 8 expired waits (64 s), same cause by experiment.
-3. Fixed sleeps: requested totals are pages 208 s, admin 195 s, account 120 s, ops 102 s, nav 95 s, sync 57 s. This includes 1.5 s in every `boot()` (about 270 s over the front-end parts). Some overlap other work, so these are not pure savings.
+1. `sql()` started the wrangler CLI for every query (about 1.5 s each). Backend: 121 of 124 s.
+2. `boot()` waited 8 s for `.dashboard` or `.error-screen`, which a deep-link boot never shows.
+3. Fixed sleeps, including 1.5 s in every `boot()`.
 
-### Proposal (not applied)
-| Order | Change | Result in a throwaway copy |
-|---|---|---|
-| 1 | `run.mjs` `sql()` reads the local SQLite file with `node:sqlite` (Node 22.13+) | backend 124 s to 21 s, 444/444 |
-| 2 | `boot()` waits 500 ms, not 8 s, when a hash is given (better: wait for the page it expects) | nav 175 s to about 108 s (85/85), pages 282 s to 223 s (332/332) |
-| 3 | Same as 1 in `fe/harness.mjs` | not tried; up to about 150 s over account, sync, ops, admin |
-| 4 | `ready()` fails if the port is already in use (B003) | not tried |
-| 5 | Replace fixed sleeps with `until()` only where a part is still slow | not tried; highest risk of flaky tests |
+### Applied
+- `backend-tests/fast-sql.mjs` answers single SELECTs from the local SQLite file. Loaded by `fe/harness.mjs`, so all front-end parts use it. Local: pages 225 s, account 140 s, sync 85 s.
+- `boot()` waits 500 ms, not 8 s, for a deep-link boot.
+- CI run 24: 3 m 58 s, all passed.
 
-**Quick check (under 1 minute):** `pwa`, `watchdog`, `run.mjs` (after change 1), `resume`, plus `scripts/validate-config.mjs`. Measured parts add to about 38 s on one core. It does not cover layout, account, admin or page navigation: after such a change also run that part.
+### Not applied
+- `run.mjs` and `quota.mjs` do not load `fast-sql.mjs` yet. To switch it on for them, add these two lines under `- name: Test` in `.github/workflows/tests.yml` (the GitHub connector may not edit that folder):
+  `env:` then, indented below it, `NODE_OPTIONS: --import=${{ github.workspace }}/backend-tests/fast-sql.mjs`
+  Local with it: backend 124 s to 64 s, quota 56 s to 40 s. This does not shorten the CI run much, because other parts are slower.
+- Replacing fixed sleeps with `until()`.
 
-**Full run:** keep `tests.yml` as it is (13 parts side by side on every push to `main` and `test`). Its length is set by the slowest part, so change 2 matters most there.
+**Quick check (about 1 to 2 minutes):** `pwa`, `watchdog`, `run.mjs` with `node --import ./fast-sql.mjs` (64 s), `resume`, plus `scripts/validate-config.mjs`. It does not cover layout, account, admin or page navigation: after such a change also run that part.
+
+**Full run:** `tests.yml` (13 parts side by side on every push to `main` and `test`).
 
 ### Promises without a (complete) test
 | Promise | Gap |

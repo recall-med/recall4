@@ -2,6 +2,17 @@
 
 Read this first. Sources: `README.md` ("Interface Standards"), `RECALL_HANDOFF_9.md` (top and section 18), `BACKEND_GUIDE.md` ("Hard rules"). Also the owner's plan `recall-updated-plan-v3.md` (section 22, design; section 18, URL rules). Those sections apply in full; read them before the work they cover. The plan file is not in the repo; ask the owner for it.
 
+## Workflow for every job (in this order)
+1. Read the job in `BUG_HUNT_PLAN.md` and the matching step in `PROMPTS.md`. If they, or the owner's message, ask for different things, ask which before starting.
+2. Bring `test` up to date with `main`.
+3. Do the job and commit it yourself to `test` (use the GitHub connector if `git push` does not work). Do not ask the owner to upload files or manage branches when the chat can do it.
+4. Wait for the Tests run on GitHub for that exact commit. Fix failures (at most 3 attempts). Never weaken a test.
+5. Only when it is green, tell the owner what changed and what to check, and ask him to merge `test` into `main`. Never merge into `main` yourself.
+6. Write to the owner in plain words: what was done, what is left, what he must do.
+
+Audit-only jobs change only `BUGS.md` and may commit it to `main`, as `PROMPTS.md` shows.
+The GitHub connector may not be able to edit `.github/workflows/`; if it refuses, give the owner the exact lines to change.
+
 ## Always
 - Stay at $0. Keep every free quota under control.
 - Keep changes minimal and only where the job needs them. Deliver only changed files.
@@ -47,5 +58,5 @@ Read this first. Sources: `README.md` ("Interface Standards"), `RECALL_HANDOFF_9
 
 ## Git
 - Never credit Claude or any AI in a commit or pull request.
-- Commit as `Gfhu <ddxblacker.minecraft@gmail.com>` (author and committer). Never use a made-up email.
+- Commit with the email `ddxblacker.minecraft@gmail.com`; the account name does not matter (`recall-med` is fine). This replaces the `Gfhu` name rule in the handoff. A merge made on GitHub shows GitHub as committer; that is fine. Never use a made-up email.
 - App changes go to `test`, not `main`.

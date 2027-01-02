@@ -1,0 +1,419 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "histology",
+    "subSubject": "female_reproductive_system",
+    "totalQuestions": 34
+  },
+  "questions": [
+    {
+      "question": "The ovarian follicles are mainly located in:",
+      "options": [
+        "Medulla",
+        "Cortex",
+        "Hilum",
+        "Mesovarium"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cortex",
+      "id": 1
+    },
+    {
+      "question": "The zona pellucida is secreted by:",
+      "options": [
+        "Theca cells only",
+        "Granulosa cells and oocytes",
+        "Stromal cells",
+        "Corpus luteum cells"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Granulosa cells and oocytes",
+      "id": 2
+    },
+    {
+      "question": "The follicular fluid is found within the:",
+      "options": [
+        "Zona pellucida",
+        "Antrum",
+        "Corona radiata",
+        "Theca externa"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Antrum",
+      "id": 3
+    },
+    {
+      "question": "The uterine tube is lined by:",
+      "options": [
+        "Stratified squamous epithelium",
+        "Simple columnar epithelium",
+        "Simple cuboidal epithelium",
+        "Transitional epithelium"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Simple columnar epithelium",
+      "id": 4
+    },
+    {
+      "question": "The uterine tube contains which two main epithelial cell types?",
+      "options": [
+        "Goblet and basal cells",
+        "Ciliated and goblet cells",
+        "Ciliated and secretory cells",
+        "Secretory and absorptive cells"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Ciliated and secretory cells",
+      "id": 5
+    },
+    {
+      "question": "The mucosal folds of the uterine tube are more highly developed in the:",
+      "options": [
+        "Isthmus",
+        "Ampulla",
+        "Fimbria",
+        "Intrauterine part"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Ampulla",
+      "id": 6
+    },
+    {
+      "question": "The endometrium consists of:",
+      "options": [
+        "Serosa and muscularis",
+        "Basal and functional layers",
+        "Mucosa and submucosa",
+        "Circular and longitudinal layers"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Basal and functional layers",
+      "id": 7
+    },
+    {
+      "question": "Which endometrial layer is shed during menstruation?",
+      "options": [
+        "Functional layer",
+        "Basal layer",
+        "Myometrium",
+        "Perimetrium"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Functional layer",
+      "id": 8
+    },
+    {
+      "question": "Spiral arteries mainly supply the:",
+      "options": [
+        "Perimetrium",
+        "Basal layer only",
+        "Myometrium",
+        "Functional layer"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Functional layer",
+      "id": 9
+    },
+    {
+      "question": "The vagina is lined by:",
+      "options": [
+        "Stratified non keratinized squamous epithelium",
+        "Simple columnar epithelium",
+        "Keratinized stratified squamous epithelium",
+        "Transitional epithelium"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Stratified non keratinized squamous epithelium",
+      "id": 10
+    },
+    {
+      "question": "A histological section of the ovary shows a large follicle with a prominent antrum and an eccentrically located oocyte surrounded by corona radiata. This is:",
+      "options": [
+        "Mature Graafian follicle",
+        "Secondary follicle",
+        "Primary follicle",
+        "Primordial follicle"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Mature Graafian follicle",
+      "id": 11
+    },
+    {
+      "question": "A histological section of the ovary shows a follicle with an oocyte surrounded by a single layer of cuboidal cells. This is:",
+      "options": [
+        "Mature Graafian follicle",
+        "Secondary follicle",
+        "Unilaminar primary follicle",
+        "Primordial follicle"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Unilaminar primary follicle",
+      "id": 12
+    },
+    {
+      "question": "The ovarian surface epithelium is:",
+      "options": [
+        "Simple squamous or low cuboidal epithelium",
+        "Simple columnar epithelium",
+        "Stratified squamous epithelium",
+        "Transitional epithelium"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Simple squamous or low cuboidal epithelium",
+      "id": 13
+    },
+    {
+      "question": "The mammary gland is classified as:",
+      "options": [
+        "Compound tubuloalveolar gland",
+        "Simple tubular gland",
+        "Simple alveolar gland",
+        "Compound tubular gland"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Compound tubuloalveolar gland",
+      "id": 14
+    },
+    {
+      "question": "The surface of the ovary is covered by:",
+      "options": [
+        "Simple squamous epithelium",
+        "Simple cuboidal epithelium",
+        "Stratified squamous epithelium",
+        "Transitional epithelium"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Simple squamous epithelium",
+      "id": 15
+    },
+    {
+      "question": "The ovarian surface epithelium is traditionally known as:",
+      "options": [
+        "Germinal epithelium",
+        "Granulosa epithelium",
+        "Follicular epithelium",
+        "Mesothelial endothelium"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Germinal epithelium",
+      "id": 16
+    },
+    {
+      "question": "The tunica albuginea of the ovary consists mainly of:",
+      "options": [
+        "Loose connective tissue",
+        "Dense irregular connective tissue",
+        "Elastic connective tissue",
+        "Reticular connective tissue"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Dense irregular connective tissue",
+      "id": 17
+    },
+    {
+      "question": "The ovarian cortex is characterized by the presence of:",
+      "options": [
+        "Numerous blood vessels and nerves only",
+        "Ovarian follicles at different developmental stages",
+        "Large lymphatic sinuses",
+        "Only corpus luteum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Ovarian follicles at different developmental stages",
+      "id": 18
+    },
+    {
+      "question": "The ovarian medulla mainly contains:",
+      "options": [
+        "Primordial follicles",
+        "Primary follicles",
+        "Loose connective tissue with blood vessels and nerves",
+        "Zona pellucida"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Loose connective tissue with blood vessels and nerves",
+      "id": 19
+    },
+    {
+      "question": "Ovarian follicles are mainly located in the:",
+      "options": [
+        "Surface epithelium",
+        "Tunica albuginea",
+        "Cortex",
+        "Medulla"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Cortex",
+      "id": 20
+    },
+    {
+      "question": "The ovarian stroma is composed mainly of:",
+      "options": [
+        "Dense regular connective tissue",
+        "Cellular connective tissue with spindle-shaped cells",
+        "Hyaline cartilage",
+        "Smooth muscle bundles"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cellular connective tissue with spindle-shaped cells",
+      "id": 21
+    },
+    {
+      "question": "Primordial follicles are usually located:",
+      "options": [
+        "In the ovarian medulla",
+        "Just beneath the tunica albuginea",
+        "In the hilum",
+        "In the corpus luteum"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Just beneath the tunica albuginea",
+      "id": 22
+    },
+    {
+      "question": "A primordial follicle consists of:",
+      "options": [
+        "Primary oocyte surrounded by a single layer of flattened follicular cells",
+        "Secondary oocyte surrounded by granulosa cells",
+        "Primary oocyte surrounded by multiple layers of cuboidal cells",
+        "Secondary oocyte surrounded by zona pellucida only"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Primary oocyte surrounded by a single layer of flattened follicular cells",
+      "id": 23
+    },
+    {
+      "question": "The first visible change during activation of a primordial follicle is:",
+      "options": [
+        "Formation of an antrum",
+        "Enlargement of the oocyte",
+        "Formation of corpus luteum",
+        "Formation of theca externa"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Enlargement of the oocyte",
+      "id": 24
+    },
+    {
+      "question": "The follicular cells of a unilaminar primary follicle are:",
+      "options": [
+        "Flattened",
+        "Cuboidal",
+        "Columnar ciliated",
+        "Squamous stratified"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Cuboidal",
+      "id": 25
+    },
+    {
+      "question": "The zona pellucida is composed mainly of:",
+      "options": [
+        "Collagen fibers",
+        "Glycoproteins",
+        "Elastin",
+        "Keratin"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Glycoproteins",
+      "id": 26
+    },
+    {
+      "question": "The zona pellucida is located between:",
+      "options": [
+        "Theca interna and theca externa",
+        "Oocyte and granulosa cells",
+        "Granulosa cells and ovarian stroma",
+        "Oocyte and ovarian surface epithelium"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Oocyte and granulosa cells",
+      "id": 27
+    },
+    {
+      "question": "The cells of the membrana granulosa are:",
+      "options": [
+        "Endocrine cells derived from theca externa",
+        "Multiple layers of follicular cells surrounding the oocyte",
+        "Smooth muscle cells",
+        "Fibroblasts"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Multiple layers of follicular cells surrounding the oocyte",
+      "id": 28
+    },
+    {
+      "question": "The granulosa cells are separated from the theca interna by:",
+      "options": [
+        "Zona pellucida",
+        "Basal lamina",
+        "Tunica albuginea",
+        "Vitelline membrane"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Basal lamina",
+      "id": 29
+    },
+    {
+      "question": "The antrum of a growing ovarian follicle contains:",
+      "options": [
+        "Blood",
+        "Follicular fluid",
+        "Lymph",
+        "Mucus"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Follicular fluid",
+      "id": 30
+    },
+    {
+      "question": "Which feature is expected in the secretory cells of the uterine tube?",
+      "options": [
+        "Contractile cytoplasmic processes",
+        "Numerous motile apical cilia",
+        "Organelles involved in protein synthesis",
+        "Keratohyalin granules"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Organelles involved in protein synthesis",
+      "id": 31
+    },
+    {
+      "question": "Which tissue forms the lamina propria of the uterine tube?",
+      "options": [
+        "Smooth muscle tissue",
+        "Stratified follicular epithelium",
+        "Dense collagenous connective tissue",
+        "Loose connective tissue"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Loose connective tissue",
+      "id": 32
+    },
+    {
+      "question": "Which arrangement characterizes the musculosa of the uterine tube?",
+      "options": [
+        "Inner circular and outer longitudinal smooth muscle",
+        "Inner longitudinal and outer circular smooth muscle",
+        "Inner circular and outer longitudinal skeletal muscle",
+        "Two longitudinal smooth muscle layers"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Inner circular and outer longitudinal smooth muscle",
+      "id": 33
+    },
+    {
+      "question": "Which combination contributes directly to zygote transport through the uterine tube?",
+      "options": [
+        "Collagen lysis and epithelial desquamation",
+        "Ciliary movement and smooth muscle contraction",
+        "Myoepithelial contraction and mucus secretion",
+        "Secretory cell proliferation and stromal edema"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Ciliary movement and smooth muscle contraction",
+      "id": 34
+    }
+  ]
+}

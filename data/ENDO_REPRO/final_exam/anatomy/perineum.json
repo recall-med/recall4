@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "perineum",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 25-year-old male undergoes a perineal examination following a pelvic injury. The physician identifies the anterior boundary of the perineum. Which structure forms this boundary?",
+      "options": [
+        "Coccyx",
+        "Pubic symphysis",
+        "Ischial spine",
+        "Sacral promontory"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Pubic symphysis",
+      "id": 1
+    },
+    {
+      "question": "A 30-year-old female undergoes a perineal examination. The physician identifies the transverse line dividing the perineum into two triangles. Which landmarks form this line?",
+      "options": [
+        "Ischial tuberosities",
+        "Ischial spines",
+        "Pubic tubercles",
+        "Iliac crests"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Ischial tuberosities",
+      "id": 2
+    },
+    {
+      "question": "A 28-year-old male sustains a penetrating injury to the deep perineal pouch. Which gland is most likely to be injured?",
+      "options": [
+        "Prostate gland",
+        "Seminal vesicle",
+        "Bulbourethral gland",
+        "Greater vestibular gland"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Bulbourethral gland",
+      "id": 3
+    },
+    {
+      "question": "A 24-year-old female presents with a painful swelling involving the greater vestibular gland. In which anatomical space is this gland located?",
+      "options": [
+        "Pelvic cavity",
+        "Deep perineal pouch",
+        "Ischioanal fossa",
+        "Superficial perineal pouch"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Superficial perineal pouch",
+      "id": 4
+    },
+    {
+      "question": "A 32-year-old male sustains a straddle injury resulting in rupture of the penile urethra. Into which space will urine initially extravasate?",
+      "options": [
+        "Deep perineal pouch",
+        "Superficial perineal pouch",
+        "Peritoneal cavity",
+        "Ischioanal fossa"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Superficial perineal pouch",
+      "id": 5
+    },
+    {
+      "question": "A 29-year-old female undergoes surgical repair of the urogenital triangle. Which structure separates the superficial and deep perineal pouches?",
+      "options": [
+        "Perineal membrane",
+        "Obturator membrane",
+        "Pelvic diaphragm",
+        "Sacrotuberous ligament"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Perineal membrane",
+      "id": 6
+    },
+    {
+      "question": "A 31-year-old female experiences a severe perineal tear during vaginal delivery. Examination reveals damage to a central fibromuscular structure between the vagina and anus. Which structure is injured?",
+      "options": [
+        "Pubic symphysis",
+        "Sacrospinous ligament",
+        "Perineal body",
+        "Obturator fascia"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Perineal body",
+      "id": 7
+    },
+    {
+      "question": "A 40-year-old male sustains an injury to the membranous urethra and the muscle surrounding it. Which muscle is most likely damaged?",
+      "options": [
+        "Ischiocavernosus",
+        "Bulbospongiosus",
+        "Superficial transverse perineal muscle",
+        "External urethral sphincter"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. External urethral sphincter",
+      "id": 8
+    },
+    {
+      "question": "A 26-year-old female undergoes surgical drainage of the superficial perineal pouch. Which structure forms its inferior boundary?",
+      "options": [
+        "Perineal membrane",
+        "Colles' fascia",
+        "Pelvic fascia",
+        "Levator ani muscle"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Colles' fascia",
+      "id": 9
+    },
+    {
+      "question": "A 35-year-old male develops urine extravasation into the scrotum, penis and lower anterior abdominal wall following trauma. Which anatomical relationship best explains this pattern?",
+      "options": [
+        "Anterior continuity of the superficial perineal pouch with the anterior abdominal wall",
+        "Communication between the deep perineal pouch and peritoneal cavity",
+        "Communication between the urinary bladder and anal triangle",
+        "Posterior continuity of the superficial pouch with the anal triangle"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Anterior continuity of the superficial perineal pouch with the anterior abdominal wall",
+      "id": 10
+    }
+  ]
+}

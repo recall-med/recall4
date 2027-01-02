@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "cvs_and_its_anomalies",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 2-day-old male newborn is examined for a congenital abnormality involving the smooth part of the right atrium. Which embryonic structure normally forms this region?",
+      "options": [
+        "Right horn of the sinus venosus",
+        "Left horn of the sinus venosus",
+        "Primitive ventricle",
+        "Truncus arteriosus"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Right horn of the sinus venosus",
+      "id": 1
+    },
+    {
+      "question": "A 3-month-old female infant undergoes cardiac imaging that demonstrates an abnormality of the coronary sinus. Which embryonic structure normally forms the coronary sinus?",
+      "options": [
+        "Bulbus cordis",
+        "Primitive atrium",
+        "Right horn of the sinus venosus",
+        "Left horn of the sinus venosus"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Left horn of the sinus venosus",
+      "id": 2
+    },
+    {
+      "question": "A 1-day-old male newborn is diagnosed with a developmental abnormality of the trabeculated portions of the atria. Which embryonic structure normally forms these portions?",
+      "options": [
+        "Truncus arteriosus",
+        "Primitive atrium",
+        "Sinus venosus",
+        "Bulbus cordis"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Primitive atrium",
+      "id": 3
+    },
+    {
+      "question": "A 2-day-old female newborn is found to have abnormal development of the inner endothelial lining of the heart. Which embryonic structure normally forms this layer?",
+      "options": [
+        "Neural crest",
+        "Septum transversum",
+        "Primitive endothelial heart tube",
+        "Splanchnic mesoderm surrounding the heart tube"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Primitive endothelial heart tube",
+      "id": 4
+    },
+    {
+      "question": "A 6-month-old male infant presents with a cardiac murmur. Echocardiography reveals an atrial septal defect resulting from failure of the septum primum to reach the atrioventricular septum. Which opening persists?",
+      "options": [
+        "Foramen primum",
+        "Foramen secundum",
+        "Interventricular foramen",
+        "Ductus arteriosus"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Foramen primum",
+      "id": 5
+    },
+    {
+      "question": "A 4-month-old female infant presents with a cardiac murmur and poor weight gain. Echocardiography demonstrates a defect in the membranous portion of the interventricular septum. Which developmental abnormality explains this defect?",
+      "options": [
+        "Failure of fusion of septum primum and septum secundum",
+        "Failure of absorption of the sinus venosus",
+        "Failure of fusion of the primitive atria",
+        "Failure of fusion of the bulbar ridges with the atrioventricular cushions"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Failure of fusion of the bulbar ridges with the atrioventricular cushions",
+      "id": 6
+    },
+    {
+      "question": "A 3-month-old male infant presents with cyanosis. Echocardiography reveals pulmonary stenosis, overriding aorta, ventricular septal defect and right ventricular hypertrophy. What is the diagnosis?",
+      "options": [
+        "Persistent truncus arteriosus",
+        "Tetralogy of Fallot",
+        "Atrial septal defect",
+        "Tricuspid atresia"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Tetralogy of Fallot",
+      "id": 7
+    },
+    {
+      "question": "A 1-day-old female newborn presents with severe cyanosis. Echocardiography reveals a single arterial vessel giving rise to both the aorta and pulmonary arteries. Which embryonic structure failed to develop?",
+      "options": [
+        "Septum primum",
+        "Muscular interventricular septum",
+        "Aorticopulmonary septum",
+        "Septum secundum"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Aorticopulmonary septum",
+      "id": 8
+    },
+    {
+      "question": "A 2-day-old male newborn presents with severe cyanosis. Echocardiography shows the aorta arising from the right ventricle and the pulmonary trunk arising from the left ventricle. Which condition is present?",
+      "options": [
+        "Transposition of the great arteries",
+        "Tetralogy of Fallot",
+        "Persistent truncus arteriosus",
+        "Ventricular septal defect"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Transposition of the great arteries",
+      "id": 9
+    },
+    {
+      "question": "A 1-day-old female newborn presents with the heart exposed on the anterior surface of the thorax. Which developmental abnormality best explains this finding?",
+      "options": [
+        "Failure of closure of the foramen ovale",
+        "Abnormal looping of the primitive heart tube",
+        "Failure of fusion of the atrioventricular cushions",
+        "Failure of fusion of the developing sternal plates"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Failure of fusion of the developing sternal plates",
+      "id": 10
+    }
+  ]
+}

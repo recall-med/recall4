@@ -1,6 +1,6 @@
 # Recall bug list
 
-Read at commit `d9acad5`. Line numbers are from that commit.
+Jobs 0-8 notes: read at commit `d9acad5`. Job 9: code at `d788570` (`main` `d0371db` adds only `config/` and `data/` changes). Line numbers are from those commits.
 
 ## Job status
 | Job | Audit: done / partial / not started | Fixes: done / pending / none needed | Checked | Not checked |
@@ -14,7 +14,7 @@ Read at commit `d9acad5`. Line numbers are from that commit.
 | 6 | not started | pending | B001 found while mapping | |
 | 7 | not started | pending | | |
 | 8 | not started | pending | | |
-| 9 | not started | pending | | |
+| 9 | done | pending (proposal below; no code changed) | All 13 parts run and timed locally (1 core); CI run 7; coverage of promises 1-14 by test name; two speed-ups prototyped in a throwaway copy | Assertion quality of each check; per-job CI times; suite on `d0371db` locally |
 | 10 | not started | pending | | |
 | 11 | not started | pending | | |
 | 12 | not started | pending | | |
@@ -110,9 +110,67 @@ Where: `functions/api/sync.js`, `endSessions` handling
 Reproduce (not run): device A is offline with a finished exam; reset on B; B starts and leaves the same topic; A reconnects. `endSessions` runs even when the request is stale (`baseEpoch` behind).
 Effect: B's resume card may disappear.
 
+### B003 - A leftover test server silently serves the next test run
+Job: 9 | Severity: low | Confirmed | Open
+Where: `backend-tests/fe/harness.mjs` `ready()`, fixed ports
+Reproduce: kill a running front-end part (or only `workerd`), leaving `wrangler pages dev` alive; run a part on the same port.
+Effect: parts fail within seconds or with unrelated errors; `ready()` only checks `/api/health`, so the old server passes it. Developer-only; CI runners are fresh.
+
+## Tests (job 9)
+
+### Why slow
+Local run, one core, parts one after another: all passed, about 1,450 s in total. CI run 7 (parts side by side): 5 m 22 s, success.
+
+| Part | Seconds | Checks |
+|---|---|---|
+| pages | 282 | 332 |
+| admin | 220 | 135 |
+| account | 216 | 131 |
+| nav | 175 | 85 |
+| ops | 145 | 83 |
+| backend | 124 | 444 |
+| sync | 116 | 79 |
+| import | 62 | 23 |
+| quota | 56 | 54 |
+| idb | 37 | 14 |
+| resume | 14 | 11 |
+| watchdog | 3 | 118 |
+| pwa | <1 | 22 |
+
+1. `sql()` starts the wrangler CLI for every query (about 1.5 s each). Backend: 121 of 124 s. Account 88 s, sync 46 s, ops 16 s, admin 7 s.
+2. `boot()` waits for `.dashboard` or `.error-screen`, which a deep-link boot never shows, so it sits out the full 8 s. Confirmed in nav (9 times, 72 s). Pages has 8 expired waits (64 s), same cause by experiment.
+3. Fixed sleeps: requested totals are pages 208 s, admin 195 s, account 120 s, ops 102 s, nav 95 s, sync 57 s. This includes 1.5 s in every `boot()` (about 270 s over the front-end parts). Some overlap other work, so these are not pure savings.
+
+### Proposal (not applied)
+| Order | Change | Result in a throwaway copy |
+|---|---|---|
+| 1 | `run.mjs` `sql()` reads the local SQLite file with `node:sqlite` (Node 22.13+) | backend 124 s to 21 s, 444/444 |
+| 2 | `boot()` waits 500 ms, not 8 s, when a hash is given (better: wait for the page it expects) | nav 175 s to about 108 s (85/85), pages 282 s to 223 s (332/332) |
+| 3 | Same as 1 in `fe/harness.mjs` | not tried; up to about 150 s over account, sync, ops, admin |
+| 4 | `ready()` fails if the port is already in use (B003) | not tried |
+| 5 | Replace fixed sleeps with `until()` only where a part is still slow | not tried; highest risk of flaky tests |
+
+**Quick check (under 1 minute):** `pwa`, `watchdog`, `run.mjs` (after change 1), `resume`, plus `scripts/validate-config.mjs`. Measured parts add to about 38 s on one core. It does not cover layout, account, admin or page navigation: after such a change also run that part.
+
+**Full run:** keep `tests.yml` as it is (13 parts side by side on every push to `main` and `test`). Its length is set by the slowest part, so change 2 matters most there.
+
+### Promises without a (complete) test
+| Promise | Gap |
+|---|---|
+| 5 server down or quota used up, app says so | Offline, HTML fallback, maintenance and high load are tested. No front-end test of 429, 500 or a D1 daily-limit error from `/api/*` (the harness cannot inject one). |
+| 7, 11 ids never reused | No test of remove then re-add (B001). |
+| 9 under 50% of quota on an exam day | `quota.mjs` budgets single requests; no whole-day total for 600 students (job 11). |
+| 2, device and server merge the same way | No test feeds the same input to `merge.js` and `sync.js`; only end-to-end cases. |
+| 12 reset stays reset | Server epoch rules are tested; no test of a stale `endSessions` after a reset (B002). |
+| 4 guests need no account | "Guest makes no API call" is tested; no explicit test of a guest exam with the server failing. |
+| Layout, dark mode, phone width | Not testable in jsdom; no browser test exists. |
+
+Promises 1, 3, 6, 8, 10, 13 and 14 have tests (judged by test names, not by reading every assertion).
+
 ## Where the docs disagree with the code
 | Doc says | Code does |
 |---|---|
+| Handoff: seven front-end parts; backend 416, quota 49, front end 843 | Nine parts; backend 444, quota 54, front end 893 |
 | BACKEND_GUIDE: review kept up to 300 questions | `validate.js` and `sync.js` allow 2,000 |
 | Handoff: at most 10 `sessions` rows | `session.js` `MAX_ROWS = 30` |
 | BACKEND_GUIDE: `/api/session` is GET/PUT with no front end | PUT and POST; used by `resume.js` |
@@ -126,7 +184,7 @@ Effect: B's resume card may disappear.
 Holds in the code at this commit: no root `wrangler.toml`; no `Cross-Origin-Opener-Policy`; no `ad-` class names found; no emoji found in the app JS, CSS, HTML or `modules.json` (scan of common emoji ranges); the last 400 commit messages contain no Claude credit.
 
 Needs attention:
-- "App changes go to `test`": no `test` branch exists on the remote (only `main` and `write-test`). Create it before any fix.
+- "App changes go to `test`": the `test` branch exists, with its own preview (test.recall-med.pages.dev), D1 `recall-test-db`, sign-in verified, no `GITHUB_TOKEN` (owner's report; Cloudflare not re-checked by job 9). Bring it up to date with `main` before each job.
 
 Added to RULES.md in the same commit as this file: permanent question and topic ids; no root `package.json`; escape text with `UI.esc` or `textContent`; behaviour changes update docs and tests; the repo is publicly readable; the plan file is held outside the repo.
 
@@ -135,5 +193,5 @@ Not compared: the UI layout, motion, contrast and touch-target rules, and the da
 ## Not checked by job 0
 - Test suites were not run; CI status for `d9acad5` could not be read.
 - Not read in full: `sync.js`, `app.js`, `ui.js`, `exam.js`, `admin.html`, `ops.js`, `auth.js`, `layers.js`, CSS, tests, `scripts/`, `functions/_lib/{auth,googleauth,mail,opsusage,schema.mjs,names}.js`, question files.
-- Cloudflare (live tables, preview database and secrets) and the live site were not looked at.
+- Cloudflare (live tables, preview database and secrets, as of job 0) and the live site were not looked at.
 - No browser check.

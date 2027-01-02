@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "third_week_and_folding",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 25-year-old female provides an early embryonic specimen for examination. The embryo demonstrates formation of three primary germ layers. Which developmental process has occurred?",
+      "options": [
+        "Implantation",
+        "Cleavage",
+        "Gastrulation",
+        "Fertilization"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Gastrulation",
+      "id": 1
+    },
+    {
+      "question": "A 28-year-old female participates in an embryological study of a 15-day-old embryo. A longitudinal ridge is identified at the caudal end of the embryonic disc. Which structure is this?",
+      "options": [
+        "Primitive streak",
+        "Neural tube",
+        "Notochord",
+        "Connecting stalk"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Primitive streak",
+      "id": 2
+    },
+    {
+      "question": "A 30-year-old female participates in a study of early embryonic development. Cells migrate through the primitive streak and replace the hypoblast. Which germ layer is formed?",
+      "options": [
+        "Ectoderm",
+        "Intermediate mesoderm",
+        "Paraxial mesoderm",
+        "Definitive endoderm"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Definitive endoderm",
+      "id": 3
+    },
+    {
+      "question": "A 26-year-old female participates in a developmental study showing abnormal formation of the embryonic midline structure responsible for inducing neural plate formation. Which structure is affected?",
+      "options": [
+        "Amnion",
+        "Notochord",
+        "Allantois",
+        "Chorion"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Notochord",
+      "id": 4
+    },
+    {
+      "question": "A 45-year-old male develops an intervertebral disc prolapse involving the nucleus pulposus. Which embryonic structure gives rise to this component?",
+      "options": [
+        "Neural crest",
+        "Primitive streak",
+        "Notochord",
+        "Dermatome"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Notochord",
+      "id": 5
+    },
+    {
+      "question": "A 2-day-old male newborn is diagnosed with congenital abnormalities of the vertebral bodies and ribs. Which component of the somites is primarily involved?",
+      "options": [
+        "Sclerotome",
+        "Myotome",
+        "Dermatome",
+        "Endoderm"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Sclerotome",
+      "id": 6
+    },
+    {
+      "question": "A 27-year-old female participates in a study of early embryos showing an abnormal position of the connecting stalk, which remains on the dorsal aspect of the embryo. Which developmental process normally shifts the connecting stalk to the ventral surface?",
+      "options": [
+        "Head folding",
+        "Tail folding",
+        "Lateral folding",
+        "Neurulation"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Tail folding",
+      "id": 7
+    },
+    {
+      "question": "A 29-year-old female participates in a study of an embryo following head folding. Which change in anatomical relationships is expected?",
+      "options": [
+        "The heart becomes dorsal to the foregut.",
+        "The septum transversum becomes caudal to the heart.",
+        "The oral membrane becomes the most caudal structure.",
+        "The connecting stalk moves dorsally."
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. The septum transversum becomes caudal to the heart.",
+      "id": 8
+    },
+    {
+      "question": "A 24-year-old female participates in a study of an embryo undergoing tail folding. Which structure is relocated to the ventral surface of the embryo?",
+      "options": [
+        "Neural tube",
+        "Notochord",
+        "Connecting stalk",
+        "Somites"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Connecting stalk",
+      "id": 9
+    },
+    {
+      "question": "A 31-year-old female participates in a study of a fourth-week embryo. Examination demonstrates incorporation of part of the secondary yolk sac into the embryonic body following folding. Which structure develops from this incorporated portion?",
+      "options": [
+        "Primitive gut",
+        "Neural tube",
+        "Placenta",
+        "Notochord"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Primitive gut",
+      "id": 10
+    }
+  ]
+}

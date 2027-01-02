@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "umbilical_cord_yolk_sac_amnion_allantois",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 1-day-old male newborn undergoes routine examination of his umbilical cord. Which vessel normally carries oxygenated blood from the placenta to the fetus?",
+      "options": [
+        "Right umbilical artery",
+        "Left umbilical artery",
+        "Right umbilical vein",
+        "Left umbilical vein"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Left umbilical vein",
+      "id": 1
+    },
+    {
+      "question": "A 29-year-old female delivers a healthy baby. Examination of the umbilical cord reveals a gelatinous substance surrounding its blood vessels. Which structure is responsible for protecting these vessels from compression?",
+      "options": [
+        "Wharton's jelly",
+        "Decidua basalis",
+        "Chorionic villi",
+        "Heuser's membrane"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Wharton's jelly",
+      "id": 2
+    },
+    {
+      "question": "A 35-year-old male undergoes abdominal surgery. The surgeon identifies the ligamentum teres of the liver. Which fetal vessel forms this ligament after birth?",
+      "options": [
+        "Right umbilical artery",
+        "Left umbilical vein",
+        "Right umbilical vein",
+        "Left umbilical artery"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Left umbilical vein",
+      "id": 3
+    },
+    {
+      "question": "A 26-year-old female participates in a study of early embryonic blood formation. Which structure acts as the first hematopoietic organ of the embryo?",
+      "options": [
+        "Amnion",
+        "Chorion",
+        "Yolk sac",
+        "Neural tube"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Yolk sac",
+      "id": 4
+    },
+    {
+      "question": "A 7-year-old male presents with abdominal pain. Surgery reveals an ileal diverticulum resulting from persistence of the proximal part of the vitellointestinal duct. What is the diagnosis?",
+      "options": [
+        "Urachal cyst",
+        "Vitelline cyst",
+        "Omphalocele",
+        "Meckel's diverticulum"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Meckel's diverticulum",
+      "id": 5
+    },
+    {
+      "question": "A 5-day-old female newborn presents with intestinal contents discharging from the umbilicus. Which developmental abnormality best explains this finding?",
+      "options": [
+        "Persistence of the entire vitellointestinal duct",
+        "Persistence of the distal allantois",
+        "Persistence of the middle part of the vitellointestinal duct",
+        "Failure of closure of the anterior neuropore"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Persistence of the entire vitellointestinal duct",
+      "id": 6
+    },
+    {
+      "question": "A 30-year-old female undergoes prenatal ultrasonography revealing severely reduced amniotic fluid associated with bilateral fetal renal agenesis. What is this condition called?",
+      "options": [
+        "Polyhydramnios",
+        "Oligohydramnios",
+        "Omphalocele",
+        "Placenta previa"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Oligohydramnios",
+      "id": 7
+    },
+    {
+      "question": "A 32-year-old female undergoes antenatal ultrasound. The fetus has esophageal atresia and an excessive volume of amniotic fluid. Which condition is present?",
+      "options": [
+        "Oligohydramnios",
+        "Hydatidiform mole",
+        "Polyhydramnios",
+        "Placenta accreta"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Polyhydramnios",
+      "id": 8
+    },
+    {
+      "question": "A 45-year-old male undergoes lower abdominal surgery. The surgeon identifies a fibrous ligament extending from the apex of the urinary bladder to the umbilicus. Which structure gives rise to this ligament?",
+      "options": [
+        "Left umbilical artery",
+        "Vitellointestinal duct",
+        "Umbilical vein",
+        "Urachus"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Urachus",
+      "id": 9
+    },
+    {
+      "question": "A 3-day-old male newborn presents with urine discharging from the umbilicus. Persistence of a channel derived from which embryonic structure best explains this presentation?",
+      "options": [
+        "Allantois",
+        "Amnion",
+        "Chorion",
+        "Yolk sac"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Allantois",
+      "id": 10
+    }
+  ]
+}

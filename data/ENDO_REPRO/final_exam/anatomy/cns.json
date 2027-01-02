@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "final_exam",
+    "subject": "anatomy",
+    "subSubject": "cns",
+    "totalQuestions": 10
+  },
+  "questions": [
+    {
+      "question": "A 26-year-old female participates in a study of an early embryo in which the neural plate is developing. Which primary germ layer gives rise to the neural plate?",
+      "options": [
+        "Endoderm",
+        "Mesoderm",
+        "Hypoblast",
+        "Ectoderm"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Ectoderm",
+      "id": 1
+    },
+    {
+      "question": "A 28-year-old female participates in an embryological study focusing on closure of the anterior neuropore. On which embryonic day does it normally close?",
+      "options": [
+        "Day 25",
+        "Day 21",
+        "Day 27",
+        "Day 30"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Day 25",
+      "id": 2
+    },
+    {
+      "question": "A 30-year-old female undergoes evaluation for a pregnancy complicated by a fetal neural tube defect. The defect involves failure of posterior neuropore closure. On which embryonic day does this neuropore normally close?",
+      "options": [
+        "Day 22",
+        "Day 27",
+        "Day 25",
+        "Day 35"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Day 27",
+      "id": 3
+    },
+    {
+      "question": "A 2-day-old male newborn is diagnosed with congenital hypoplasia of the cerebral hemispheres. Which secondary brain vesicle is primarily affected?",
+      "options": [
+        "Metencephalon",
+        "Mesencephalon",
+        "Telencephalon",
+        "Myelencephalon"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Telencephalon",
+      "id": 4
+    },
+    {
+      "question": "A 3-month-old female infant undergoes brain imaging that reveals a congenital defect involving both the pons and cerebellum. Which embryonic brain vesicle is affected?",
+      "options": [
+        "Diencephalon",
+        "Telencephalon",
+        "Myelencephalon",
+        "Metencephalon"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Metencephalon",
+      "id": 5
+    },
+    {
+      "question": "A 1-month-old male infant presents with obstructive hydrocephalus caused by congenital narrowing of the cerebral aqueduct. From which embryonic cavity does this aqueduct develop?",
+      "options": [
+        "Mesencephalic cavity",
+        "Telencephalic cavity",
+        "Diencephalic cavity",
+        "Rhombencephalic cavity"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Mesencephalic cavity",
+      "id": 6
+    },
+    {
+      "question": "A 1-day-old female newborn undergoes imaging of the vertebral column. At which vertebral level does the spinal cord normally terminate at birth?",
+      "options": [
+        "L1",
+        "L3",
+        "L5",
+        "S1"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. L3",
+      "id": 7
+    },
+    {
+      "question": "A 2-day-old male newborn presents with a lumbar swelling containing meninges and cerebrospinal fluid but no spinal cord tissue. Which congenital anomaly is present?",
+      "options": [
+        "Spina bifida occulta",
+        "Myelomeningocele",
+        "Meningocele",
+        "Rachischisis"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Meningocele",
+      "id": 8
+    },
+    {
+      "question": "A 3-day-old female newborn presents with a lumbosacral swelling associated with lower limb paralysis. Imaging reveals herniation of both the spinal cord and meninges. Which diagnosis best explains these findings?",
+      "options": [
+        "Spina bifida occulta",
+        "Meningocele",
+        "Anencephaly",
+        "Myelomeningocele"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Myelomeningocele",
+      "id": 9
+    },
+    {
+      "question": "A 24-year-old female undergoes antenatal ultrasonography revealing absence of the fetal cranial vault and severe degeneration of brain tissue. Which embryological defect is responsible?",
+      "options": [
+        "Failure of closure of the anterior neuropore",
+        "Failure of closure of the posterior neuropore",
+        "Failure of division of the rhombencephalon",
+        "Failure of development of the cerebral aqueduct"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Failure of closure of the anterior neuropore",
+      "id": 10
+    }
+  ]
+}

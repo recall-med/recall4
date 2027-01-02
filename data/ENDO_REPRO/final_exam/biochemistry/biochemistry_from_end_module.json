@@ -1,0 +1,203 @@
+{
+  "meta": {
+    "module": "ENDO_REPRO",
+    "examType": "end_module",
+    "subject": "biochemistry",
+    "subSubject": "general_biochemistry",
+    "totalQuestions": 16
+  },
+  "questions": [
+    {
+      "id": 1,
+      "question": "Which of the following is one of ADA 2016 guidelines for diagnosis of type 2 diabetes?\nFasting blood glucose is",
+      "options": [
+        "Less than 200 mg/dl",
+        "More than 126 mg/dl",
+        "70-110 mg/dl",
+        "Less than 126 mg/dl"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. More than 126 mg/dl"
+    },
+    {
+      "id": 2,
+      "question": "A patient with poorly controlled diabetes experiences excessive hunger despite high blood glucose. What is the cause of this symptom?",
+      "options": [
+        "Hyperinsulinemia",
+        "Increased intracellular glucose",
+        "Decreased cellular glucose uptake",
+        "Adrenaline glucosuria"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Decreased cellular glucose uptake"
+    },
+    {
+      "id": 3,
+      "question": "In cholera, there is uncontrolled secretion of sodium ions and water into the intestinal lumen because of the action of cholera toxin on a G protein coupled receptor system. How does the toxin act?",
+      "options": [
+        "Cholera toxin activates a Gi (inhibitory) protein.",
+        "Cholera toxin inhibits phosphodiesterase so that the signal is not switched off.",
+        "Cholera toxin inhibits the binding of vasoactive intestinal polypeptide to the receptor.",
+        "Cholera toxin inhibits the GTPase activity of the G protein alpha subunit"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Cholera toxin inhibits the GTPase activity of the G protein alpha subunit"
+    },
+    {
+      "id": 4,
+      "question": "What is the main cause of polyuria in diabetic patients?",
+      "options": [
+        "Osmotic diuresis",
+        "Increased ADH",
+        "Decreased glomerular filtration",
+        "Excess insulin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Osmotic diuresis"
+    },
+    {
+      "id": 5,
+      "question": "Which of the following hormones uses calcium as a second messenger?",
+      "options": [
+        "Vasopressin",
+        "Insulin",
+        "Epinephrine",
+        "Thyroxin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Vasopressin"
+    },
+    {
+      "id": 6,
+      "question": "Severe weight loss is one of symptoms of uncontrolled diabetes. What explains this?",
+      "options": [
+        "Decreased gluconeogenesis",
+        "Decreased ketone production",
+        "Increased insulin sensitivity",
+        "Excessive lipolysis"
+      ],
+      "answer": 3,
+      "explanation": "Correct answer: D. Excessive lipolysis"
+    },
+    {
+      "id": 7,
+      "question": "A diabetic patient becomes lethargic, sweaty, and confused after insulin use. Blood glucose is 40 mg/dL. What is the suspected cause of hypoglycemia?",
+      "options": [
+        "Insulinoma",
+        "Hepatic cancer",
+        "Insulin overdose",
+        "Postgastrectomy"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Insulin overdose"
+    },
+    {
+      "id": 8,
+      "question": "During first few days of fasting, the primary source of energy for brain is which of the following?",
+      "options": [
+        "Glucose",
+        "Ketone bodies",
+        "Lactate",
+        "Fatty acids"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Glucose"
+    },
+    {
+      "id": 9,
+      "question": "In fasting, which of the following is the major source of energy for resting muscle?",
+      "options": [
+        "Fatty acids",
+        "Glucose",
+        "Glycogen",
+        "Ketones"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Fatty acids"
+    },
+    {
+      "id": 10,
+      "question": "What is the cause of increased formation of ketone bodies during fasting?",
+      "options": [
+        "Decreased levels of circulating glucagon.",
+        "Decreased formation of acetyl CoA in the liver.",
+        "Increased levels of free fatty acids in blood.",
+        "Decreased activity of hormone-sensitive lipase in adipose tissue"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Increased levels of free fatty acids in blood."
+    },
+    {
+      "id": 11,
+      "question": "In hormones using cAMP as second messenger, which of the following does cAMP activate?",
+      "options": [
+        "Protein kinase A",
+        "Protein kinase C",
+        "Tyrosine kinase",
+        "Calmodulin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. Protein kinase A"
+    },
+    {
+      "id": 12,
+      "question": "What is the structure of G protein?",
+      "options": [
+        "Monomer",
+        "Dimer",
+        "Trimer",
+        "Tetramer"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Trimer"
+    },
+    {
+      "id": 13,
+      "question": "Which of the following is a diagnostic criterion for type 2 diabetes according to ADA 2016?",
+      "options": [
+        "HbA1c = 5.5%",
+        "Fasting glucose = 110 mg/dL",
+        "Two-hour PP glucose = 250 mg/dL",
+        "Random glucose = 150 mg/dL"
+      ],
+      "answer": 2,
+      "explanation": "Correct answer: C. Two-hour PP glucose = 250 mg/dL"
+    },
+    {
+      "id": 14,
+      "question": "Which of the following hormones uses cGMP as a second messenger?",
+      "options": [
+        "ANF",
+        "Insulin",
+        "Epinephrine",
+        "Thyroxin"
+      ],
+      "answer": 0,
+      "explanation": "Correct answer: A. ANF"
+    },
+    {
+      "id": 15,
+      "question": "Muscle wasting and poor wound healing are symptoms of diabetes. What is the biochemical explanation?",
+      "options": [
+        "Excess glycogen storage",
+        "Excessive protein breakdown",
+        "Decreased ketone formation",
+        "Increased insulin secretion"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Excessive protein breakdown"
+    },
+    {
+      "id": 16,
+      "question": "Which of the following receptors does NO activate?",
+      "options": [
+        "Transmembrane containing guanylyl cyclase",
+        "Soluble guanylyl cyclase",
+        "Soluble adenyl cyclase",
+        "Transmembrane containing adenyl cyclase"
+      ],
+      "answer": 1,
+      "explanation": "Correct answer: B. Soluble guanylyl cyclase"
+    }
+  ]
+}

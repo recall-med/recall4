@@ -405,10 +405,94 @@
       "dataPath": "ENDO_REPRO",
       "subSubjects": {
         "final_exam": {
-          "anatomy": [],
-          "physiology": [],
-          "biochemistry": [],
-          "histology": []
+          "anatomy": [
+            {
+              "id": "perineum",
+              "label": "Perineum",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "male_genital_system",
+              "label": "Male Genital System",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "third_week_and_folding",
+              "label": "Third Week & Folding",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "umbilical_cord_yolk_sac_amnion_allantois",
+              "label": "Umbilical Cord, Yolk Sac, Amnion & Allantois",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "anatomy_of_the_placenta",
+              "label": "Placenta",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "git_resp_and_their_anomalies",
+              "label": "GIT & Resp. & Their Anomalies",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "development_of_genital_ducts_and_gonads",
+              "label": "Genital Ducts & Gonads & Their Anomalies",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "cvs_and_its_anomalies",
+              "label": "CVS & Its Anomalies",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "development_of_face_and_palate",
+              "label": "Face & Palate & Their Anomalies",
+              "professor": "Prof. Samaa"
+            },
+            {
+              "id": "cns",
+              "label": "CNS",
+              "professor": "Prof. Samaa"
+            }
+          ],
+          "physiology": [
+            {
+              "id": "endocrine_final_physiology",
+              "label": "Endocrine Final Physiology",
+              "professor": "Dr. Eman Abdelraouf"
+            },
+            {
+              "id": "reproduction_final_physiology",
+              "label": "Reproduction Final Physiology",
+              "professor": "Dr. Eman Abdelraouf"
+            }
+          ],
+          "biochemistry": [
+            {
+              "id": "biochemistry_from_end_module",
+              "label": "Biochemistry from End Module",
+              "professor": "Dr. Haidy Zidan"
+            }
+          ],
+          "histology": [
+            {
+              "id": "female_reproductive_system",
+              "label": "Female Reproductive System",
+              "professor": "Dr. Sally Selim"
+            },
+            {
+              "id": "adrenal_gland",
+              "label": "Adrenal Gland",
+              "professor": "Dr. Sally Selim"
+            },
+            {
+              "id": "pancreas",
+              "label": "Pancreas",
+              "professor": "Dr. Sally Selim"
+            }
+          ]
         },
         "end_module": {
           "anatomy": [
@@ -576,7 +660,8 @@
       "redlineLinks": {
         "tbl_exam": "https://harvest-programme.web.app/guide.html?id=UD9lFqXgjqXF89Pw6qYO",
         "lecture_questions": "https://t.me/ZNFOM4Data/2532",
-        "end_module": "https://redlineeducation.pages.dev/guide?id=ZdShCYv5YTNsJP61woDk"
+        "end_module": "https://redlineeducation.pages.dev/guide?id=ZdShCYv5YTNsJP61woDk",
+        "final_exam": "https://harvest-programme.web.app/guide.html?id=gO5HD7VRE2vHAVbcQxa0"
       }
     },
     {
